@@ -548,6 +548,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .session-save-status.is-disabled { border-left-color: var(--ink-muted); background: var(--surface-raised); color: var(--ink-muted); }
 .session-save-status .text-button { flex: 0 0 auto; min-height: 44px; padding-inline: 8px; font-size: 12px; }
 .fit-check { margin: 0 0 18px; padding: 0; border: 0; }
+.reflection-actions + .fit-check { margin-top: 24px; }
 .fit-check legend { margin-bottom: 8px; font-size: 13px; font-weight: 700; }
 .fit-check > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .fit-check button { min-height: 48px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); color: var(--ink-muted); }

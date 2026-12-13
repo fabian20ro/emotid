@@ -4238,3 +4238,16 @@ stopped the stalled combined run. Final production Playwright runs, one worker, 
 9/9 new Chromium, 9/9 new WebKit and 66/66 related regressions. EN/RO, both themes,
 two tabs, simulated quota failures, independent retry and IndexedDB counts. Local only;
 no change to Pages or live test selection.
+
+### [2026-12-14] D - Let a chosen word stand on its own
+
+Quick and Word Ladder: show chosen words once, put Done and Explore before optional fit,
+and keep rejection distinct from a generated suggestion in Today, Journal and details.
+Shared route predicate, unchanged save/eligibility, AI and crisis rules. Updated Quick
+heading assertions in Safari adapters; no native device run claimed.
+
+Red component and browser cases for direct choices and rejection. D alone on 174f492:
+926 unit tests, 594/594 production browser cases with no retries. Stacked on green #33
+to preserve both log entries: npm run check (929 tests), 600/612 initial browser pass,
+12 WebKit click timeouts all passed separately with one worker and original timeouts.
+Visual check at 320x568 EN/light and RO/dark. Live verification belongs to main, not D.

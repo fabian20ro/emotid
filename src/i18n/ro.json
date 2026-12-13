@@ -317,7 +317,10 @@
   },
   "reflectionScreen": {
     "chooseWords": "Ce cuvinte se potrivesc?",
-    "namedSynthesis": "Ai ales: {words}. Poți păstra sau schimba alegerea.",
+    "namedTitle": "Ce ai ales",
+    "namedMismatch": "Poți alege alt cuvânt sau te poți opri aici.",
+    "initialChoice": "Alegerea inițială: {result}",
+    "optionalFit": "Ți se potrivește? (opțional)",
     "chooseWordsHint": "Opțional. Alege cuvintele potrivite sau lasă sugestiile neconfirmate.",
     "eyebrow": "O posibilitate, nu un verdict",
     "title": "Ce pare să se potrivească?",
@@ -411,6 +414,7 @@
     }
   },
   "sessionDetail": {
+    "rejectedChoice": "Alegerea ta nu s-a potrivit",
     "originalSuggestions": "Sugestiile inițiale",
     "title": "Reflecție salvată",
     "felt": "Ce ai numit",
