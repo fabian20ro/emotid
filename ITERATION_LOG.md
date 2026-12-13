@@ -4165,6 +4165,27 @@ smoke 1/1 without retries. All 45 files in the deployed #24 Pages artifact match
 production output byte-for-byte. No new live or physical acceptance claimed. Included pending
 post-#24 documentation. User retains merge control; hosted checks belong to the PR revision.
 
+## 2026-12-13 - Compatible Dependabot remediation after #25
+
+Independent of #29/#30, based on main 1f54887. Dependabot reported eight development
+alerts. Updated cross-spawn first (critical and two high Windows advisories), terser and
+minimatch 11 within existing ranges. Updated typescript-eslint to 8.75.0 to remove its
+minimatch 10 path. Includes the target versions of #26 and #28. No new overrides or
+manifest changes. Dependabot jobs 49155372936 and 49155372890 confirmed the Workbox
+constraints. Full npm audit went from 12 to 4 entries (moderate only, exit 1), production
+zero. See docs/dependency-security.md for remaining paths and reassessment conditions.
+
+Clean strict-peer install, full npm ls, npm run check (914 tests), local deployed smoke,
+language refresh, 562 production browser tests without retries, performance 25/25 and
+hydration 42/42 passed. PWA 22/22 without retries plus deliberate retry isolation passed
+in a temporary copy using the same installed dependencies and port 14174 because another
+project owned 4174. No merge, live deployment or physical acceptance.
+
+### 2026-12-13 - Refresh #29 after #31
+
+Integrated main da3e17d into the PR branch. Retained both log entries and kept the
+original A section at the end so the stacked B journal entry still applies cleanly.
+
 ## 2026-12-13 - Live two-tab review
 
 GitHub main 30ad4e4, #25 still open. Public site, isolated fresh Chromium and WebKit contexts,
