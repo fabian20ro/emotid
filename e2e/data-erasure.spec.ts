@@ -29,16 +29,43 @@ async function recordCounts(page: Page) {
   }))))
 }
 
+async function suppressNotifications(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'BroadcastChannel', { value: undefined })
+    for (const event of ['focus', 'pageshow', 'storage', 'visibilitychange']) {
+      window.addEventListener(event, (e) => e.stopImmediatePropagation(), true)
+    }
+  })
+}
+
+for (const notifications of [true, false]) {
+  test(`a stale edit cannot recreate a single deleted reflection (notifications=${notifications})`, async ({ page, context }) => {
+    if (!notifications) await suppressNotifications(page)
+    await openApp(page)
+    await completeQuick(page)
+    await expect(page.getByText(en.reflectionScreen.baseSaved)).toBeVisible()
+    const other = await context.newPage()
+    await other.goto('./')
+    await other.getByRole('button', { name: 'Journal', exact: true }).click()
+    await other.getByRole('button', { name: /Open reflection: anxiety/i }).click()
+    await other.getByRole('button', { name: 'Delete this reflection' }).click()
+    await other.getByRole('button', { name: 'Delete reflection', exact: true }).click()
+    await expect(other.getByTestId('journal-screen')).toBeVisible()
+    expect(await recordCounts(other)).toEqual([0, 0])
+    await page.getByRole('button', { name: 'Yes', exact: true }).click()
+    await expect(page.getByTestId('storage-invalidated')).toBeVisible()
+    expect(await recordCounts(other)).toEqual([0, 0])
+    await page.getByRole('button', { name: en.storageRecovery.reload }).click()
+    await completeQuick(page, 'joy')
+    await expect(page.getByText(en.reflectionScreen.baseSaved)).toBeVisible()
+    expect(await recordCounts(other)).toEqual([1, 0])
+  })
+}
+
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) for (const notifications of [true, false]) {
   const copy = language === 'ro' ? ro : en
   test(`a second tab cannot restore erased reflections (${language}/${theme}, notifications=${notifications})`, async ({ page, context }, testInfo) => {
-    if (!notifications) await page.addInitScript(() => {
-      // Model a suspended page: no cross-tab or foreground notifications delivered.
-      Object.defineProperty(window, 'BroadcastChannel', { value: undefined })
-      for (const event of ['focus', 'pageshow', 'storage', 'visibilitychange']) {
-        window.addEventListener(event, (e) => e.stopImmediatePropagation(), true)
-      }
-    })
+    if (!notifications) await suppressNotifications(page)
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     await openApp(page, { language, theme })

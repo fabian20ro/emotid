@@ -88,10 +88,27 @@ export function createGuardedStore(database: string, records: string) {
       await initialize()
       return transact('readonly', (store) => store.getAll())
     },
-    async put(key: string, value: unknown, signal?: AbortSignal) {
+    async put(key: string, value: unknown, signal?: AbortSignal, mode: 'create' | 'update' | 'upsert' = 'upsert') {
       if (signal?.aborted) throw signal.reason
       await initialize()
-      await transact('readwrite', (store) => store.put(value, key), signal)
+      if (mode === 'upsert') {
+        await transact('readwrite', (store) => store.put(value, key), signal)
+        return
+      }
+      await transact('readwrite', (store) => {
+        // Check and write under the same lock, even if another tab missed every notification.
+        const lookup = store.getKey(key)
+        lookup.onsuccess = () => {
+          if ((lookup.result === undefined) !== (mode === 'create')) {
+            store.transaction.abort()
+            if (mode === 'update') invalidateStorage('deleted')
+            return
+          }
+          try { store.put(value, key) }
+          catch { store.transaction.abort() }
+        }
+        return lookup
+      }, signal)
     },
     async delete(key: string) {
       await initialize()

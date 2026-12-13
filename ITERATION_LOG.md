@@ -4164,3 +4164,27 @@ Clean `npm ci --strict-peer-deps` and full `npm ls --all` passed. `npm run check
 smoke 1/1 without retries. All 45 files in the deployed #24 Pages artifact match the local
 production output byte-for-byte. No new live or physical acceptance claimed. Included pending
 post-#24 documentation. User retains merge control; hosted checks belong to the PR revision.
+
+## 2026-12-13 - Live two-tab review
+
+GitHub main 30ad4e4, #25 still open. Public site, isolated fresh Chromium and WebKit contexts,
+360x640, EN, synthetic data, workers blocked. Both engines reproduced both issues:
+
+1. Open A and B. Save a quick reflection in B, leave the fit question open. Reload A, delete that
+   reflection in Journal. IndexedDB count 0. Choose Yes in B: count 1. Reload A: confirmed entry
+   reappears. Single-record deletion, not the existing clear-all regression.
+2. Open A and B. Disable saving in A. B reads false from localStorage but completing a new quick
+   check-in still reports saved; reload A and the entry is in Journal.
+
+Review only; no product edits. Next: retain failing two-tab regressions, separate creation from
+conditional updates, then enforce the current saving preference before writes.
+
+### A - Single deletion across tabs
+
+Base 1f54887 (#25 merged). Four production Playwright cases failed before the fix, Chromium
+and WebKit with and without notifications. Session writes distinguish first commit from edits;
+the existence check and write share one IndexedDB transaction. Missing edits stop the stale tab
+via existing recovery. No database migration or new metadata. First-save retry remains possible.
+915 unit tests passed, policy/config/lint passed; fixed a TypeScript request union and verified
+build/budgets. Production deletion, draft, revision and persistence suites: 84/84, no retries.
+Live discovery now includes the four cases; run against Pages only after publication.

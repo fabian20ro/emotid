@@ -25,7 +25,7 @@ import {
 
 interface UseCheckInWorkflowOptions {
   saveSessions: boolean
-  saveSession: (session: Session, signal?: AbortSignal) => Promise<void>
+  saveSession: (session: Session, signal?: AbortSignal, mode?: 'create' | 'update') => Promise<void>
   onShowReflection: (sessionId: string) => void
   onReturnToday: () => void
   writeTimeoutMs?: number
@@ -48,6 +48,7 @@ export function useCheckInWorkflow({
   const [currentSession, setCurrentSession] = useState<Session | null>(null)
   const [draft, setDraft] = useState(createCheckInDraft)
   const saveSessionRef = useRef(saveSession)
+  const persistence = useRef({ committed: false })
   const writeCoordinatorRef = useRef<SessionWriteCoordinator | null>(null)
   if (writeCoordinatorRef.current === null) {
     writeCoordinatorRef.current = createSessionWriteCoordinator({
@@ -66,6 +67,7 @@ export function useCheckInWorkflow({
   }, [saveSession])
 
   const reset = useCallback(() => {
+    persistence.current = { committed: false }
     // A new draft must not cancel an already committed observation/correction.
     // Destructive resets still pause, cancel and drain the coordinator below.
     activeSessionRef.current = null
@@ -79,9 +81,14 @@ export function useCheckInWorkflow({
   }, [])
 
   const queueSessionSave = useCallback((kind: 'base' | 'detail', session: Session) => {
+    // Queued revisions share the first physical commit, even if a new draft starts meanwhile.
+    const record = persistence.current
     const write = writeCoordinatorRef.current!.enqueue(
       kind,
-      (signal) => saveSessionRef.current(session, signal),
+      async (signal) => {
+        await saveSessionRef.current(session, signal, record.committed ? 'update' : 'create')
+        record.committed = true
+      },
     )
     latestWriteRef.current = write
     return write
@@ -205,6 +212,7 @@ export function useCheckInWorkflow({
     } finally {
       // A failed multi-store clear may already have erased sessions. Never retain
       // a draft that could reinsert them when the coordinator resumes.
+      persistence.current = { committed: false }
       activeSessionRef.current = null
       activeCompletionRef.current = null
       setCurrentSession(null)
