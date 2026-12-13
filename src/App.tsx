@@ -73,8 +73,8 @@ function AppContent() {
   const journalPagination = useHistoryPage(storedSessions.length)
   const { entries: chainEntries, loading: chainLoading, error: chainError, save: saveChainEntry, clearAll: clearAllChains, remove: removeChainEntry } = useChainAnalysis()
   const chainDraft = useChainDraft(saveChainEntry)
-  const [saveSessions, setSaving] = usePrivacyPreference('saveSessions')
-  const [allowExternalAI, setExternalAI] = usePrivacyPreference('allowExternalAI')
+  const [saveSessions, setSaving, unconfirmedSaving] = usePrivacyPreference('saveSessions')
+  const [allowExternalAI, setExternalAI, unconfirmedAI] = usePrivacyPreference('allowExternalAI')
   const [theme, setTheme] = useState<'light' | 'dark'>(() => storage.get('theme') === 'dark' ? 'dark' : 'light')
 
   const showReflection = useCallback((sessionId: string) => {
@@ -216,7 +216,7 @@ function AppContent() {
           </LazyRouteBoundary>
         )
       case 'privacy':
-        return <LazyRouteBoundary><PrivacyDataScreen saveSessions={saveSessions} allowExternalAI={allowExternalAI} onBack={navigation.back} onSaveSessionsChange={setSaving} onExternalAIChange={setExternalAI} onExport={exportData} onClear={clearData} /></LazyRouteBoundary>
+        return <LazyRouteBoundary><PrivacyDataScreen unconfirmedSaving={unconfirmedSaving} unconfirmedAI={unconfirmedAI} saveSessions={saveSessions} allowExternalAI={allowExternalAI} onBack={navigation.back} onSaveSessionsChange={setSaving} onExternalAIChange={setExternalAI} onExport={exportData} onClear={clearData} /></LazyRouteBoundary>
       case 'support':
         return <LazyRouteBoundary><SupportScreen onBack={navigation.back} /></LazyRouteBoundary>
       case 'granularity':
@@ -226,7 +226,7 @@ function AppContent() {
       default:
         return null
     }
-  }, [allowExternalAI, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, completeCheckIn, completeQuick, completion, deleteJournalSession, destination, exportData, finishCheckIn, journalPagination, navigation, retryBaseSave, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, staleReflection])
+  }, [allowExternalAI, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, completeCheckIn, completeQuick, completion, deleteJournalSession, destination, exportData, finishCheckIn, journalPagination, navigation, retryBaseSave, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, staleReflection, unconfirmedSaving, unconfirmedAI])
 
   if (onboardingMode === 'initial') {
     return (
@@ -235,6 +235,7 @@ function AppContent() {
           mode="initial"
           onComplete={() => setOnboardingMode(null)}
           saveSessions={saveSessions}
+          unconfirmedSaving={unconfirmedSaving}
           onSaveSessionsChange={setSaving}
         />
       </MotionConfig>
@@ -260,6 +261,7 @@ function AppContent() {
           mode="replay"
           onComplete={() => setOnboardingMode(null)}
           saveSessions={saveSessions}
+          unconfirmedSaving={unconfirmedSaving}
           onSaveSessionsChange={setSaving}
           onClose={() => setOnboardingMode(null)}
           returnFocusRef={onboardingReturnFocusRef}

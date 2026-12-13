@@ -4224,3 +4224,17 @@ post-merge Pages checks remain separate. npm run check passed (920 tests, 106 fi
 Live discovery: 64 cases including 12 new two-tab privacy checks.
 Local production Playwright: 126/126 without retries across data erasure, persistence,
 revision, consent, journal, storage boundaries and draft lifecycle (Chromium/WebKit).
+
+### C - Unconfirmed privacy preferences
+
+Based on 174f492. Three red hook tests and two red Chromium journeys reproduced missing
+write feedback. Re-read the requested value, stay off locally while unconfirmed and
+offer a scoped retry with focus return in Settings and onboarding. A matching write in
+another tab resolves the warning. No browser-wide opt-out claimed after failed writes.
+
+Six audit CLI tests initially timed out. VITEST_MAX_WORKERS=4 npm run check passed
+(923 tests, 107 files). Initial WebKit timeouts opening Settings also affected old tests;
+stopped the stalled combined run. Final production Playwright runs, one worker, no retries:
+9/9 new Chromium, 9/9 new WebKit and 66/66 related regressions. EN/RO, both themes,
+two tabs, simulated quota failures, independent retry and IndexedDB counts. Local only;
+no change to Pages or live test selection.
