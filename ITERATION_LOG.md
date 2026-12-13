@@ -4224,3 +4224,19 @@ post-merge Pages checks remain separate. npm run check passed (920 tests, 106 fi
 Live discovery: 64 cases including 12 new two-tab privacy checks.
 Local production Playwright: 126/126 without retries across data erasure, persistence,
 revision, consent, journal, storage boundaries and draft lifecycle (Chromium/WebKit).
+
+### [2026-12-14] Pages incident - HTTP 200 with empty resources
+
+Main 174f492 deployed with successful smoke (49163575258). Live 49171000596: 53/64;
+10 of 11 failures included a zero-length JS response, one slow load. Repeat 49172746208:
+0/64. Local fresh browser traces also showed empty vendor React, entry JS and CSS
+(ETag "6b1f1811-0", cache-vie6368-VIE MISS then cache-vie6377-VIE HIT for entry/CSS).
+The Pages artifact contains complete files. Later GETs still returned 200 with zero bytes
+for CSS, manifest and sw.js. This is not a successful live acceptance.
+
+Both browsers installed an empty module before the fix. Verify JS/CSS integrity on install,
+avoid old unchecked cache keys, keep a working worker offline, and provide bilingual startup
+recovery when scripts fail. No retry loop, cache wipe or deployment. Local npm run check
+920 tests, startup/language 12/12, production matrix 64/64, tightened smoke 2/2,
+PWA lifecycle 24/24 and retry isolation passed (temporary copy on 14174; 4174 occupied).
+These changes do not fix the origin or recover an empty HTML response.

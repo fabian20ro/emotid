@@ -113,7 +113,20 @@ a persistent personal profile. It reuses existing tests, with no retries or filt
   settlement, single-deletion stale edits, saving and Google link opt-outs with/without
   notifications, and blocked v1 upgrade/recovery.
 - Two separate Chromium/WebKit PWA checks: registration/activation, reload control, assets,
-  manifest and lazy Settings, with existing browser/network failure assertions intact.
+  nonempty precached JS/CSS (including the lazy journal), manifest and lazy Settings,
+  with existing browser/network failure assertions intact.
+
+If a screen fails to open, inspect the trace for HTTP 200 **and zero response bytes**,
+including the entry, vendor scripts and CSS. Compare the exact paths to the deployed
+`github-pages` artifact. Record the deployment SHA, UTC, ETag, Content-Length,
+X-Served-By and X-Cache for a Pages support report. A successful build, a fresh URL
+or a single successful smoke run cannot establish that all cached responses are healthy.
+Do not clear browser data: that can destroy a user's journal.
+
+Production Workbox verifies SHA-256 for versioned JS/CSS on installation. The local
+old-tab suite serves an empty lazy module with HTTP 200 and verifies the previous
+version still serves its original bytes offline. This guard cannot repair the CDN,
+an already broken worker, or an empty initial HTML response.
 
 Storage projects block service workers: their synthetic fixture navigation can interrupt pending
 registration in WebKit. PWA projects explicitly allow workers; storage results alone are not

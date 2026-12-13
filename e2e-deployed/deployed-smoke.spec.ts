@@ -85,6 +85,7 @@ test('serves a usable deployed PWA from the published Pages URL', async ({ page,
     headers: { 'cache-control': 'no-cache' },
   })
   expect(manifestResponse.ok(), `manifest ${manifestResponse.status()} ${manifestUrl}`).toBe(true)
+  expect((await manifestResponse.body()).length, `Empty manifest: ${manifestUrl}`).toBeGreaterThan(0)
   const manifest = await manifestResponse.json()
   expect(manifest).toMatchObject({
     name: 'Emot-ID',
@@ -102,9 +103,27 @@ test('serves a usable deployed PWA from the published Pages URL', async ({ page,
   for (const resourceUrl of new Set(referencedResources)) {
     const response = await request.get(resourceUrl, { headers: { 'cache-control': 'no-cache' } })
     expect(response.ok(), `${response.status()} ${resourceUrl}`).toBe(true)
+    expect((await response.body()).length, `Empty resource: ${resourceUrl}`).toBeGreaterThan(0)
   }
 
   const serviceWorker = await waitForActiveServiceWorker(page)
+  const cachedAssets = await page.evaluate(async () => {
+    const sizes: Record<string, number> = {}
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name)
+      for (const entry of await cache.keys()) {
+        const path = new URL(entry.url).pathname
+        if (!path.startsWith('/emotid/assets/') || !/\.(js|css)$/.test(path)) continue
+        const response = await cache.match(entry)
+        sizes[path] = response ? (await response.arrayBuffer()).byteLength : 0
+      }
+    }
+    return sizes
+  })
+  expect(Object.keys(cachedAssets)).toContainEqual(expect.stringContaining('/assets/JournalScreen-'))
+  for (const [path, size] of Object.entries(cachedAssets)) {
+    expect(size, `Empty precached asset: ${path}`).toBeGreaterThan(0)
+  }
   expect(serviceWorker.state).toBe('activated')
   expect(new URL(serviceWorker.scope).pathname).toBe('/emotid/')
   const serviceWorkerResponse = await request.get(serviceWorker.scriptURL, {
@@ -114,6 +133,7 @@ test('serves a usable deployed PWA from the published Pages URL', async ({ page,
     serviceWorkerResponse.ok(),
     `service worker ${serviceWorkerResponse.status()} ${serviceWorker.scriptURL}`,
   ).toBe(true)
+  expect((await serviceWorkerResponse.body()).length, `Empty service worker: ${serviceWorker.scriptURL}`).toBeGreaterThan(0)
 
   await page.reload({ waitUntil: 'domcontentloaded' })
   await expect(page.getByTestId('today-screen')).toBeVisible()

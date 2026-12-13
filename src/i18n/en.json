@@ -17,6 +17,7 @@
     "message": "You are offline. Emot-ID is using cached content on this device."
   },
   "routeLoading": {
+    "startupError": "Emot-ID couldn’t start. Check your connection or try again later.",
     "title": "Opening this space",
     "body": "Your choices stay on this device while this part of Emot-ID gets ready.",
     "errorTitle": "This space could not open",
