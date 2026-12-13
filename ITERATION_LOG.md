@@ -4240,3 +4240,22 @@ recovery when scripts fail. No retry loop, cache wipe or deployment. Local npm r
 920 tests, startup/language 12/12, production matrix 64/64, tightened smoke 2/2,
 PWA lifecycle 24/24 and retry isolation passed (temporary copy on 14174; 4174 occupied).
 These changes do not fix the origin or recover an empty HTML response.
+
+Follow-up: #33 merged before #34; #36 carries the remaining D delta to main.
+Reconciled #35 with e473abb; npm run check and local deployed smoke passed.
+Before the new deployment both live engines failed at startup again: empty HTML,
+WebKit request 96D8:75298:292489:31EE6A:6B1F2226, ETag "6b1f1811-0".
+
+### C - Unconfirmed privacy preferences
+
+Based on 174f492. Three red hook tests and two red Chromium journeys reproduced missing
+write feedback. Re-read the requested value, stay off locally while unconfirmed and
+offer a scoped retry with focus return in Settings and onboarding. A matching write in
+another tab resolves the warning. No browser-wide opt-out claimed after failed writes.
+
+Six audit CLI tests initially timed out. VITEST_MAX_WORKERS=4 npm run check passed
+(923 tests, 107 files). Initial WebKit timeouts opening Settings also affected old tests;
+stopped the stalled combined run. Final production Playwright runs, one worker, no retries:
+9/9 new Chromium, 9/9 new WebKit and 66/66 related regressions. EN/RO, both themes,
+two tabs, simulated quota failures, independent retry and IndexedDB counts. Local only;
+no change to Pages or live test selection.

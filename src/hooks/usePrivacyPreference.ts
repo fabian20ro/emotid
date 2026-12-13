@@ -3,9 +3,14 @@ import { storage, type PrivacyKey } from '../data/storage'
 
 export function usePrivacyPreference(key: PrivacyKey) {
   const [enabled, setEnabled] = useState(() => storage.enabled(key))
-  const localOptOut = useRef(false)
+  const [unconfirmed, setUnconfirmed] = useState<boolean>()
+  const requested = useRef<boolean | undefined>(undefined)
   const refresh = useCallback(() => {
-    setEnabled(!localOptOut.current && storage.enabled(key))
+    if (requested.current !== undefined && storage.get(key) === String(requested.current)) {
+      requested.current = undefined
+    }
+    setUnconfirmed(requested.current)
+    setEnabled(requested.current === undefined && storage.enabled(key))
   }, [key])
 
   useEffect(() => {
@@ -18,10 +23,10 @@ export function usePrivacyPreference(key: PrivacyKey) {
   }, [refresh])
 
   const change = useCallback((value: boolean) => {
+    // Both failed opt-outs and unverified opt-ins must stay off in this tab.
+    requested.current = value
     storage.set(key, String(value))
-    // Keep an opt-out in this tab even when the preference could not be written.
-    localOptOut.current = !value && storage.get(key) !== 'false'
     refresh()
   }, [key, refresh])
-  return [enabled, change] as const
+  return [enabled, change, unconfirmed] as const
 }

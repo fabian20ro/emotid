@@ -9,6 +9,8 @@ import { useFocusTrap } from '../hooks/useFocusTrap'
 interface PrivacyDataScreenProps {
   saveSessions: boolean
   allowExternalAI: boolean
+  unconfirmedSaving?: boolean
+  unconfirmedAI?: boolean
   onBack: () => void
   onSaveSessionsChange: (enabled: boolean) => void
   onExternalAIChange: (enabled: boolean) => void
@@ -16,7 +18,7 @@ interface PrivacyDataScreenProps {
   onClear: () => Promise<void>
 }
 
-export function PrivacyDataScreen({ saveSessions, allowExternalAI, onBack, onSaveSessionsChange, onExternalAIChange, onExport, onClear }: PrivacyDataScreenProps) {
+export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSaving, unconfirmedAI, onBack, onSaveSessionsChange, onExternalAIChange, onExport, onClear }: PrivacyDataScreenProps) {
   const { section } = useLanguage()
   const t = section('privacyData')
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -61,11 +63,11 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, onBack, onSav
       <div className="settings-list mt-6">
         <div className="settings-row privacy-setting-row">
           <span className="privacy-setting-copy">{t.saving}</span>
-          <Toggle checked={saveSessions} label={t.saving} onChange={onSaveSessionsChange} />
+          <Toggle checked={saveSessions} label={t.saving} onChange={onSaveSessionsChange} unconfirmed={unconfirmedSaving} />
         </div>
         <div className="settings-row privacy-setting-row">
           <span className="privacy-setting-copy"><ExternalLink size={20} aria-hidden="true" /><span>{t.external}<small>{t.externalHint}</small></span></span>
-          <Toggle checked={allowExternalAI} label={t.external} onChange={onExternalAIChange} />
+          <Toggle checked={allowExternalAI} label={t.external} onChange={onExternalAIChange} unconfirmed={unconfirmedAI} />
         </div>
       </div>
       <button type="button" className="secondary-button mt-6" disabled={pending !== null} onClick={() => { void exportData() }}><Download size={19} aria-hidden="true" />{pending === 'export' ? t.exporting : t.export}</button>
