@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { completeQuick, openApp } from './helpers'
+import { completeQuick, openApp, recordCounts } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 import { expectAccessibleTextContrast } from './contrast'
@@ -16,21 +16,6 @@ async function clearData(page: Page) {
   await page.getByRole('button', { name: 'Delete all local data', exact: true }).click()
   await page.getByRole('button', { name: 'Delete everything', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('Local data was deleted')
-}
-
-async function recordCounts(page: Page) {
-  return page.evaluate(async () => Promise.all([
-    ['emot-id-sessions', 'sessions'], ['emot-id-chain-analysis', 'entries'],
-  ].map(([name, store]) => new Promise<number>((resolve, reject) => {
-    const request = indexedDB.open(name)
-    request.onerror = () => reject(request.error)
-    request.onsuccess = () => {
-      const db = request.result
-      const count = db.transaction(store).objectStore(store).count()
-      count.onsuccess = () => { db.close(); resolve(count.result) }
-      count.onerror = () => { db.close(); reject(count.error) }
-    }
-  }))))
 }
 
 async function suppressNotifications(page: Page) {

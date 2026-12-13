@@ -12,12 +12,13 @@ interface OnboardingProps {
   mode?: 'initial' | 'replay'
   onComplete: () => void
   saveSessions: boolean
+  unconfirmedSaving?: boolean
   onSaveSessionsChange: (enabled: boolean) => void
   onClose?: () => void
   returnFocusRef?: RefObject<HTMLElement | null>
 }
 
-export function Onboarding({ mode = 'initial', onComplete, saveSessions, onSaveSessionsChange, onClose, returnFocusRef }: OnboardingProps) {
+export function Onboarding({ mode = 'initial', onComplete, saveSessions, unconfirmedSaving, onSaveSessionsChange, onClose, returnFocusRef }: OnboardingProps) {
   const { section, language, setLanguage } = useLanguage()
   const t = section('onboarding')
   const privacyT = section('privacyData')
@@ -104,7 +105,7 @@ export function Onboarding({ mode = 'initial', onComplete, saveSessions, onSaveS
                   <strong>{privacyT.saving}</strong>
                   <small>{privacyT.savingHint}</small>
                 </span>
-                <Toggle checked={saveSessions} label={privacyT.saving} onChange={onSaveSessionsChange} />
+                <Toggle checked={saveSessions} label={privacyT.saving} onChange={onSaveSessionsChange} unconfirmed={unconfirmedSaving} />
               </div>
             </div>
           )}
