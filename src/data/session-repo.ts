@@ -1,8 +1,9 @@
 import { createGuardedStore } from './guarded-store'
 import type { Session } from './types'
 import { decodeSessions } from './record-validation'
+import { storage } from './storage'
 
-const store = createGuardedStore('emot-id-sessions', 'sessions')
+const store = createGuardedStore('emot-id-sessions', 'sessions', () => storage.enabled('saveSessions'))
 
 export async function saveSession(session: Session, signal?: AbortSignal, mode: 'create' | 'update' = 'create'): Promise<void> {
   await store.put(session.id, session, signal, mode)

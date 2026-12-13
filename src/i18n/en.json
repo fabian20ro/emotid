@@ -346,6 +346,7 @@
     "baseSaved": "Reflection saved. Everything below is optional.",
     "baseSaveError": "Your latest changes have not been saved yet.",
     "baseNotSaved": "Saving is off. This reflection will not be kept.",
+    "changesNotSaved": "Saving is off. Your earlier version is still in the journal. New changes won’t be saved.",
     "baseSaveErrorTitle": "This reflection was not saved",
     "detailSaveErrorTitle": "The latest details were not saved",
     "saveErrorBody": "The local save did not finish. Nothing was sent online. You can try again or continue without saving.",

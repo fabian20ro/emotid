@@ -7,6 +7,14 @@ describe('storage', () => {
     window.localStorage.clear()
   })
 
+  it.each(['saveSessions', 'allowExternalAI'] as const)('defaults %s on only for a missing key, not a read failure', key => {
+    expect(storage.enabled(key)).toBe(true)
+    storage.set(key, 'invalid')
+    expect(storage.enabled(key)).toBe(false)
+    vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => { throw new Error('blocked') })
+    expect(storage.enabled(key)).toBe(false)
+  })
+
   describe('get', () => {
     it('returns value from localStorage', () => {
       const getItemSpy = vi.spyOn(window.localStorage, 'getItem').mockReturnValue('test-value')

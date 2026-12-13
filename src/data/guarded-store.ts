@@ -8,7 +8,7 @@ export class StaleStorageError extends Error {
 }
 
 /** Epoch and records share one transaction; notification delivery is not a safety boundary. */
-export function createGuardedStore(database: string, records: string) {
+export function createGuardedStore(database: string, records: string, canPut = () => true) {
   let opening: Promise<IDBDatabase> | undefined
   let epoch: string | undefined
 
@@ -91,8 +91,12 @@ export function createGuardedStore(database: string, records: string) {
     async put(key: string, value: unknown, signal?: AbortSignal, mode: 'create' | 'update' | 'upsert' = 'upsert') {
       if (signal?.aborted) throw signal.reason
       await initialize()
+      const put = (store: IDBObjectStore) => {
+        if (!canPut()) throw new Error('Saving disabled')
+        return store.put(value, key)
+      }
       if (mode === 'upsert') {
-        await transact('readwrite', (store) => store.put(value, key), signal)
+        await transact('readwrite', put, signal)
         return
       }
       await transact('readwrite', (store) => {
@@ -104,7 +108,7 @@ export function createGuardedStore(database: string, records: string) {
             if (mode === 'update') invalidateStorage('deleted')
             return
           }
-          try { store.put(value, key) }
+          try { put(store) }
           catch { store.transaction.abort() }
         }
         return lookup

@@ -346,6 +346,7 @@
     "baseSaved": "Reflecția este salvată. Tot ce urmează este opțional.",
     "baseSaveError": "Ultimele modificări nu au fost încă salvate.",
     "baseNotSaved": "Salvarea este oprită. Această reflecție nu va fi păstrată.",
+    "changesNotSaved": "Salvarea este oprită. Versiunea anterioară rămâne în jurnal. Modificările noi nu se salvează.",
     "baseSaveErrorTitle": "Această reflecție nu a fost salvată",
     "detailSaveErrorTitle": "Ultimele detalii nu au fost salvate",
     "saveErrorBody": "Salvarea locală nu s-a încheiat. Nu s-a trimis nimic online. Poți încerca din nou sau continua fără salvare.",

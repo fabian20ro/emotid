@@ -14,6 +14,11 @@
 
 ## Architecture & Design Decisions
 
+**[2026-12-13]** Two-tab privacy tests: seed preferences in one tab only. Use plain navigation
+in the other; the openApp init script re-seeds settings on every navigation. Block storage and
+foreground events as well as BroadcastChannel. Check persisted results, not just toggle state.
+Re-read opt-outs before side effects: localStorage and IndexedDB cannot share a transaction.
+
 **[2026-11-07]** Cross-tab erasure needs a durable transaction guard, not notifications alone -
 Suspended tabs can miss BroadcastChannel and later recreate deleted records. Check the erasure
 epoch in the same transaction as the write; rotate it atomically with clear. Notifications only

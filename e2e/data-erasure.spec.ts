@@ -6,9 +6,13 @@ import { expectAccessibleTextContrast } from './contrast'
 
 test.use({ serviceWorkers: 'block' })
 
-async function clearData(page: Page) {
+async function openPrivacy(page: Page) {
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('button', { name: 'Privacy & data', exact: true }).click()
+}
+
+async function clearData(page: Page) {
+  await openPrivacy(page)
   await page.getByRole('button', { name: 'Delete all local data', exact: true }).click()
   await page.getByRole('button', { name: 'Delete everything', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('Local data was deleted')
@@ -39,6 +43,67 @@ async function suppressNotifications(page: Page) {
 }
 
 for (const notifications of [true, false]) {
+  test(`saving opt-out prevents new reflections and details (notifications=${notifications})`, async ({ page, context }) => {
+    if (!notifications) await suppressNotifications(page)
+    await openApp(page)
+    const other = await context.newPage()
+    await other.goto('./')
+    await openPrivacy(other)
+    const saving = other.getByRole('switch', { name: en.privacyData.saving })
+    await saving.click()
+    await expect(saving).not.toBeChecked()
+    await completeQuick(page)
+    await expect(page.getByText(en.reflectionScreen.baseNotSaved)).toBeVisible()
+    await page.getByRole('button', { name: 'Yes', exact: true }).click()
+    await page.getByRole('button', { name: en.reflectionScreen.done }).click()
+    await expect(page.getByTestId('today-screen')).toBeVisible()
+    expect(await recordCounts(other)).toEqual([0, 0])
+  })
+
+  test(`saving opt-out preserves only the earlier version (notifications=${notifications})`, async ({ page, context }) => {
+    if (!notifications) await suppressNotifications(page)
+    await openApp(page)
+    await completeQuick(page)
+    await expect(page.getByText(en.reflectionScreen.baseSaved)).toBeVisible()
+    const other = await context.newPage()
+    await other.goto('./')
+    await openPrivacy(other)
+    await other.getByRole('switch', { name: en.privacyData.saving }).click()
+    await page.getByRole('button', { name: 'Yes', exact: true }).click()
+    await expect(page.getByText(en.reflectionScreen.changesNotSaved)).toBeVisible()
+    await page.getByRole('button', { name: en.reflectionScreen.done }).click()
+    await expect(page.getByTestId('today-screen')).toBeVisible()
+    await other.goto('./')
+    await other.getByRole('button', { name: 'Journal', exact: true }).click()
+    await expect(other.locator('.journal-list button')).toHaveText([/Chosen word/i])
+  })
+
+  test(`links opt-out protects an open reflection (notifications=${notifications})`, async ({ page, context }) => {
+    if (!notifications) await suppressNotifications(page)
+    await openApp(page)
+    await completeQuick(page)
+    await page.getByRole('button', { name: 'Yes', exact: true }).click()
+    await page.getByRole('button', { name: en.reflectionScreen.exploreMore }).click()
+    const link = page.getByTestId('external-ai-link')
+    await expect(link).toBeVisible()
+    const other = await context.newPage()
+    await other.goto('./')
+    await openPrivacy(other)
+    await other.getByRole('switch', { name: en.privacyData.external }).click()
+    if (!notifications) {
+      expect(await link.evaluate((element) => {
+        let blocked = false
+        document.addEventListener('click', event => {
+          blocked = event.defaultPrevented
+          event.preventDefault() // Never leave the test origin, including on regression.
+        }, { once: true })
+        element.click()
+        return blocked
+      })).toBe(true)
+    }
+    await expect(link).toHaveCount(0)
+  })
+
   test(`a stale edit cannot recreate a single deleted reflection (notifications=${notifications})`, async ({ page, context }) => {
     if (!notifications) await suppressNotifications(page)
     await openApp(page)

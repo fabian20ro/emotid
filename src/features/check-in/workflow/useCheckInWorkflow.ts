@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { addReflectionDetail, createSession } from '../../../data/session'
+import { storage } from '../../../data/storage'
 import type { Session } from '../../../data/types'
 import type { AnalysisResult, BaseEmotion } from '../../../models/types'
 import type {
@@ -48,7 +49,7 @@ export function useCheckInWorkflow({
   const [currentSession, setCurrentSession] = useState<Session | null>(null)
   const [draft, setDraft] = useState(createCheckInDraft)
   const saveSessionRef = useRef(saveSession)
-  const persistence = useRef({ committed: false })
+  const persistence = useRef({ committed: false, private: false })
   const writeCoordinatorRef = useRef<SessionWriteCoordinator | null>(null)
   if (writeCoordinatorRef.current === null) {
     writeCoordinatorRef.current = createSessionWriteCoordinator({
@@ -67,7 +68,7 @@ export function useCheckInWorkflow({
   }, [saveSession])
 
   const reset = useCallback(() => {
-    persistence.current = { committed: false }
+    persistence.current = { committed: false, private: false }
     // A new draft must not cancel an already committed observation/correction.
     // Destructive resets still pause, cancel and drain the coordinator below.
     activeSessionRef.current = null
@@ -94,8 +95,17 @@ export function useCheckInWorkflow({
     return write
   }, [])
 
+  const canSave = useCallback(() => {
+    // Never backfill private answers when another tab re-enables saving.
+    persistence.current.private ||= !saveSessions || !storage.enabled('saveSessions')
+    return !persistence.current.private
+  }, [saveSessions])
+
   const persistBaseSession = useCallback((session: Session) => {
-    if (!saveSessions) return
+    if (!canSave()) {
+      dispatch({ type: 'saving-disabled' })
+      return
+    }
 
     dispatch({ type: 'save-started' })
     const write = queueSessionSave('base', session)
@@ -110,11 +120,11 @@ export function useCheckInWorkflow({
       },
       () => {
         if (latestBaseWriteRef.current === write) {
-          dispatch({ type: 'write-failed' })
+          dispatch({ type: canSave() ? 'write-failed' : 'saving-disabled' })
         }
       },
     )
-  }, [queueSessionSave, saveSessions])
+  }, [queueSessionSave, canSave])
 
   const complete = useCallback((
     route: CheckInRoute,
@@ -175,7 +185,10 @@ export function useCheckInWorkflow({
     const updated = addReflectionDetail(session, detail)
     activeSessionRef.current = updated
     setCurrentSession(updated)
-    if (!saveSessions) return 'not-saved'
+    if (!canSave()) {
+      dispatch({ type: 'saving-disabled' })
+      return 'not-saved'
+    }
     dispatch({ type: 'save-started' })
     const write = queueSessionSave('detail', updated)
     try {
@@ -185,12 +198,16 @@ export function useCheckInWorkflow({
       }
       return 'saved'
     } catch (error) {
+      if (latestWriteRef.current === write && !canSave()) {
+        dispatch({ type: 'saving-disabled' })
+        return 'not-saved'
+      }
       if (latestWriteRef.current === write) {
         dispatch({ type: 'write-failed' })
       }
       throw error
     }
-  }, [queueSessionSave, saveSessions])
+  }, [queueSessionSave, canSave])
 
   const retryBaseSave = useCallback(() => {
     if (activeSessionRef.current) persistBaseSession(activeSessionRef.current)
@@ -212,7 +229,7 @@ export function useCheckInWorkflow({
     } finally {
       // A failed multi-store clear may already have erased sessions. Never retain
       // a draft that could reinsert them when the coordinator resumes.
-      persistence.current = { committed: false }
+      persistence.current = { committed: false, private: false }
       activeSessionRef.current = null
       activeCompletionRef.current = null
       setCurrentSession(null)
