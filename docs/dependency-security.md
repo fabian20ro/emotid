@@ -1,60 +1,49 @@
 # Dependency Security Review
 
-Reviewed November 14, 2026. Audit results are a dated snapshot, not a permanent guarantee.
+Reviewed December 13, 2026. Results describe the candidate lockfile, not the deployed site.
 
 ## Current Disposition
 
-Full npm audit: **12 entries (10 moderate, 2 low), from three advisories**. Production-only audit:
-**zero**. The same-day baseline had 14 entries (12 moderate, 2 low). These counts include packages
-affected through their dependencies; they are not counts of distinct vulnerabilities.
+Full npm audit: **4 moderate entries**, down from 12 (1 critical, 11 moderate).
+Production-only: **zero**. npm includes indirect dependents and groups advisories by
+package. Dependabot reported eight individual development alerts on main (1 critical,
+2 high, 4 medium, 1 low). Five of those ranges no longer match; verify after merge.
+Neither a clean runtime audit nor a development label makes the build chain risk-free.
 
-ESLint 10.15.0 and its config-array 0.23.6 now depend on minimatch 11.x and resolve to patched
-11.0.8. Those two advisory paths are removed. ESLint's Node engine range is unchanged and the
-existing plugin/parser peers remain supported. No production dependency or override changed.
-The residual paths below are development/build tooling; that scope limits but does not eliminate risk.
+## Compatible Updates
 
-Do not use `npm audit fix --force`, downgrade the PWA plugin, or insert blanket major-version
-overrides merely to make audit green. Reassess a supported upstream update or a separately scoped,
-verified migration when available. Existing Babel/EJS overrides are unchanged.
+- [cross-spawn](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) 7.0.6 to 7.1.2:
+  ESLint and Workbox via glob/foreground-child. Addresses the critical Windows batch
+  invocation issue and [two](https://github.com/advisories/GHSA-m6qr-m48x-3xhh)
+  [related](https://github.com/advisories/GHSA-w3gc-668g-rf8f) Windows issues (#32, #28,
+  #31 in Dependabot). No browser process spawning. Windows contributors still need the fix.
+- [terser](https://github.com/advisories/GHSA-6jpm-p5cq-9q44) 5.46.0 to 5.51.4:
+  Vite and Workbox minification tooling; input source map disclosure (#27).
+- [minimatch](https://github.com/advisories/GHSA-3924-r96c-gp9w) 11.0.8 to 11.0.13
+  on both ESLint paths (#34). typescript-eslint 8.65.0 to 8.75.0 also moves its parser
+  from vulnerable minimatch 10 to 11.0.13 inside the existing dependency ranges.
 
-## Advisory Reachability
+Lockfile only for dependency changes. No peer bypass, new overrides, forced updates or
+PWA plugin downgrade. Existing Babel/EJS overrides unchanged.
 
-### minimatch
+## Remaining Workbox Path
 
-[GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), moderate.
-Fixed in 11.0.1. The remaining 10.2.6 is required by TypeScript ESLint's parser tooling
-(even typescript-estree 8.72.2 requests ^10.2.2) and Workbox's glob 11.1.0 (^10.1.1).
-The issue requires attacker-controlled patterns and `optimizationLevel >= 2`.
-The inspected lint configuration and Vite precache configuration use fixed
-repository-controlled patterns, not journal content. A malicious PR can modify build code/config
-already; this is not a reason to grant it write credentials or secrets.
+`vite-plugin-pwa@1.3.0 -> workbox-build@7.4.1 -> glob@11.1.0 -> minimatch@10.2.6`.
 
-No 10.x patch exists at review time. Revisit when these owners adopt a patched major or when
-pattern sources change. An untrusted-pattern service would require a different risk assessment.
+- [glob cancellation](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) and
+  [absolute ignore patterns](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g):
+  Workbox uses synchronous globbing without AbortSignal in
+  `workbox-build/build/lib/get-file-details.js`. Do not rely on ignore rules to exclude
+  sensitive files from published assets. Workbox still requests ^11.0.1; both fixes
+  require glob 14.0.6 or newer.
+- [minimatch amplification](https://github.com/advisories/GHSA-g3hv-75wg-m249) and
+  [escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4):
+  glob requests ^10.1.1; both fixes require minimatch 11.0.8 or newer.
+  Vite precache patterns are fixed in the repository, not supplied by journal users.
 
-### glob
-
-[GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4), moderate.
-Installed 11.1.0 under Workbox 7.4.1; fixed in 14.0.2. The advisory concerns asynchronous traversal
-continuing after AbortSignal cancellation. The inspected Workbox call is
-`globSync(globPattern, { cwd, follow, ignore })` in
-`node_modules/workbox-build/build/lib/get-file-details.js`, with no AbortSignal.
-The application does not send user data to this build-time path.
-
-No 11.x patch exists at review time. Revisit when Workbox adopts patched glob or changes to
-asynchronous/untrusted traversal. No cross-major override added.
-
-### deepmerge
-
-[GHSA-gcqx-w48m-w2h4](https://github.com/advisories/GHSA-gcqx-w48m-w2h4), low.
-Installed 4.3.1; no patched release published. Path:
-
-`vite-plugin-pwa@1.3.0 -> workbox-build@7.4.1 -> @rollup/plugin-node-resolve@16.0.3 -> deepmerge@4.3.1`.
-
-Both inspected resolver distributions call `deepMerge({}, defaults)` only while constructing
-constant defaults; caller options are combined separately. No journal content or external merge
-source reaches that call in this version. Revisit after a patch, dependency replacement, or
-changes to the resolver's input/call sites.
+Recheck when Workbox changes its glob range or supported backports ship. Reassess
+before introducing untrusted patterns or changing the build inputs. The earlier deepmerge
+finding is absent from this audit snapshot; no deepmerge patch is claimed.
 
 ## Operational Controls
 
