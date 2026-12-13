@@ -89,8 +89,8 @@ test.describe('Primary check-in routes', () => {
 
   test('quick feeling reaches Meaning + Need and saves to Journal', async ({ page }) => {
     await completeQuick(page, 'anxiety')
-    await expect(page.getByRole('heading', { name: 'What seems to fit?' })).toBeVisible()
-    await expect(page.getByText(/You chose: anxiety. You can keep or revise your choice/i)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Your choice' })).toBeVisible()
+    await expect(page.locator('.emotion-heading')).toContainText('anxiety')
     await expect(page.locator('.more-context')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'grounding', exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: 'Yes' }).click()

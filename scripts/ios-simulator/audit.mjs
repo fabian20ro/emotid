@@ -91,7 +91,7 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
 const COPY = Object.freeze({
   en: Object.freeze({
-    reflection: 'What seems to fit?',
+    reflection: 'Your choice',
     explore: 'Explore further',
     partly: 'Partly',
     done: 'Done for now',
@@ -109,7 +109,7 @@ const COPY = Object.freeze({
     cancel: 'Cancel',
   }),
   ro: Object.freeze({
-    reflection: 'Ce pare să se potrivească?',
+    reflection: 'Ce ai ales',
     explore: 'Explorează mai mult',
     partly: 'Parțial',
     done: 'Gata pentru acum',

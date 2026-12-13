@@ -98,9 +98,9 @@ describe('session mapping', () => {
     }), { id: 'named', timestamp: 1 })
     const rejected = { ...named, entryRoute: 'affect' as const, reflectionAnswer: 'no' as const }
 
-    expect(getSessionResultHeading(named, 'en', 'Suggested result: {result}')).toBe('Happy')
-    expect(getSessionResultHeading(rejected, 'en', 'Suggested result: {result}')).toBe('Suggested result: Happy')
-    expect(getSessionResultHeading(rejected, 'ro', 'Rezultat sugerat: {result}')).toBe('Rezultat sugerat: Fericit')
+    expect(getSessionResultHeading(named, 'en', 'Suggested result: {result}', 'Initial choice: {result}')).toBe('Happy')
+    expect(getSessionResultHeading(rejected, 'en', 'Suggested result: {result}', 'Initial choice: {result}')).toBe('Suggested result: Happy')
+    expect(getSessionResultHeading(rejected, 'ro', 'Rezultat sugerat: {result}', 'Alegerea inițială: {result}')).toBe('Rezultat sugerat: Fericit')
 
     const fourResults = {
       ...rejected,
@@ -110,7 +110,7 @@ describe('session mapping', () => {
         color: '#000',
       })),
     }
-    expect(getSessionResultHeading(fourResults, 'en', 'Suggested result: {result}'))
+    expect(getSessionResultHeading(fourResults, 'en', 'Suggested result: {result}', 'Initial choice: {result}'))
       .toBe('Suggested result: one, two, three')
   })
 })

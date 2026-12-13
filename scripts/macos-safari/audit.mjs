@@ -11,7 +11,7 @@ const RUN_PARAMETER = 'native-safari-run'
 
 const COPY = {
   en: {
-    reflection: 'What seems to fit?',
+    reflection: 'Your choice',
     explore: 'Explore further',
     partly: 'Partly',
     happy: 'Happy',
@@ -21,7 +21,7 @@ const COPY = {
     acknowledge: 'Continue to reflection',
   },
   ro: {
-    reflection: 'Ce pare să se potrivească?',
+    reflection: 'Ce ai ales',
     explore: 'Explorează mai mult',
     partly: 'Parțial',
     happy: 'Fericit',

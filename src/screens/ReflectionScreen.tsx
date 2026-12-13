@@ -5,6 +5,7 @@ import { CrisisBanner } from '../components/CrisisBanner'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { buildGoogleAiSearchUrl } from '../utils/google-ai-search'
 import { storage } from '../data/storage'
+import { isNamedRoute } from '../data/session-policy'
 import { focusDestination } from '../utils/focusDestination'
 import { useDraftState } from '../features/check-in/workflow/draft'
 import { getNextStepLabel, nextStepIds } from '../data/reflection-choices'
@@ -54,9 +55,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   const savingRef = useRef(false)
   const pendingDetailRef = useRef<ReflectionDetail | null>(null)
   const emotionNames = results.map((result) => result.label[language]).join(', ')
-  const briefSynthesis = completion.route === 'quick' || completion.route === 'words'
-    ? t.namedSynthesis.replace('{words}', emotionNames)
-    : `${emotionNames} ${t.briefSynthesis}`
+  const named = isNamedRoute(completion.route)
   const requiresAcknowledge = completion.crisisTier === 'tier4' && !tier4Acknowledged
   const rejected = fit === 'no'
   const view = requiresAcknowledge || rejected || completion.outcome ? 'result' : requestedView
@@ -277,9 +276,28 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     )
   }
 
+  const actions = (
+    <div className="reflection-actions">
+      <button type="button" className="primary-button" disabled={finishState === 'saving'} onClick={() => finish()}>
+        {finishState === 'saving' && <LoaderCircle size={18} aria-hidden="true" />}
+        {finishState === 'saving' ? t.finishing : t.done}
+      </button>
+      <button
+        type="button"
+        className="secondary-button"
+        data-testid="reflection-explore-more"
+        disabled={finishState === 'saving'}
+        onClick={() => onViewChange('exploration')}
+      >
+        {t.exploreMore}
+      </button>
+    </div>
+  )
+  const title = completion.outcome === 'body-observation' ? bodyT.observationTitle : named ? t.namedTitle : t.title
+
   return (
     <div ref={screenRef} className="screen reflection-screen" data-testid="reflection-screen" aria-busy={finishState === 'saving'}>
-      <ScreenHeader onBack={onBack} eyebrow={t.eyebrow} title={completion.outcome === 'body-observation' ? bodyT.observationTitle : t.title} />
+      <ScreenHeader onBack={onBack} eyebrow={named ? undefined : t.eyebrow} title={title} />
 
       {support}
 
@@ -321,9 +339,9 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
             {completion.results.map((result) => <span key={result.id}><i style={{ background: result.color }} />{result.label[language]}{result.matchStrength && <small>{result.matchStrength[language]}</small>}</span>)}
           </h2>
 
-          {!rejected && <p className="reflection-synthesis">{briefSynthesis}</p>}
+          {!rejected && (named ? actions : <p className="reflection-synthesis">{emotionNames} {t.briefSynthesis}</p>)}
 
-          {completion.results.length > 1 && completion.route !== 'quick' && completion.route !== 'words' && <fieldset className="need-choice">
+          {completion.results.length > 1 && !named && <fieldset className="need-choice">
             <legend>{t.chooseWords}</legend>
             <p>{t.chooseWordsHint}</p>
             {completion.results.map((result) => <label key={result.id} className="result-choice">
@@ -333,7 +351,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
           </fieldset>}
 
           <fieldset className="fit-check">
-            <legend>{t.fit}</legend>
+            <legend>{named ? t.optionalFit : t.fit}</legend>
             <div>
               {(['yes', 'partly', 'no'] as const).map((answer) => (
                 <button type="button" key={answer} className={fit === answer ? 'is-active' : ''} aria-pressed={fit === answer} onClick={() => chooseFit(answer)}>
@@ -348,31 +366,13 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
           {rejected ? (
             <section className="mismatch-panel" aria-labelledby="mismatch-title">
               <h2 id="mismatch-title">{t.mismatchTitle}</h2>
-              <p>{t.mismatchBody}</p>
+              <p>{named ? t.namedMismatch : t.mismatchBody}</p>
               <button type="button" className="secondary-button" onClick={onBack}>
                 <ArrowLeft size={18} aria-hidden="true" />{t.revise}
               </button>
               <button type="button" className="text-button w-full" onClick={() => finish()}>{t.finishWithoutLabel}</button>
             </section>
-          ) : (
-            <>
-              <div className="reflection-actions">
-                <button type="button" className="primary-button" disabled={finishState === 'saving'} onClick={() => finish()}>
-                  {finishState === 'saving' && <LoaderCircle size={18} aria-hidden="true" />}
-                  {finishState === 'saving' ? t.finishing : t.done}
-                </button>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  data-testid="reflection-explore-more"
-                  disabled={finishState === 'saving'}
-                  onClick={() => onViewChange('exploration')}
-                >
-                  {t.exploreMore}
-                </button>
-              </div>
-            </>
-          )}
+          ) : !named && actions}
         </>
       )}
     </div>

@@ -15,9 +15,9 @@ test.describe('Romanian release journeys', () => {
     await page.getByTestId('quick-feeling-anxiety').click()
     await page.getByTestId('quick-continue').click()
 
-    await expect(page.getByRole('heading', { name: 'Ce pare să se potrivească?' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Ce ai ales' })).toBeVisible()
     await expect(page.locator('.emotion-heading')).toContainText('anxietate')
-    await expect(page.getByText(/Ai ales:.*Poți păstra sau schimba alegerea/i)).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Ți se potrivește? (opțional)' })).toBeVisible()
     await expect(page.locator('.more-context')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'ancorare', exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: 'Explorează mai mult' }).click()
