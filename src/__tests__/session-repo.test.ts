@@ -15,6 +15,19 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('session repository with real IndexedDB transaction semantics', () => {
+  it('honors opt-out while an edit is waiting for IndexedDB', async () => {
+    const repo = await import('../data/session-repo')
+    await repo.saveSession(session)
+    const pending = repo.saveSession({ ...session, selectedNeed: 'rest' }, undefined, 'update')
+    localStorage.setItem('emot-id-save-sessions', 'false')
+    try {
+      await expect(pending).rejects.toThrow()
+      expect(await repo.getAllSessions()).toEqual([session])
+    } finally {
+      localStorage.removeItem('emot-id-save-sessions')
+    }
+  })
+
   it('distinguishes create from update and never recreates a deleted record', async () => {
     const repo = await import('../data/session-repo')
     await repo.saveSession(session)

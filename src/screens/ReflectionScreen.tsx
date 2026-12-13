@@ -4,6 +4,7 @@ import { useLanguage } from '../context/LanguageContext'
 import { CrisisBanner } from '../components/CrisisBanner'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { buildGoogleAiSearchUrl } from '../utils/google-ai-search'
+import { storage } from '../data/storage'
 import { focusDestination } from '../utils/focusDestination'
 import { useDraftState } from '../features/check-in/workflow/draft'
 import { getNextStepLabel, nextStepIds } from '../data/reflection-choices'
@@ -11,6 +12,10 @@ import { isNeedOptionId, needOptions } from '../models/catalog/guidance/need-opt
 import type { CheckInCompletion, ReflectionAnswer, ReflectionDetail, ReflectionSaveOutcome, ReflectionView, SessionSaveState } from '../navigation/types'
 
 type FinishState = 'idle' | 'saving' | 'error'
+
+function guardExternalLink(event: React.MouseEvent) {
+  if (!storage.enabled('allowExternalAI')) event.preventDefault()
+}
 
 interface ReflectionScreenProps {
   view: ReflectionView
@@ -251,7 +256,8 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
 
         {aiLink ? (
           <div className="external-ai-action">
-            <a className="secondary-button external-ai-link" data-testid="external-ai-link" href={aiLink} target="_blank" rel="noopener noreferrer">
+            <a className="secondary-button external-ai-link" data-testid="external-ai-link" href={aiLink} target="_blank" rel="noopener noreferrer"
+              onClick={guardExternalLink} onAuxClick={guardExternalLink} onContextMenu={guardExternalLink}>
               {analyzeT.exploreAI}<ExternalLink size={18} aria-hidden="true" />
             </a>
             <p>{analyzeT.aiDisclosure}</p>
@@ -294,7 +300,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
                 ? t.baseSaved
                 : saveState === 'error'
                   ? t.baseSaveError
-                  : t.baseNotSaved}
+                  : sessionCaptured ? t.changesNotSaved : t.baseNotSaved}
           </span>
           {saveState === 'error' && (
             <button type="button" className="text-button" onClick={onRetryBaseSave}>

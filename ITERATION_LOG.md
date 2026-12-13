@@ -4209,3 +4209,18 @@ via existing recovery. No database migration or new metadata. First-save retry r
 915 unit tests passed, policy/config/lint passed; fixed a TypeScript request union and verified
 build/budgets. Production deletion, draft, revision and persistence suites: 84/84, no retries.
 Live discovery now includes the four cases; run against Pages only after publication.
+
+### B - Cross-tab privacy preferences
+
+Stacked on A (af2aa7f). Eight failing production Playwright cases before the fix: stale
+saving and Google link activation on Chromium/WebKit, with and without notifications.
+Unit regressions reproduced delayed writes, retroactive saves and misreported private edits.
+Resync controls on return and interaction. Check preferences before saving and at IDB put,
+and gate external link activation without changing the query. A private edit stays private
+for this reflection; a previously saved version remains in Journal. Missing preferences
+default on, unreadable preferences fail closed. No rollback of an already issued IDB put:
+localStorage and IndexedDB are not atomic together. Failed preference write feedback and
+post-merge Pages checks remain separate. npm run check passed (920 tests, 106 files).
+Live discovery: 64 cases including 12 new two-tab privacy checks.
+Local production Playwright: 126/126 without retries across data erasure, persistence,
+revision, consent, journal, storage boundaries and draft lifecycle (Chromium/WebKit).

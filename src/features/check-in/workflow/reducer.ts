@@ -13,6 +13,7 @@ export type CheckInWorkflowAction =
   | { type: 'reset' }
   | { type: 'completed'; completion: CheckInCompletion; saveEnabled: boolean }
   | { type: 'save-started' }
+  | { type: 'saving-disabled' }
   | { type: 'base-saved'; isLatestWrite: boolean }
   | { type: 'write-succeeded' }
   | { type: 'write-failed' }
@@ -29,12 +30,14 @@ export function checkInWorkflowReducer(
       phase: 'reflecting',
       completion: action.completion,
       saveState: action.saveEnabled ? 'saving' : 'disabled',
-      sessionCaptured: false,
+      sessionCaptured: state.phase === 'reflecting' && state.sessionCaptured,
     }
   }
   if (state.phase !== 'reflecting') return state
 
   switch (action.type) {
+    case 'saving-disabled':
+      return { ...state, saveState: 'disabled' }
     case 'save-started':
       return { ...state, saveState: 'saving' }
     case 'base-saved':

@@ -34,6 +34,35 @@ function renderWorkflow(
 }
 
 describe('useCheckInWorkflow', () => {
+  it('keeps the previous saved version distinct from a private revision', async () => {
+    const save = vi.fn().mockResolvedValue(undefined)
+    const { result } = renderWorkflow(save)
+    act(() => { result.current.complete('quick', 'wheel', [selection], [analysis]) })
+    await waitFor(() => expect(result.current.state).toMatchObject({ saveState: 'saved' }))
+    localStorage.setItem('emot-id-save-sessions', 'false')
+    try {
+      act(() => { result.current.complete('quick', 'wheel', [selection], [analysis], 'revision') })
+      expect(result.current.state).toMatchObject({ saveState: 'disabled', sessionCaptured: true })
+      expect(save).toHaveBeenCalledOnce()
+    } finally {
+      localStorage.removeItem('emot-id-save-sessions')
+    }
+  })
+
+  it('does not backfill a private reflection after another tab enables saving', async () => {
+    const save = vi.fn().mockResolvedValue(undefined)
+    const { result } = renderWorkflow(save)
+    localStorage.setItem('emot-id-save-sessions', 'false')
+    try {
+      act(() => { result.current.complete('quick', 'wheel', [selection], [analysis]) })
+    } finally {
+      localStorage.removeItem('emot-id-save-sessions')
+    }
+    await act(async () => { await result.current.saveReflection({ reflectionAnswer: 'yes' }) })
+    expect(save).not.toHaveBeenCalled()
+    expect(result.current.state).toMatchObject({ saveState: 'disabled' })
+  })
+
   it('revises between observation-only and suggested results without stale completion metadata', async () => {
     const save = vi.fn<(session: Session) => Promise<void>>().mockResolvedValue(undefined)
     const { result } = renderWorkflow(save)

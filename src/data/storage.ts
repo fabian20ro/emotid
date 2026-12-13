@@ -56,6 +56,17 @@ function get(key: StorageKey): string | null {
   }
 }
 
+export type PrivacyKey = 'saveSessions' | 'allowExternalAI'
+
+function enabled(key: PrivacyKey): boolean {
+  try {
+    const value = getStorage()?.getItem(KEYS[key])
+    return value === null || value === 'true'
+  } catch {
+    return false
+  }
+}
+
 function set(key: StorageKey, value: string): void {
   try {
     getStorage()?.setItem(KEYS[key], value)
@@ -82,9 +93,9 @@ function getPreferenceSnapshot(): PreferenceSnapshot {
   return {
     model: get('model'),
     language: get('language') === 'ro' ? 'ro' : 'en',
-    saveSessions: get('saveSessions') !== 'false',
+    saveSessions: enabled('saveSessions'),
     dimensionalAxisHintSeen: get('dimensionalAxisHintSeen') === 'true',
-    allowExternalAI: get('allowExternalAI') !== 'false',
+    allowExternalAI: enabled('allowExternalAI'),
     theme: get('theme') === 'dark' ? 'dark' : 'light',
     dismissedHints: dismissedHints.sort(),
   }
@@ -131,6 +142,7 @@ function dismissHint(modelId: string): void {
 }
 
 export const storage = {
+  enabled,
   KEYS,
   get,
   set,

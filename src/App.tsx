@@ -12,6 +12,7 @@ import { useChainAnalysis } from './hooks/useChainAnalysis'
 import { useChainDraft } from './hooks/useChainDraft'
 import { useLanguage } from './context/LanguageContext'
 import { storage } from './data/storage'
+import { usePrivacyPreference } from './hooks/usePrivacyPreference'
 import { exportStoredUserDataJSON } from './data/user-data'
 import type { AnalysisResult, BaseEmotion } from './models/types'
 import type { CheckInRoute, AppTab } from './navigation/types'
@@ -72,8 +73,8 @@ function AppContent() {
   const journalPagination = useHistoryPage(storedSessions.length)
   const { entries: chainEntries, loading: chainLoading, error: chainError, save: saveChainEntry, clearAll: clearAllChains, remove: removeChainEntry } = useChainAnalysis()
   const chainDraft = useChainDraft(saveChainEntry)
-  const [saveSessions, setSaveSessions] = useState(() => storage.get('saveSessions') !== 'false')
-  const [allowExternalAI, setAllowExternalAI] = useState(() => storage.get('allowExternalAI') !== 'false')
+  const [saveSessions, setSaving] = usePrivacyPreference('saveSessions')
+  const [allowExternalAI, setExternalAI] = usePrivacyPreference('allowExternalAI')
   const [theme, setTheme] = useState<'light' | 'dark'>(() => storage.get('theme') === 'dark' ? 'dark' : 'light')
 
   const showReflection = useCallback((sessionId: string) => {
@@ -101,16 +102,15 @@ function AppContent() {
     onReturnToday: returnToday,
   })
 
-  const sessions = useMemo(() => storedSessions.map((session) => (
-    saveSessions && currentSession?.id === session.id ? currentSession : session
-  )), [currentSession, saveSessions, storedSessions])
-
   const completion = checkInState.phase === 'reflecting'
     ? checkInState.completion
     : undefined
-  const sessionSaveState = checkInState.phase === 'reflecting'
+  const sessionSaveState = saveSessions && checkInState.phase === 'reflecting'
     ? checkInState.saveState
     : 'disabled'
+  const sessions = useMemo(() => sessionSaveState === 'disabled' ? storedSessions : storedSessions.map((session) => (
+    currentSession?.id === session.id ? currentSession : session
+  )), [currentSession, sessionSaveState, storedSessions])
   const sessionCaptured = checkInState.phase === 'reflecting'
     ? checkInState.sessionCaptured
     : false
@@ -130,16 +130,6 @@ function AppContent() {
     document.documentElement.dataset.theme = theme
     storage.set('theme', theme)
   }, [theme])
-
-  const setSaving = useCallback((enabled: boolean) => {
-    storage.set('saveSessions', String(enabled))
-    setSaveSessions(enabled)
-  }, [])
-
-  const setExternalAI = useCallback((enabled: boolean) => {
-    storage.set('allowExternalAI', String(enabled))
-    setAllowExternalAI(enabled)
-  }, [])
 
   const startRoute = useCallback((route: Exclude<CheckInRoute, 'quick'>) => {
     preloadCheckInFeature(route)
