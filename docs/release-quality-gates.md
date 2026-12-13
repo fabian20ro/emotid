@@ -107,10 +107,10 @@ DEPLOYED_BASE_URL=https://fabian20ro.github.io/emotid/ npm run test:live
 starts no local server and uses fresh browser contexts with synthetic data only. Never substitute
 a persistent personal profile. It reuses existing tests, with no retries or filtered errors:
 
-- 46 Chromium/WebKit storage/journal checks: EN/RO x light/dark malformed-date retention/recovery
+- 50 Chromium/WebKit storage/journal checks: EN/RO x light/dark malformed-date retention/recovery
   and privacy-dialog focus; journal deletion, export/reset and Romanian body details; two-tab
   erasure with/without notifications, stale exercise drafts, partial-clear retry, pending-clear
-  settlement, and blocked v1 database upgrade/recovery.
+  settlement, single-deletion stale edits with/without notifications, and blocked v1 upgrade/recovery.
 - Two separate Chromium/WebKit PWA checks: registration/activation, reload control, assets,
   manifest and lazy Settings, with existing browser/network failure assertions intact.
 

@@ -27,8 +27,8 @@ export function useSessionHistory() {
     return () => { active = false }
   }, [])
 
-  const save = useCallback(async (session: Session, signal?: AbortSignal) => {
-    await saveSession(session, signal)
+  const save = useCallback(async (session: Session, signal?: AbortSignal, mode?: 'create' | 'update') => {
+    await saveSession(session, signal, mode)
     setSessions((prev) => [session, ...prev.filter((s) => s.id !== session.id)])
   }, [])
 

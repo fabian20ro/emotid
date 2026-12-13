@@ -4,8 +4,8 @@ import { decodeSessions } from './record-validation'
 
 const store = createGuardedStore('emot-id-sessions', 'sessions')
 
-export async function saveSession(session: Session, signal?: AbortSignal): Promise<void> {
-  await store.put(session.id, session, signal)
+export async function saveSession(session: Session, signal?: AbortSignal, mode: 'create' | 'update' = 'create'): Promise<void> {
+  await store.put(session.id, session, signal, mode)
 }
 
 export async function getAllSessions(): Promise<Session[]> {

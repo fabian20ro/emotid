@@ -15,6 +15,19 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('session repository with real IndexedDB transaction semantics', () => {
+  it('distinguishes create from update and never recreates a deleted record', async () => {
+    const repo = await import('../data/session-repo')
+    await repo.saveSession(session)
+    await expect(repo.saveSession(session)).rejects.toThrow()
+    const changed = { ...session, selectedNeed: 'rest' }
+    await repo.saveSession(changed, undefined, 'update')
+    expect(await repo.getAllSessions()).toEqual([changed])
+    await repo.deleteSession(session.id)
+    await expect(repo.saveSession(changed, undefined, 'update')).rejects.toThrow()
+    vi.resetModules()
+    expect(await (await import('../data/session-repo')).getAllSessions()).toEqual([])
+  })
+
   it('round-trips stable choices alongside untouched legacy text', async () => {
     const repo = await import('../data/session-repo')
     const current: Session = { ...session, selectedNeedId: 'grounding', nextStepId: 'write',
