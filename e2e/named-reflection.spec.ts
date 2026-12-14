@@ -26,7 +26,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       await expect(page.getByTestId('session-save-status')).toContainText(copy.reflectionScreen.baseSaved)
       const label = route === 'words' ? word : language === 'en' ? 'anxiety' : 'anxietate'
       await expect(page.locator('.emotion-heading')).toContainText(label)
-      await expect(page.locator('.reflection-synthesis')).toHaveCount(0)
+      expect((await page.getByRole('main').innerText()).split(label)).toHaveLength(2)
       const done = page.getByRole('button', { name: copy.reflectionScreen.done })
       await expect(done).toBeInViewport()
       await expect(page.getByTestId('reflection-explore-more')).toBeInViewport()

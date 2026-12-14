@@ -51,11 +51,12 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   const [saveOriginView, setSaveOriginView] = useState(requestedView)
   const [nextStepId, setNextStepId] = useDraftState('nextStepId', undefined)
   const screenRef = useRef<HTMLDivElement>(null)
-  const resultHeadingRef = useRef<HTMLHeadingElement>(null)
   const savingRef = useRef(false)
   const pendingDetailRef = useRef<ReflectionDetail | null>(null)
-  const emotionNames = results.map((result) => result.label[language]).join(', ')
   const named = isNamedRoute(completion.route)
+  const multipleSuggestions = !named && completion.results.length > 1
+  const fitPrompt = named ? t.optionalFit : !multipleSuggestions ? t.fit
+    : selectedResultIds?.length ? t.selectedFit : t.allFit
   const requiresAcknowledge = completion.crisisTier === 'tier4' && !tier4Acknowledged
   const rejected = fit === 'no'
   const view = requiresAcknowledge || rejected || completion.outcome ? 'result' : requestedView
@@ -92,7 +93,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
 
   useLayoutEffect(() => {
     if (completion.crisisTier === 'tier4' && tier4Acknowledged) {
-      focusDestination(resultHeadingRef.current)
+      focusDestination(screenRef.current?.querySelector<HTMLElement>('.emotion-heading') ?? null)
     }
   }, [completion.crisisTier, tier4Acknowledged])
 
@@ -335,23 +336,28 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
         <button type="button" className="crisis-ack" onClick={() => setTier4Acknowledged(true)}>{t.acknowledge}</button>
       ) : (
         <>
-          <h2 ref={resultHeadingRef} className="emotion-heading" tabIndex={-1}>
-            {completion.results.map((result) => <span key={result.id}><i style={{ background: result.color }} />{result.label[language]}{result.matchStrength && <small>{result.matchStrength[language]}</small>}</span>)}
-          </h2>
-
-          {!rejected && (named ? actions : <p className="reflection-synthesis">{emotionNames} {t.briefSynthesis}</p>)}
-
-          {completion.results.length > 1 && !named && <fieldset className="need-choice">
-            <legend>{t.chooseWords}</legend>
-            <p>{t.chooseWordsHint}</p>
-            {completion.results.map((result) => <label key={result.id} className="result-choice">
-              <input type="checkbox" checked={selectedResultIds?.includes(result.id) ?? false} onChange={() => chooseResult(result.id)} />
-              {result.label[language]}
-            </label>)}
-          </fieldset>}
+          {multipleSuggestions ? (
+            <fieldset className="emotion-heading result-options" tabIndex={-1}>
+              <legend>{t.chooseWords}</legend>
+              {completion.results.map((result, index) => (
+                <label key={result.id} className="result-choice">
+                  <input type="checkbox" checked={selectedResultIds?.includes(result.id) ?? false}
+                    aria-labelledby={`word-${index}`} aria-describedby={result.matchStrength ? `match-${index}` : undefined}
+                    onChange={() => chooseResult(result.id)} />
+                  <strong id={`word-${index}`}>{result.label[language]}</strong>
+                  {result.matchStrength && <small id={`match-${index}`}>{result.matchStrength[language]}</small>}
+                </label>
+              ))}
+            </fieldset>
+          ) : (
+            <h2 className="emotion-heading" tabIndex={-1}>
+              {completion.results.map((result) => <span key={result.id}><i style={{ background: result.color }} />{result.label[language]}{result.matchStrength && <small>{result.matchStrength[language]}</small>}</span>)}
+            </h2>
+          )}
+          {!rejected && named && actions}
 
           <fieldset className="fit-check">
-            <legend>{named ? t.optionalFit : t.fit}</legend>
+            <legend>{fitPrompt}</legend>
             <div>
               {(['yes', 'partly', 'no'] as const).map((answer) => (
                 <button type="button" key={answer} className={fit === answer ? 'is-active' : ''} aria-pressed={fit === answer} onClick={() => chooseFit(answer)}>
@@ -361,7 +367,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
             </div>
           </fieldset>
 
-          {fit === 'partly' && <p className="fit-response" role="status">{t.partlyHint}</p>}
+          {fit === 'partly' && !selectedResultIds?.length && <p className="fit-response" role="status">{t.partlyHint}</p>}
 
           {rejected ? (
             <section className="mismatch-panel" aria-labelledby="mismatch-title">

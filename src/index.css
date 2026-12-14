@@ -534,7 +534,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .emotion-heading i { width: 9px; height: 9px; border-radius: 50%; }
 .emotion-heading small { padding-left: 7px; border-left: 1px solid var(--line); color: var(--ink-muted); font-size: 11px; font-weight: 600; }
 .reflection-screen .emotion-heading { margin-top: 16px; }
-.reflection-synthesis { margin: 0 0 16px; font-size: 16px; line-height: 1.5; }
 .reflection-actions { margin-top: 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .reflection-actions button { min-width: 0; width: 100%; padding-inline: 10px; }
 .reflection-exploration-screen .screen-lede { margin-bottom: 20px; }
@@ -642,8 +641,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .guided-recent-list > button { width: 100%; text-align: start; min-height: 64px; padding: 10px 4px; border-bottom: 1px solid var(--line); display: grid; gap: 3px; overflow-wrap: anywhere; }
 .guided-recent-list small, .guided-recent-list span { color: var(--ink-muted); font-size: 12px; }
 .guided-recent-list strong { font-size: 14px; }
-.result-choice { display: flex; gap: 12px; align-items: center; min-height: 48px; cursor: pointer; }
-.result-choice input { width: 20px; height: 20px; accent-color: var(--ink); }
+.result-options { display: grid; min-width: 0; border: 0; padding: 0; }
+.result-options legend { margin-bottom: 8px; font-size: 14px; font-weight: 700; }
+.result-choice { display: grid; grid-template-columns: 20px 1fr; gap: 2px 12px; align-items: center; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); cursor: pointer; overflow-wrap: anywhere; }
+.result-choice:has(:checked) { background: var(--teal-soft); border-color: var(--teal); }
+.result-choice:has(:checked) small { color: var(--ink); }
+.result-choice input { grid-row: 1 / span 2; margin: 0; width: 20px; height: 20px; accent-color: var(--ink); }
+.result-choice strong:last-child { grid-row: 1 / span 2; }
+.result-choice small { grid-column: 2; padding: 0; border: 0; font-size: 13px; }
 .chain-form { margin-top: 24px; display: grid; gap: 18px; }
 .chain-field { display: grid; gap: 8px; }
 .chain-field > span { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--ink); font-size: 15px; font-weight: 700; line-height: 1.4; }

@@ -221,7 +221,11 @@ describe('ReflectionScreen need selection', () => {
   it('keeps a chosen subset when the user also confirms its fit', async () => {
     const { onSave } = renderReflection([result('love'), result('gratitude')], { route: 'body' })
     const user = userEvent.setup()
+    expect(screen.getAllByText('gratitude')).toHaveLength(1)
+    expect(screen.getByRole('group', { name: 'Do all these words fit?' })).toBeVisible()
     await user.click(screen.getByRole('checkbox', { name: 'gratitude' }))
+    expect(screen.getByRole('group', { name: 'Does your selection fit?' })).toBeVisible()
+    expect(screen.queryByText(en.reflectionScreen.partlyHint)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Yes', exact: true }))
     await user.click(screen.getByRole('button', { name: 'Done for now' }))
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ reflectionAnswer: 'yes', selectedResultIds: ['gratitude'] }))
@@ -230,7 +234,9 @@ describe('ReflectionScreen need selection', () => {
 
   it('frames generated labels as rejectable possibilities in both languages', () => {
     renderReflection([result('anxiety')])
-    expect(screen.getByText('anxiety may be close. Keep only what fits your experience.')).toBeInTheDocument()
+    expect(document.body.textContent?.match(/anxiety/g)).toHaveLength(1)
+    expect(screen.getByText(en.reflectionScreen.eyebrow)).toBeVisible()
+    expect(screen.getByRole('group', { name: 'Does this word fit?' })).toBeVisible()
   })
 
   it('makes the direct exit primary and records no inferred need without a tap', async () => {
@@ -289,7 +295,9 @@ describe('ReflectionScreen need selection', () => {
 
   it('uses the same uncertainty and agency level in Romanian', () => {
     renderReflection([result('anxietate')], { language: 'ro' })
-    expect(screen.getByText('anxietate ar putea fi aproape. Păstrează doar ce se potrivește experienței de acum.')).toBeInTheDocument()
+    expect(document.body.textContent?.match(/anxietate/g)).toHaveLength(1)
+    expect(screen.getByText(ro.reflectionScreen.eyebrow)).toBeVisible()
+    expect(screen.getByRole('group', { name: 'Ți se potrivește cuvântul?' })).toBeVisible()
   })
 
   it('omits need selection and saves no need when none are inferred', async () => {
@@ -418,7 +426,7 @@ describe('ReflectionScreen need selection', () => {
     const { onSave } = renderReflection([result('anxiety')])
 
     await user.click(screen.getByRole('button', { name: 'Partly' }))
-    expect(screen.getByText(/treating these as possibilities/i)).toBeInTheDocument()
+    expect(screen.getByText(/possibilities without deciding now/i)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Explore further' }))
     await user.click(screen.getByRole('button', { name: 'Try one small step' }))
 
@@ -458,6 +466,18 @@ describe('ReflectionScreen need selection', () => {
     }])
 
     expect(screen.getByText('closer match')).toBeInTheDocument()
+  })
+
+  it('describes each suggestion separately after the acknowledgment', async () => {
+    renderReflection([{
+      ...result('grief'),
+      matchStrength: { en: 'closer match', ro: 'potrivire mai apropiată' },
+    }, result('sadness')], { route: 'body', crisisTier: 'tier4' })
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: en.reflectionScreen.acknowledge }))
+    expect(screen.getByRole('group', { name: en.reflectionScreen.chooseWords })).toHaveFocus()
+    expect(screen.getByRole('checkbox', { name: 'grief' })).toHaveAccessibleDescription('closer match')
+    expect(screen.getByRole('checkbox', { name: 'sadness' })).not.toHaveAccessibleDescription()
   })
 
   it('exposes save completion through the stable native acceptance hook', () => {
