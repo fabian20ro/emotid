@@ -81,6 +81,10 @@ scope and certainty requirements.
 
 ## Code Patterns & Pitfalls
 
+**[2026-12-14]** In a job container, checkout's temporary Git config may not survive
+into shell steps. A two-path diff outside a recognized worktree can compare the files
+to each other. Scope safe.directory to the workspace for that command and specify HEAD.
+
 **[2026-08-13]** Async deadlines need cancellation and generation isolation — Racing a timeout
 against a write only stops the caller from waiting; it does not stop the underlying mutation.
 Propagate `AbortSignal` to the transaction boundary, reject new work while a non-cancellable write

@@ -6,6 +6,22 @@ import { parse } from 'yaml'
 const readYaml = (path) => parse(readFileSync(new URL(path, import.meta.url), 'utf8'))
 const deploy = readYaml('../.github/workflows/deploy.yml')
 
+test('browser jobs share a digest-pinned image matching the locked Playwright runtime', () => {
+  const live = readYaml('../.github/workflows/live-regression.yml').jobs.live
+  const diagnosis = readYaml('../.github/workflows/pwa-reopen.yml').jobs.reproduce
+  const { packages } = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'))
+  const version = packages['node_modules/playwright-core'].version
+  const image = deploy.jobs.build.container?.image
+  assert.match(image, /^mcr\.microsoft\.com\/playwright:v\d+\.\d+\.\d+-noble@sha256:[a-f0-9]{64}$/)
+  assert.ok(image.includes(`:v${version}-noble@`), `Expected Playwright ${version}, got ${image}`)
+  for (const job of [deploy.jobs.build, deploy.jobs['deployed-smoke'], live, diagnosis]) {
+    assert.equal(job.container?.image, image)
+    assert.ok(job.steps.every(step => !/playwright install|apt-get/.test(step.run ?? '')))
+  }
+  assert.equal(live['timeout-minutes'], 15)
+  assert.equal(deploy.jobs.deploy.container, undefined)
+})
+
 test('stacked codex PRs receive checks without extending push publication triggers', () => {
   assert.deepEqual(deploy.on.pull_request.branches, ['main', 'codex/**'])
   assert.deepEqual(deploy.on.push.branches, ['main'])
@@ -105,6 +121,7 @@ test('PWA diagnosis stays read-only, bounded and native x64 with no application 
   for (const path of ['package.json', 'package-lock.json']) assert.ok(workflow.on.pull_request.paths.includes(path))
   const runs = job.steps.filter(step => step.run).map(step => step.run)
   assert.ok(runs.includes('npm ci'))
+  assert.ok(runs.includes('git -c safe.directory="$GITHUB_WORKSPACE" diff --exit-code HEAD -- package.json package-lock.json'))
   assert.ok(!runs.some(run => run.startsWith('npm install')))
   assert.ok(runs.some(run => run.includes("process.platform!=='linux'||process.arch!=='x64'")))
   const browserRuns = runs.filter(run => run.startsWith('npx playwright test'))

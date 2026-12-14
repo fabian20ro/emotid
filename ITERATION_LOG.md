@@ -4304,3 +4304,11 @@ Compared visible data with the old bundle: 40/40 matched (10 fixture sizes up to
 Migrated relevant assertions to the summary boundary, removed tests for unused
 outputs. npm run check: 916 tests, isolation and budgets passed. Production Playwright
 632/632 without retries including threshold changes after deletion and reload.
+
+### [2026-12-14] CI - Pin the browser environment
+
+Base 7cc62e8. Main 49315859211 spent about 34 minutes installing OS dependencies;
+live 49332373078 timed out before tests on attempt one. Replace per-job browser and
+apt installs with the official Noble image matching locked Playwright 1.65.0. Keep
+publication outside the container, deadlines unchanged. New workflow contract red
+then green, npm run check (916 tests). See release-quality-gates for update steps.

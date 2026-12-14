@@ -24,6 +24,9 @@ concurrency:
 jobs:
   reproduce:
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
+      options: --shm-size=1g
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -32,9 +35,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: git diff --exit-code -- package.json package-lock.json
+      - run: git -c safe.directory="$GITHUB_WORKSPACE" diff --exit-code HEAD -- package.json package-lock.json
       - run: npm ls @playwright/test playwright playwright-core workbox-build
-      - run: npx playwright install --with-deps webkit
       - name: Verify native Linux x86-64
         run: node -e "if(process.platform!=='linux'||process.arch!=='x64')process.exit(1);console.log(process.platform,process.arch,process.version)"
       - name: Minimal paired worker controls

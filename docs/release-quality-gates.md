@@ -23,7 +23,23 @@ for focused iteration; do not edit imported files during a final development-bac
 against temporary fixtures and parses workflow YAML to protect publication concurrency, main-only
 publishing, minimal permissions and full-SHA action pins with a maintained update path.
 PR checks also accept `codex/**` target branches for stacked PRs; publication remains main-only.
-It also builds analytics and session serialization in memory, inspecting actual runtime modules:
+
+Browser jobs use the official Playwright Noble image, pinned by version and manifest digest.
+When updating Playwright, read the locked `playwright-core` version and fetch the matching
+`Docker-Content-Digest` from MCR:
+
+```bash
+version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")
+curl -fsSI -H 'Accept: application/vnd.docker.distribution.manifest.list.v2+json' \
+  "https://mcr.microsoft.com/v2/playwright/manifests/v${version}-noble"
+```
+
+Update all four image references in deploy, live-regression and pwa-reopen together.
+Run `npm run test:tooling`, check PR build and reopen diagnosis, then dispatch live-regression
+on the branch. This checks the container against the public site, not a branch deployment.
+The YAML test checks pin consistency; only an actual pull and launch verify the image contents.
+
+The tooling suite also builds analytics and session serialization in memory, inspecting actual runtime modules:
 analytics must not pull in catalog/presentation, and serialization must not load model safety logic.
 
 The PWA fixture selects v1 and resets its origin-outage control before every attempt. Both controls
@@ -50,8 +66,8 @@ failure; use the repeated native controls below for the separate origin-outage r
 
 ### WebKit Offline Reopen Regression
 
-The read-only `PWA reopen diagnosis` workflow runs on affected PRs and manual dispatch, on native
-Ubuntu 24.04 x86-64. It installs the checked-in lockfile, verifies the host architecture, runs
+The read-only `PWA reopen diagnosis` workflow runs on affected PRs and manual dispatch, in the
+Noble container on Ubuntu 24.04 x86-64. It installs the checked-in lockfile, verifies the architecture, runs
 200 minimal controls (desktop/mobile x cache/Workbox) and 40 original application cases
 (EN/RO x themes), with zero retries. Dependency changes also trigger it. Reproduce after `npm ci`
 and `npx playwright install --with-deps webkit`:

@@ -13,6 +13,9 @@ concurrency:
 jobs:
   live:
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
+      options: --shm-size=1g
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -22,7 +25,6 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - run: npm run test:live:config
-      - run: npx playwright install --with-deps chromium webkit
       - name: Verify public site with isolated synthetic data
         run: npm run test:live
         env:
