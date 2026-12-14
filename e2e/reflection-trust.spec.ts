@@ -85,7 +85,7 @@ test.describe('Reflection trust boundary', () => {
     await page.getByRole('button', { name: 'Finish without confirming this label' }).click()
     await expect(page.getByTestId('today-screen')).toBeVisible()
     await page.getByRole('button', { name: 'Journal', exact: true }).click()
-    await page.getByRole('button', { name: /open reflection: suggested result: anxiety/i }).click()
+    await page.getByRole('button', { name: /open reflection: initial choice: anxiety/i }).click()
     await expect(page.getByTestId('session-detail-screen')).toContainText(/not really/i)
     await expect(page.getByTestId('session-detail-screen')).not.toContainText('grounding')
   })
@@ -119,7 +119,7 @@ test.describe('Reflection trust boundary', () => {
     await page.setViewportSize({ width: 320, height: 568 })
     await completeQuick(page, 'anxiety')
 
-    await expect(page.getByRole('heading', { name: 'What seems to fit?' })).toBeFocused()
+    await expect(page.getByRole('heading', { name: 'Your choice' })).toBeFocused()
     await expect(page.getByRole('group', { name: 'What might help most right now?' })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Explore in Google AI Mode' })).toHaveCount(0)
 
@@ -174,9 +174,9 @@ test.describe('Reflection trust boundary', () => {
       reject: 'Not really',
       finish: 'Finish without confirming this label',
       journal: 'Journal',
-      heading: 'Suggested result: anxiety',
+      heading: 'Initial choice: anxiety',
       relationship: 'Did not fit',
-      detailRelationship: 'Suggested result that did not fit',
+      detailRelationship: 'Your choice didn’t fit',
     },
     {
       language: 'en',
@@ -187,9 +187,9 @@ test.describe('Reflection trust boundary', () => {
       reject: 'Not really',
       finish: 'Finish without confirming this label',
       journal: 'Journal',
-      heading: 'Suggested result: anxiety',
+      heading: 'Initial choice: anxiety',
       relationship: 'Did not fit',
-      detailRelationship: 'Suggested result that did not fit',
+      detailRelationship: 'Your choice didn’t fit',
     },
     {
       language: 'ro',
@@ -200,9 +200,9 @@ test.describe('Reflection trust boundary', () => {
       reject: 'Nu prea',
       finish: 'Încheie fără să confirmi această etichetă',
       journal: 'Jurnal',
-      heading: 'Rezultat sugerat: anxietate',
+      heading: 'Alegerea inițială: anxietate',
       relationship: 'Nu s-a potrivit',
-      detailRelationship: 'Rezultat sugerat care nu s-a potrivit',
+      detailRelationship: 'Alegerea ta nu s-a potrivit',
     },
     {
       language: 'ro',
@@ -213,12 +213,12 @@ test.describe('Reflection trust boundary', () => {
       reject: 'Nu prea',
       finish: 'Încheie fără să confirmi această etichetă',
       journal: 'Jurnal',
-      heading: 'Rezultat sugerat: anxietate',
+      heading: 'Alegerea inițială: anxietate',
       relationship: 'Nu s-a potrivit',
-      detailRelationship: 'Rezultat sugerat care nu s-a potrivit',
+      detailRelationship: 'Alegerea ta nu s-a potrivit',
     },
   ] as const) {
-    test(`keeps rejected suggestions explicit in ${scenario.language} ${scenario.theme}`, async ({ page }) => {
+    test(`keeps rejected choices distinct from suggestions in ${scenario.language} ${scenario.theme}`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 568 })
       await page.getByRole('button', { name: scenario.settings }).click()
       await page.getByRole('button', { name: scenario.languageButton, exact: true }).click()

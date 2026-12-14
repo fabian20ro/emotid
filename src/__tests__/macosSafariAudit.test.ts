@@ -198,7 +198,7 @@ describe('native macOS Safari audit', () => {
       findElement: vi.fn(async (_using: string, value: string) => value),
       click: vi.fn(async () => undefined),
       getText: vi.fn(async (element: string) => {
-        if (element === 'h1') return language === 'ro' ? 'Ce pare să se potrivească?' : 'What seems to fit?'
+        if (element === 'h1') return language === 'ro' ? 'Ce ai ales' : 'Your choice'
         return language === 'ro' ? 'Jucăuș' : 'Playful'
       }),
       getAttribute: vi.fn(async () => 'https://www.google.com/search?q=anxiety&udm=50'),

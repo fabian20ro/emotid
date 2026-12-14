@@ -94,6 +94,36 @@ function renderReflection(
   return { onSave, onBack, onReturn, onRetryBaseSave }
 }
 
+describe('ReflectionScreen word ownership', () => {
+  it('does not describe a rejected word as a suggested label', async () => {
+    renderReflection([result('anxiety')], { route: 'words' })
+    await userEvent.click(screen.getByRole('button', { name: en.reflectionScreen.no }))
+    expect(screen.queryByText(en.reflectionScreen.mismatchBody)).not.toBeInTheDocument()
+    expect(screen.getByText('You can choose another word or stop here.')).toBeVisible()
+  })
+
+  it.each(['quick', 'words'] as const)('lets %s finish before rating an explicit choice', async route => {
+    const { onSave } = renderReflection([result('anxiety')], { route })
+    expect(screen.getByRole('heading', { name: 'Your choice', level: 1 })).toBeVisible()
+    expect(screen.queryByText(en.reflectionScreen.eyebrow)).not.toBeInTheDocument()
+    expect(screen.queryByText(/You chose:/)).not.toBeInTheDocument()
+    const done = screen.getByRole('button', { name: en.reflectionScreen.done })
+    const fit = screen.getByRole('group', { name: 'Does it still fit? (optional)' })
+    expect(done.compareDocumentPosition(fit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await userEvent.click(done)
+    expect(onSave.mock.calls[0][0].reflectionAnswer).toBeUndefined()
+  })
+
+  it.each(['body', 'affect', 'plutchik'] as const)('keeps %s suggestions distinct from choices', route => {
+    renderReflection([result('anxiety')], { route })
+    expect(screen.getByRole('heading', { name: en.reflectionScreen.title })).toBeVisible()
+    expect(screen.getByText(en.reflectionScreen.eyebrow)).toBeVisible()
+    const fit = screen.getByRole('group', { name: en.reflectionScreen.fit })
+    const done = screen.getByRole('button', { name: en.reflectionScreen.done })
+    expect(fit.compareDocumentPosition(done) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
 describe('ReflectionScreen need selection', () => {
   it('clears both chosen identities when the user rejects the result', async () => {
     const { onSave } = renderReflection([result('anxiety', 'grounding')])

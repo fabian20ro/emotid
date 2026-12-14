@@ -318,7 +318,10 @@
   },
   "reflectionScreen": {
     "chooseWords": "Which words fit?",
-    "namedSynthesis": "You chose: {words}. You can keep or revise your choice.",
+    "namedTitle": "Your choice",
+    "namedMismatch": "You can choose another word or stop here.",
+    "initialChoice": "Initial choice: {result}",
+    "optionalFit": "Does it still fit? (optional)",
     "chooseWordsHint": "Optional. Choose individual words, or leave them unconfirmed.",
     "eyebrow": "A possibility, not a verdict",
     "title": "What seems to fit?",
@@ -412,6 +415,7 @@
     }
   },
   "sessionDetail": {
+    "rejectedChoice": "Your choice didn’t fit",
     "originalSuggestions": "Original suggestions",
     "title": "Saved reflection",
     "felt": "What you named",

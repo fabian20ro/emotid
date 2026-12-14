@@ -26,7 +26,7 @@ export function RecentThread({ session, onOpenJournal }: { session: Session; onO
       <div className="recent-thread-main">
         <span className="muted text-xs">{new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(session.timestamp)}</span>
         {presentation ? <>
-          <strong>{presentation.getSessionResultHeading(session, language, t.rejectedResult)}</strong>
+          <strong>{presentation.getSessionResultHeading(session, language, t.rejectedResult, section('reflectionScreen').initialChoice)}</strong>
           <span className="muted text-xs">{section('journalScreen').relationship[getResultRelationship(session)]}</span>
         </> : <p className="muted text-sm m-0" role="status">{failed ? t.recentUnavailable : t.recentLoading}</p>}
       </div>
