@@ -121,6 +121,7 @@ test('PWA diagnosis stays read-only, bounded and native x64 with no application 
   for (const path of ['package.json', 'package-lock.json']) assert.ok(workflow.on.pull_request.paths.includes(path))
   const runs = job.steps.filter(step => step.run).map(step => step.run)
   assert.ok(runs.includes('npm ci'))
+  assert.ok(runs.includes('git -c safe.directory="$GITHUB_WORKSPACE" diff --exit-code HEAD -- package.json package-lock.json'))
   assert.ok(!runs.some(run => run.startsWith('npm install')))
   assert.ok(runs.some(run => run.includes("process.platform!=='linux'||process.arch!=='x64'")))
   const browserRuns = runs.filter(run => run.startsWith('npx playwright test'))
