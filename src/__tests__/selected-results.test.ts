@@ -3,8 +3,7 @@ import { createSession } from '../data/session'
 import { buildCheckInCompletion } from '../features/check-in/workflow/build-completion'
 import { decodeSessions } from '../data/record-validation'
 import { getSessionResults, isSessionEligibleForPatterns } from '../data/session-policy'
-import { computeVocabulary } from '../data/vocabulary'
-import { computeValenceRatio } from '../data/valence-ratio'
+import { getJournalSummary } from '../data/journal-evidence'
 
 const results = ['love', 'pride', 'tenderness', 'gratitude'].map((id) => ({
   id, label: { en: id, ro: id }, color: '#000000', valence: 0.6,
@@ -17,8 +16,9 @@ it('counts only explicitly chosen words while retaining all original suggestions
   expect(session.results).toHaveLength(4)
   expect(getSessionResults(session).map((result) => result.id)).toEqual(['gratitude'])
   expect(isSessionEligibleForPatterns(session)).toBe(true)
-  expect(computeVocabulary([session]).topActiveEmotions.map((result) => result.id)).toEqual(['gratitude'])
-  expect(computeValenceRatio([session]).total).toBe(1)
+  const { vocab, valence } = getJournalSummary([session])
+  expect(vocab.topActiveEmotions.map((result) => result.id)).toEqual(['gratitude'])
+  expect(valence.total).toBe(1)
 })
 
 it('distinguishes untouched, none, rejected and legacy global answers', () => {

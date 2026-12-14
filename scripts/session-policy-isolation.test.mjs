@@ -3,7 +3,7 @@ import { it } from 'node:test'
 import { build } from 'vite'
 
 for (const [name, entries] of [
-  ['Journal analytics', ['src/data/vocabulary.ts', 'src/data/valence-ratio.ts', 'src/data/journal-evidence.ts']],
+  ['Journal analytics', ['src/data/journal-evidence.ts']],
   ['session serialization', ['src/data/session.ts']],
 ]) it(`bundles ${name} without model or presentation runtime dependencies`, async () => {
   const bundle = await build({

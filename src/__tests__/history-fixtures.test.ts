@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { makeHistoryFixture, assertLocalHistoryTarget } from '../../e2e-performance/history-fixtures'
 import { decodeSessions, decodeChainEntries } from '../data/record-validation'
-import { computeVocabulary } from '../data/vocabulary'
+import { getJournalSummary } from '../data/journal-evidence'
 
 it('builds deterministic, valid mixed histories without real user content', () => {
   const data = makeHistoryFixture(100)
@@ -11,7 +11,7 @@ it('builds deterministic, valid mixed histories without real user content', () =
   expect(new Set(data.sessions.map((entry) => entry.id)).size).toBe(100)
   expect(data.chainEntries).toHaveLength(100)
   expect(data.sessions[0].timestamp).toBeGreaterThan(data.sessions[99].timestamp)
-  expect(computeVocabulary(data.sessions).totalSessions).toBe(51)
+  expect(getJournalSummary(data.sessions).vocab.totalSessions).toBe(51)
   expect(data.sessions[5]).toMatchObject({ outcome: 'body-observation', results: [] })
   expect(data.chainEntries[0]).toMatchObject({ situation: 'Synthetic moment 00000' })
 })

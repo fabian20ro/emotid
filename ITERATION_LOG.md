@@ -4292,3 +4292,15 @@ all words from a checked subset without changing persistence, crisis gates or AI
 Fixed selected hint contrast (4.14:1 before). Tier-4 focus and keyboard checks, EN/RO
 light/dark at 320px, npm run check (933 tests), lint, production Playwright 632/632
 without retries. No native screen reader or physical device verification.
+
+### [2026-12-14] G - Journal aggregation cleanup
+
+Base 0031118. Three red summary contract cases. Replaced four-week, milestone,
+per-model and sensation breakdowns with a single traversal for displayed metrics.
+Preserved independent body observations, retained words and seven-day evidence.
+Compared visible data with the old bundle: 40/40 matched (10 fixture sizes up to
+5,000, four dates). At 5,000, median calculation time 0.31 to 0.10 ms locally
+(11 batches of 100; synthetic input, not a page load measurement).
+Migrated relevant assertions to the summary boundary, removed tests for unused
+outputs. npm run check: 916 tests, isolation and budgets passed. Production Playwright
+632/632 without retries including threshold changes after deletion and reload.
