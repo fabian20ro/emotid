@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { Session } from './types'
 import {
   JOURNAL_SUMMARY_MIN_ENTRIES,
-  getJournalEvidence,
+  getJournalSummary,
 } from './journal-evidence'
 
 const NOW = new Date('2026-08-13T12:00:00Z').getTime()
+
+function getJournalEvidence(sessions: Session[], now: number) {
+  return getJournalSummary(sessions, now).evidence
+}
 
 function session(index: number, overrides: Partial<Session> = {}): Session {
   return {
@@ -21,6 +25,33 @@ function session(index: number, overrides: Partial<Session> = {}): Session {
 }
 
 describe('Journal evidence policy', () => {
+  it('distinguishes all retained words from classified occurrences and contributing entries', () => {
+    const word = session(0).results[0]
+    const sessions = [
+      session(0, { results: [word, { ...word, id: 'neutral', valence: 0 }] }),
+      session(1, { results: [{ ...word, valence: -0.5 }] }),
+      session(2, { results: [{ ...word, valence: undefined }] }),
+      session(3, { reflectionAnswer: 'no' }),
+      session(4),
+    ]
+    const { vocab, valence } = getJournalSummary(sessions, NOW)
+    expect(vocab.totalSessions).toBe(4)
+    expect(valence).toMatchObject({ entries: 3, total: 4, pleasant: 2, neutral: 1, unpleasant: 1 })
+    expect(getJournalSummary(sessions.slice(1), NOW).evidence.valence).toBe(false)
+  })
+
+  it('uses the same rolling interval as the displayed counts', () => {
+    const boundary = NOW - 7 * 86400000
+    for (const timestamp of [boundary, NOW + 1]) {
+      expect(getJournalEvidence([session(0), session(1), session(2, { timestamp })], NOW).valence).toBe(false)
+    }
+    expect(getJournalEvidence([session(0), session(1), session(2, { timestamp: boundary + 1 })], NOW).valence).toBe(true)
+  })
+
+  it('requires an actual retained word, not just a stored selection id', () => {
+    expect(getJournalEvidence([session(0), session(1), session(2, { selectedResultIds: ['missing'] })], NOW).vocabulary).toBe(false)
+  })
+
   it('requires three relevant entries for each summary', () => {
     expect(JOURNAL_SUMMARY_MIN_ENTRIES).toBe(3)
     expect(getJournalEvidence([session(0), session(1)], NOW)).toEqual({

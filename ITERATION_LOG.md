@@ -4272,3 +4272,12 @@ Red component and browser cases for direct choices and rejection. D alone on 174
 to preserve both log entries: npm run check (929 tests), 600/612 initial browser pass,
 12 WebKit click timeouts all passed separately with one worker and original timeouts.
 Visual check at 320x568 EN/light and RO/dark. Live verification belongs to main, not D.
+
+### [2026-12-14] E - Journal evidence and time windows
+
+Based on a3a503a. Red tests: exact seven-day cutoff, unmatched selection, and unclear
+time span in the mobile summary. Use contributing entry counts from each aggregate.
+Show neutral occurrences, classified words and entries separately from all-time vocabulary.
+Mixed evidence and removal covered. No persistence or crisis changes.
+Check passed. Replaced manifest seed navigation after dev WebKit loaded English in RO
+cases; isolated dev matrix 16/16, lint and full production Playwright 624/624, no retries.

@@ -3,13 +3,10 @@ import { ArrowRight, GitBranch, LockKeyhole } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { ScreenHeader } from '../components/ScreenHeader'
 import type { ChainAnalysisEntry, Session } from '../data/types'
-import { computeVocabulary } from '../data/vocabulary'
-import { computeValenceRatio } from '../data/valence-ratio'
-import { computeSomaticPatterns } from '../data/somatic-patterns'
 import { getSomaticRegionLabel } from '../models/somatic/display'
 import { getEmotionDisplayLabel, getSessionResultHeading } from '../data/session-presentation'
 import { getResultRelationship } from '../data/session-policy'
-import { getJournalEvidence } from '../data/journal-evidence'
+import { getJournalSummary } from '../data/journal-evidence'
 import { getChainEntryPreview, getLatestChainEntry } from '../data/chain-presentation'
 import { countForm } from '../i18n/count-form'
 import { HistoryPagination } from '../components/HistoryPagination'
@@ -33,10 +30,8 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
   const t = section('journalScreen')
   const historyT = section('history')
   const [now] = useState(() => Date.now())
-  const vocab = computeVocabulary(sessions)
-  const valence = computeValenceRatio(sessions, now)
-  const somatic = computeSomaticPatterns(sessions)
-  const evidence = getJournalEvidence(sessions, now)
+  const { vocab, valence, somatic, evidence } = getJournalSummary(sessions, now)
+  const entryCount = (n: number) => `${n} ${countForm(n, language, historyT.vocabSessions)}`
   const hasSummaryEvidence = evidence.vocabulary || evidence.valence || evidence.somatic
   const latestExercise = getLatestChainEntry(chainEntries)
   const latestExercisePreview = latestExercise ? getChainEntryPreview(latestExercise) : undefined
@@ -54,6 +49,7 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
             <>
               {evidence.vocabulary && (
                 <>
+                  <h3 className="section-heading">{historyT.allTime}</h3>
                   <div className="journal-stats">
                     <div><strong>{vocab.totalSessions}</strong>{' '}<span>{countForm(vocab.totalSessions, language, historyT.vocabSessions)}</span></div>
                     <div><strong>{vocab.uniqueEmotionCount}</strong>{' '}<span>{countForm(vocab.uniqueEmotionCount, language, historyT.vocabEmotions)}</span></div>
@@ -61,8 +57,25 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
                   {vocab.topActiveEmotions.length > 0 && <div className="pattern-words">{vocab.topActiveEmotions.slice(0, 6).map((emotion) => <span key={emotion.id}>{getEmotionDisplayLabel(emotion, language)} <b>{emotion.count}</b></span>)}</div>}
                 </>
               )}
-              {evidence.valence && valence.total > 0 && <div className="pattern-row"><span>{historyT.valenceTitle}</span><strong>{historyT.valencePleasant.replace('{count}', String(valence.pleasant))} / {historyT.valenceUnpleasant.replace('{count}', String(valence.unpleasant))}</strong><small>{historyT.valenceNote}</small></div>}
-              {evidence.somatic && somatic.regionFrequencies.length > 0 && <div className="pattern-row"><span>{historyT.somaticTitle}</span><strong>{somatic.regionFrequencies.slice(0, 3).map((item) => `${getSomaticRegionLabel(item.regionId, language)} (${item.count})`).join(', ')}</strong></div>}
+              {evidence.valence && (
+                <div className="pattern-row">
+                  <strong>{historyT.valenceTitle}</strong>
+                  <span>{valence.total} {countForm(valence.total, language, historyT.words)} · {entryCount(valence.entries)}</span>
+                  <strong>{[
+                    historyT.valencePleasant.replace('{count}', String(valence.pleasant)),
+                    historyT.valenceNeutral.replace('{count}', String(valence.neutral)),
+                    historyT.valenceUnpleasant.replace('{count}', String(valence.unpleasant)),
+                  ].join(' · ')}</strong>
+                  <small>{historyT.valenceNote}</small>
+                </div>
+              )}
+              {evidence.somatic && (
+                <div className="pattern-row">
+                  <strong>{historyT.somaticTitle}</strong>
+                  <span>{historyT.allTime} · {entryCount(somatic.totalSomaticSessions)}</span>
+                  <strong>{somatic.regionFrequencies.slice(0, 3).map((item) => `${getSomaticRegionLabel(item.regionId, language)} (${item.count})`).join(', ')}</strong>
+                </div>
+              )}
             </>
           ) : (
             <p className="muted text-sm">{t.earlyBody}</p>
