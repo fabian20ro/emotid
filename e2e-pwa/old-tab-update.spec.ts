@@ -47,6 +47,36 @@ test.afterEach(async ({ request }) => {
   expect((await request.put('/__pwa-test/network?state=online')).ok()).toBe(true)
 })
 
+test('a 200 empty module cannot replace a working offline version', async ({ page, request }) => {
+  await page.goto('/emotid/')
+  await waitForServiceWorkerControl(page)
+  const first = await lazyBuild('v1')
+  const next = await lazyBuild('v2')
+  await request.put('/__pwa-test/version?version=v2')
+  await request.put('/__pwa-test/network?state=empty-module')
+  const response = await request.get(next.path)
+  expect(response.status()).toBe(200)
+  expect(await response.body()).toHaveLength(0)
+  const state = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready
+    const installing = new Promise<string>(resolve => {
+      registration.addEventListener('updatefound', () => {
+        const worker = registration.installing!
+        worker.addEventListener('statechange', () => {
+          if (worker.state !== 'installing') resolve(worker.state)
+        })
+      }, { once: true })
+    })
+    await registration.update()
+    return installing
+  })
+  expect(state).toBe('redundant')
+  expect((await lifecycle(page)).waiting).toBeNull()
+  await request.put('/__pwa-test/network?state=offline')
+  const bytes = await page.evaluate(async path => Array.from(new Uint8Array(await (await fetch(path)).arrayBuffer())), first.path)
+  expect(createHash('sha256').update(Buffer.from(bytes)).digest('hex')).toBe(first.sha256)
+})
+
 test('origin outage rejects application requests but remains resettable', async ({ request }) => {
   expect(await (await request.get('/__pwa-test/network')).text()).toBe('online')
   for (const state of ['', 'invalid']) expect((await request.put(`/__pwa-test/network?state=${state}`)).status()).toBe(400)

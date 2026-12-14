@@ -68,7 +68,7 @@ const server = createServer((request, response) => {
     }
     if (request.method === 'PUT') {
       const state = url.searchParams.get('state')
-      if (!['online', 'offline'].includes(state)) {
+      if (!['online', 'offline', 'empty-module'].includes(state)) {
         send(response, 400, 'Expected online or offline')
         return
       }
@@ -106,6 +106,11 @@ const server = createServer((request, response) => {
   }
 
   const extension = extname(filePath)
+  if (networkState === 'empty-module' && relativePath.startsWith('assets/WordLadderScreen-')) {
+    response.writeHead(200, { 'Content-Type': 'application/javascript', 'Content-Length': '0', 'Cache-Control': 'no-store' })
+    response.end()
+    return
+  }
   response.writeHead(200, {
     'Cache-Control': filePath.endsWith('sw.js') ? 'no-store' : 'no-cache',
     'Content-Type': contentTypes[extension] ?? 'application/octet-stream',

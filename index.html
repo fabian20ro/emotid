@@ -16,6 +16,27 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Keep recovery independent of the JS and CSS assets that may have failed.
+      window.addEventListener('load', () => {
+        if (document.documentElement.dataset.appVersion) return
+        let language = navigator.language
+        try { language = localStorage.getItem('emot-id-language') || language } catch {}
+        const ro = language.startsWith('ro')
+        const [message, retry] = __STARTUP_MESSAGES__[ro ? 1 : 0]
+        const root = document.getElementById('root')
+        root.lang = ro ? 'ro' : 'en'
+        root.setAttribute('role', 'alert')
+        root.style.cssText = 'padding: 24px; font: 1rem/1.5 system-ui; overflow: auto'
+        const text = document.createElement('p')
+        text.textContent = message
+        const button = document.createElement('button')
+        button.textContent = retry
+        button.style.cssText = 'min-height: 48px; padding: 8px 16px; font: inherit; background: #186c60; color: white; border: 0; border-radius: 8px'
+        button.onclick = () => location.reload()
+        root.append(text, button)
+      }, { once: true })
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

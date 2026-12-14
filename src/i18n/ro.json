@@ -17,6 +17,7 @@
     "message": "Ești offline. Emot-ID folosește conținutul salvat local pe acest dispozitiv."
   },
   "routeLoading": {
+    "startupError": "Emot-ID nu a pornit. Verifică conexiunea sau încearcă din nou mai târziu.",
     "title": "Se deschide acest spațiu",
     "body": "Alegerile rămân pe acest dispozitiv cât timp se pregătește această parte din Emot-ID.",
     "errorTitle": "Acest spațiu nu s-a putut deschide",
