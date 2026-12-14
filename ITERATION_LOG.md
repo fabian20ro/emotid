@@ -4281,3 +4281,14 @@ Show neutral occurrences, classified words and entries separately from all-time 
 Mixed evidence and removal covered. No persistence or crisis changes.
 Check passed. Replaced manifest seed navigation after dev WebKit loaded English in RO
 cases; isolated dev matrix 16/16, lint and full production Playwright 624/624, no retries.
+
+### [2026-12-14] F - Reflection suggestions and fit scope
+
+Main e8640db (#37): Pages and smoke 49290847714 passed. Live regression
+49298721066 and independent Mac run both 64/64. F is not part of those live results.
+Red: repeated words in three component cases and missing selection scope in Playwright.
+Show each suggestion once. Keep match strength as the checkbox description. Distinguish
+all words from a checked subset without changing persistence, crisis gates or AI handoff.
+Fixed selected hint contrast (4.14:1 before). Tier-4 focus and keyboard checks, EN/RO
+light/dark at 320px, npm run check (933 tests), lint, production Playwright 632/632
+without retries. No native screen reader or physical device verification.

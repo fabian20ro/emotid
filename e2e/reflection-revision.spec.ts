@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { expectAccessibleTextContrast } from './contrast'
 import { completeQuick, openApp, openArrival } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
@@ -7,16 +8,41 @@ for (const language of ['en', 'ro'] as const) {
   for (const theme of ['light', 'dark'] as const) {
     const copy = language === 'en' ? en : ro
     const t = copy.reflectionScreen
+    async function openSuggestions(page: Page) {
+      await openApp(page, { language, theme })
+      await openArrival(page)
+      await page.getByTestId('arrival-body').click()
+      await page.getByRole('button', { name: language === 'en' ? 'Chest' : 'Piept', exact: true }).click()
+      await page.getByRole('button', { name: language === 'en' ? 'Warmth' : 'Căldură', exact: true }).click()
+      await page.getByRole('button', { name: /moderate|moderată/i }).click()
+      await page.locator('.route-action button').click()
+      await expect(page.getByRole('checkbox')).toHaveCount(4)
+    }
+
+    test(`fit follows the checked words: ${language} ${theme}`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await openSuggestions(page)
+      await expect(page.getByRole('group', { name: t.allFit })).toBeVisible()
+      const first = page.getByRole('checkbox').first()
+      const word = await page.locator('.result-choice strong').first().innerText()
+      await expect(first).toHaveAccessibleName(word)
+      await first.focus()
+      await page.keyboard.press('Space')
+      await expect(first).toBeChecked()
+      await expect(first).toBeFocused()
+      await expect(page.getByRole('group', { name: t.selectedFit })).toBeVisible()
+      expect((await page.getByRole('main').innerText()).split(word)).toHaveLength(2)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+      await expectAccessibleTextContrast(page, 'checked words')
+      await page.screenshot({ path: testInfo.outputPath('checked-words.png'), fullPage: true })
+      await page.getByRole('button', { name: t.yes, exact: true }).click()
+      await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1)
+      await expect(first).toBeChecked()
+    })
+
     for (const answer of ['yes', 'no'] as const) {
       test(`body revision requires renewed ${answer} and persists an unconfirmed result: ${language} ${theme}`, async ({ page }) => {
-        await openApp(page, { language, theme })
-        await openArrival(page)
-        await page.getByTestId('arrival-body').click()
-        await page.getByRole('button', { name: language === 'en' ? 'Chest' : 'Piept', exact: true }).click()
-        await page.getByRole('button', { name: language === 'en' ? 'Warmth' : 'Căldură', exact: true }).click()
-        await page.getByRole('button', { name: /moderate|moderată/i }).click()
-        await page.locator('.route-action button').click()
-        await expect(page.getByRole('checkbox')).toHaveCount(4)
+        await openSuggestions(page)
         await page.getByRole('button', { name: t[answer], exact: true }).click()
         await expect(page.getByTestId('session-save-status')).toHaveClass(/is-saved/)
         await page.getByRole('button', { name: copy.navigation.back, exact: true }).click()
