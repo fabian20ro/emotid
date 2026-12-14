@@ -503,9 +503,12 @@
       "other": "entries included"
     },
     "somaticTitle": "Body observations",
-    "valenceTitle": "Words from this week",
+    "allTime": "All time",
+    "valenceTitle": "Last 7 days",
+    "words": { "one": "word", "few": "words", "other": "words" },
+    "valenceNeutral": "{count} neutral",
     "valencePleasant": "{count} pleasant",
     "valenceUnpleasant": "{count} unpleasant",
-    "valenceNote": "These are counts of saved words, not your overall mood."
+    "valenceNote": "The app groups words by their usual meaning. Repeated words count each time. This isn't a measure of your mood."
   }
 }

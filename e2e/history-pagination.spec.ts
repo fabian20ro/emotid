@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { seedHistory } from '../e2e-performance/history-browser'
+import { HISTORY_NOW } from '../e2e-performance/history-fixtures'
 import { expectAccessibleTextContrast } from './contrast'
 import { pressTab } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
@@ -8,6 +9,21 @@ import ro from '../src/i18n/ro.json' with { type: 'json' }
 test.use({ serviceWorkers: 'block' })
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  test(`journal separates word occurrences from entries (${language}/${theme})`, async ({ page, baseURL }) => {
+    const copy = language === 'en' ? en : ro
+    await page.clock.setFixedTime(HISTORY_NOW)
+    await page.setViewportSize({ width: 320, height: 568 })
+    await seedHistory(page, baseURL!, 6, language, theme)
+    await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
+    const summary = page.getByRole('region', { name: copy.journalScreen.patterns })
+    await expect(summary).toContainText(language === 'en' ? 'Last 7 days' : 'Ultimele 7 zile')
+    await expect(summary).toContainText(language === 'en' ? '5 words' : '5 cuvinte')
+    await expect(summary).toContainText(language === 'en' ? '3 entries' : '3 înregistrări')
+    await expect(summary).toContainText(language === 'en' ? '0 neutral' : '0 neutre')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    await expectAccessibleTextContrast(page, 'journal counts')
+  })
+
   test(`history pages preserve navigation, boundary deletion and erasure (${language}/${theme})`, async ({ page, context, baseURL }, testInfo) => {
     const copy = language === 'en' ? en : ro
     const errors: string[] = []

@@ -29,6 +29,8 @@ export function computeVocabulary(sessions: Session[]): VocabularyStats {
 
   for (const session of sessions) {
     if (!isSessionEligibleForPatterns(session)) continue
+    const results = getSessionResults(session)
+    if (!results.length) continue
     totalSessions += 1
 
     modelIds.add(session.modelId)
@@ -38,7 +40,7 @@ export function computeVocabulary(sessions: Session[]): VocabularyStats {
     for (const selection of session.selections) {
       selectedEmotionIds.add(selection.emotionId)
     }
-    for (const result of getSessionResults(session)) {
+    for (const result of results) {
       activeEmotionIds.add(result.id)
       perModelIds[session.modelId].add(result.id)
       const existing = activeEmotionCounts.get(result.id)

@@ -503,9 +503,12 @@
       "other": "de înregistrări incluse"
     },
     "somaticTitle": "Observații despre corp",
-    "valenceTitle": "Cuvinte din această săptămână",
+    "allTime": "Tot istoricul",
+    "valenceTitle": "Ultimele 7 zile",
+    "words": { "one": "cuvânt", "few": "cuvinte", "other": "de cuvinte" },
+    "valenceNeutral": "{count} neutre",
     "valencePleasant": "{count} plăcute",
     "valenceUnpleasant": "{count} neplăcute",
-    "valenceNote": "Aceste valori numără cuvintele salvate; nu descriu starea ta generală."
+    "valenceNote": "Aplicația grupează cuvintele după sensul lor obișnuit. Fiecare apariție se numără separat. Cifrele nu arată cum te simți."
   }
 }

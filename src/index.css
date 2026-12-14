@@ -334,7 +334,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .pattern-words span { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-raised); color: var(--ink-muted); font-size: 12px; }
 .pattern-words b { color: var(--teal); }
 .pattern-row { margin-top: 10px; padding: 12px; border-left: 3px solid var(--teal); background: var(--surface-raised); display: flex; flex-direction: column; gap: 4px; }
-.pattern-row span, .pattern-row small { color: var(--ink-muted); font-size: 11px; }
+.pattern-row span, .pattern-row small { color: var(--ink-muted); font-size: 13px; line-height: 1.45; }
 .pattern-row strong { font-size: 13px; }
 
 .detail-list { margin: 24px 0; display: grid; gap: 10px; }

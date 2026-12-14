@@ -201,6 +201,8 @@ hierarchy substring or token prefix.
 `localStorage` while an old React tree is alive can race its persistence effects and silently
 restore stale language or preferences. Navigate to an inert same-origin document, clear and seed
 storage there, then start one fresh application navigation.
+For dev/preview parity, fulfill a one-shot blank HTML route on the same origin. A generated
+manifest may be absent in dev and fall through to the app shell.
 
 **[2026-08-04]** Physical browser execution is not automatically assistive-technology evidence —
 DevTools activation on a connected phone can prove production assets, persistence, layout, and the

@@ -8,7 +8,10 @@ export async function seedHistory(page: Page, baseURL: string, count: number, la
     catch { await route.abort(); return }
     await route.continue()
   })
-  await page.goto(new URL('manifest.webmanifest', baseURL).href)
+  // The dev server can return the app shell for a missing production manifest.
+  const seedURL = new URL('history-seed.html', baseURL).href
+  await page.route(seedURL, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }), { times: 1 })
+  await page.goto(seedURL)
   assertLocalHistoryTarget(page.url())
   await page.evaluate(async ({ data, language, theme }) => {
     localStorage.setItem('emot-id-onboarded', 'true')
