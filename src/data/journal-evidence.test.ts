@@ -25,6 +25,49 @@ function session(index: number, overrides: Partial<Session> = {}): Session {
 }
 
 describe('Journal evidence policy', () => {
+  it('returns only the displayed aggregates, without unused historical buckets or milestones', () => {
+    expect(getJournalSummary([], NOW)).toEqual({
+      vocab: { totalSessions: 0, uniqueEmotionCount: 0, topActiveEmotions: [] },
+      valence: { pleasant: 0, neutral: 0, unpleasant: 0, total: 0, entries: 0 },
+      somatic: { totalSomaticSessions: 0, regionFrequencies: [] },
+      evidence: { vocabulary: false, valence: false, somatic: false },
+    })
+  })
+
+  it('counts all distinct words across models but returns the six most frequent with stable label ties', () => {
+    const sessions = ['g', 'f', 'e', 'd', 'c', 'b', 'a', 'g'].map((name, i) => session(i, {
+      modelId: i % 2 ? 'wheel' : 'quick-check-in',
+      results: [{ id: String(122 - name.charCodeAt(0)), label: { en: name, ro: name }, color: '#fff' }],
+    }))
+    const { vocab } = getJournalSummary(sessions, NOW)
+    expect(vocab.totalSessions).toBe(8)
+    expect(vocab.uniqueEmotionCount).toBe(7)
+    expect(vocab.topActiveEmotions.map(word => [word.label.en, word.count])).toEqual([
+      ['g', 2], ['a', 1], ['b', 1], ['c', 1], ['d', 1], ['e', 1],
+    ])
+  })
+
+  it('keeps observed regions even when suggested words were rejected; skips empty observations', () => {
+    const sessions = ['arm', 'head', 'chest', 'leg', 'leg', ''].map((id, i) => session(i, {
+      modelId: 'somatic', entryRoute: 'body', reflectionAnswer: 'no',
+      selections: id ? [{ emotionId: id, label: { en: id, ro: id } }] : [],
+    }))
+    const { somatic, vocab, valence } = getJournalSummary(sessions, NOW)
+    expect(somatic).toEqual({ totalSomaticSessions: 5, regionFrequencies: [
+      { regionId: 'leg', count: 2 }, { regionId: 'arm', count: 1 }, { regionId: 'head', count: 1 },
+    ] })
+    expect(vocab.totalSessions).toBe(0)
+    expect(valence.total).toBe(0)
+  })
+
+  it('keeps both neutral endpoints and ignores non-finite valence', () => {
+    const sessions = [-0.11, -0.1, 0, 0.1, 0.11, NaN, Infinity].map((valence, i) =>
+      session(i, { results: [{ ...session(i).results[0], valence }] }))
+    expect(getJournalSummary(sessions, NOW).valence).toMatchObject({
+      entries: 5, total: 5, pleasant: 1, neutral: 3, unpleasant: 1,
+    })
+  })
+
   it('distinguishes all retained words from classified occurrences and contributing entries', () => {
     const word = session(0).results[0]
     const sessions = [

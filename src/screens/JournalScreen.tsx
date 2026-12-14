@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowRight, GitBranch, LockKeyhole } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { ScreenHeader } from '../components/ScreenHeader'
@@ -30,7 +30,7 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
   const t = section('journalScreen')
   const historyT = section('history')
   const [now] = useState(() => Date.now())
-  const { vocab, valence, somatic, evidence } = getJournalSummary(sessions, now)
+  const { vocab, valence, somatic, evidence } = useMemo(() => getJournalSummary(sessions, now), [sessions, now])
   const entryCount = (n: number) => `${n} ${countForm(n, language, historyT.vocabSessions)}`
   const hasSummaryEvidence = evidence.vocabulary || evidence.valence || evidence.somatic
   const latestExercise = getLatestChainEntry(chainEntries)
@@ -54,7 +54,7 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
                     <div><strong>{vocab.totalSessions}</strong>{' '}<span>{countForm(vocab.totalSessions, language, historyT.vocabSessions)}</span></div>
                     <div><strong>{vocab.uniqueEmotionCount}</strong>{' '}<span>{countForm(vocab.uniqueEmotionCount, language, historyT.vocabEmotions)}</span></div>
                   </div>
-                  {vocab.topActiveEmotions.length > 0 && <div className="pattern-words">{vocab.topActiveEmotions.slice(0, 6).map((emotion) => <span key={emotion.id}>{getEmotionDisplayLabel(emotion, language)} <b>{emotion.count}</b></span>)}</div>}
+                  <div className="pattern-words">{vocab.topActiveEmotions.map((emotion) => <span key={emotion.id}>{getEmotionDisplayLabel(emotion, language)} <b>{emotion.count}</b></span>)}</div>
                 </>
               )}
               {evidence.valence && (
@@ -73,7 +73,7 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
                 <div className="pattern-row">
                   <strong>{historyT.somaticTitle}</strong>
                   <span>{historyT.allTime} · {entryCount(somatic.totalSomaticSessions)}</span>
-                  <strong>{somatic.regionFrequencies.slice(0, 3).map((item) => `${getSomaticRegionLabel(item.regionId, language)} (${item.count})`).join(', ')}</strong>
+                  <strong>{somatic.regionFrequencies.map((item) => `${getSomaticRegionLabel(item.regionId, language)} (${item.count})`).join(', ')}</strong>
                 </div>
               )}
             </>

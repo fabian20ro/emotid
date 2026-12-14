@@ -22,6 +22,17 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await expect(summary).toContainText(language === 'en' ? '0 neutral' : '0 neutre')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
     await expectAccessibleTextContrast(page, 'journal counts')
+    // The newest entry contributes two words; deleting it leaves only two eligible entries.
+    await page.locator('.journal-list button').first().click()
+    await page.getByRole('button', { name: copy.sessionDetail.delete, exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: copy.sessionDetail.confirmAction, exact: true }).click()
+    const early = page.getByRole('heading', { name: copy.journalScreen.earlyTitle, exact: true })
+    await expect(early).toBeVisible()
+    await expect(summary).toHaveCount(0)
+    await page.reload()
+    await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
+    await expect(early).toBeVisible()
+    await expect(summary).toHaveCount(0)
   })
 
   test(`history pages preserve navigation, boundary deletion and erasure (${language}/${theme})`, async ({ page, context, baseURL }, testInfo) => {
