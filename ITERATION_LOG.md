@@ -4312,3 +4312,18 @@ live 49332373078 timed out before tests on attempt one. Replace per-job browser 
 apt installs with the official Noble image matching locked Playwright 1.65.0. Keep
 publication outside the container, deadlines unchanged. New workflow contract red
 then green, npm run check (916 tests). See release-quality-gates for update steps.
+
+### [2026-12-15] Post-A-G audit and first pinned main deployment
+
+978b955: Pages 49415943663 and smoke passed. Live 49423231968 and independent
+Mac run both 64/64. Local synthetic browser probes reproduced ambiguous next-step
+persistence, multi-word partial AI link contents, home saving copy and focus return.
+See docs/audit-2026-12-15.md for reproduction and proposed contracts. No app changes.
+
+### [2026-12-15] Explicit next-step confirmation
+
+Red: four component cases and Chromium reproduced implicit saving after Back.
+Only Keep passes the draft step to finish. Explicit skip copy in EN/RO; preserve
+the chosen need, draft navigation and retry payload. No migration of old records.
+npm run check (921 tests), focused production browsers 20/20, full production
+Playwright 652/652 without retries. Covers reload, saving off and 320px layouts.

@@ -363,7 +363,8 @@
     "stepPause": "Pause and notice what feels manageable next.",
     "stepWrite": "Write down one observation without trying to solve it.",
     "stepConnect": "Contact someone you trust, if that would feel supportive.",
-    "keepStep": "Keep this step"
+    "keepStep": "Keep this step",
+    "finishWithoutStep": "Finish without a step"
   },
   "exploreScreen": {
     "eyebrow": "Explore",
