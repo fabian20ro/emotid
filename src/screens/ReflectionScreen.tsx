@@ -113,7 +113,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     }
   }
 
-  const finish = (step = nextStepId) => {
+  const finish = (step?: ReflectionDetail['nextStepId']) => {
     void attemptSave({
       reflectionAnswer: fit,
       selectedResultIds,
@@ -202,7 +202,9 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
           {finishState === 'saving' ? <LoaderCircle size={19} aria-hidden="true" /> : <Check size={19} aria-hidden="true" />}
           {finishState === 'saving' ? t.finishing : t.keepStep}
         </button>
-        <button type="button" className="text-button w-full mt-2" disabled={finishState === 'saving'} onClick={() => finish()}>{t.done}</button>
+        <button type="button" className="text-button w-full mt-2" disabled={finishState === 'saving'} onClick={() => finish()}>
+          {nextStepId ? t.finishWithoutStep : t.done}
+        </button>
       </div>
     )
   }

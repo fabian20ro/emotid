@@ -125,6 +125,37 @@ describe('ReflectionScreen word ownership', () => {
 })
 
 describe('ReflectionScreen need selection', () => {
+  it.each([0, 1, 2])('omits a previewed step after %i back actions but keeps the chosen need', async (backs) => {
+    const user = userEvent.setup()
+    const { onSave } = renderReflection([result('anxiety', 'grounding')])
+    const click = (name: string) => user.click(screen.getByRole('button', { name, exact: true }))
+    const t = en.reflectionScreen
+    await click(t.exploreMore)
+    await click('grounding')
+    await click(t.nextStep)
+    await click(t.stepWrite)
+    for (let i = 0; i < backs; i++) await click(en.navigation.back)
+    await click(backs ? t.done : 'Finish without a step')
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      selectedNeedId: 'grounding', nextStepId: undefined, nextStep: undefined,
+    }))
+  })
+
+  it.each([true, false])('retries the submitted step decision (keep=%s)', async (keep) => {
+    const user = userEvent.setup()
+    const save = vi.fn().mockRejectedValueOnce(new Error('disk')).mockResolvedValueOnce('saved')
+    renderReflection([result('calm')], { onSave: save })
+    const t = en.reflectionScreen
+    for (const name of [t.exploreMore, t.nextStep, t.stepWrite, keep ? t.keepStep : 'Finish without a step', t.retrySave]) {
+      await user.click(screen.getByRole('button', { name, exact: true }))
+    }
+    expect(save).toHaveBeenCalledTimes(2)
+    expect(save.mock.calls[1][0]).toEqual(save.mock.calls[0][0])
+    expect(save.mock.calls[1][0]).toMatchObject({
+      nextStepId: keep ? 'write' : undefined, nextStep: keep ? t.stepWrite : undefined,
+    })
+  })
+
   it('clears both chosen identities when the user rejects the result', async () => {
     const { onSave } = renderReflection([result('anxiety', 'grounding')])
     const user = userEvent.setup()

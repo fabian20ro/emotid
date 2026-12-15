@@ -363,7 +363,8 @@
     "stepPause": "Oprește-te puțin și observă ce pare realizabil în continuare.",
     "stepWrite": "Notează o observație fără să încerci să rezolvi situația.",
     "stepConnect": "Contactează o persoană de încredere, dacă acest lucru te-ar ajuta.",
-    "keepStep": "Păstrează acest pas"
+    "keepStep": "Păstrează acest pas",
+    "finishWithoutStep": "Încheie fără să păstrezi pasul"
   },
   "exploreScreen": {
     "eyebrow": "Explorează",

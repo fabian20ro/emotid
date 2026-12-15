@@ -1,13 +1,57 @@
 import { expect, test } from '@playwright/test'
-import { completeQuick, openApp } from './helpers'
+import { completeQuick, openApp, recordCounts } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
+
+for (const exit of ['keepStep', 'finishWithoutStep'] as const) {
+  test(`saving off: ${exit} creates no journal entry`, async ({ page }) => {
+    await openApp(page, { saveSessions: false })
+    await completeQuick(page, 'anxiety')
+    const t = en.reflectionScreen
+    for (const name of [t.exploreMore, t.nextStep, t.stepWrite, t[exit]]) {
+      await page.getByRole('button', { name, exact: true }).click()
+    }
+    await expect(page.getByTestId('today-screen')).toBeVisible()
+    await page.reload()
+    await expect(page.getByTestId('today-screen')).toBeVisible()
+    expect(await recordCounts(page)).toEqual([0, 0])
+  })
+}
 
 for (const language of ['en', 'ro'] as const) {
   for (const theme of ['light', 'dark'] as const) {
     const copy = language === 'en' ? en : ro
     const t = copy.reflectionScreen
     const chain = copy.chainAnalysis
+    for (const exit of ['skip', 'back'] as const) {
+      test(`previewed step stays out of the Journal after ${exit}: ${language} ${theme}`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 })
+        await openApp(page, { language, theme })
+        await completeQuick(page, 'anxiety')
+        await page.getByRole('button', { name: t.exploreMore }).click()
+        const need = page.getByRole('group', { name: t.needPrompt }).getByRole('button').first()
+        const chosenNeed = await need.innerText()
+        await need.click()
+        await page.getByRole('button', { name: t.nextStep }).click()
+        await page.getByRole('button', { name: t.stepWrite }).click()
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+        if (exit === 'back') {
+          await page.goBack()
+          await expect(page.getByTestId('reflection-exploration-screen')).toBeVisible()
+          await page.getByRole('button', { name: t.done }).click()
+        } else {
+          await page.getByRole('button', { name: t.finishWithoutStep }).click()
+        }
+        await expect(page.getByTestId('today-screen')).toBeVisible()
+        await page.reload()
+        await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
+        await page.locator('.journal-list button').click()
+        const detail = page.getByTestId('session-detail-screen')
+        await expect(detail).toContainText(chosenNeed)
+        await expect(detail).not.toContainText(t.stepWrite)
+      })
+    }
+
     test(`reflection Back and Forward traverse steps without losing choices: ${language} ${theme}`, async ({ page }) => {
       await openApp(page, { language, theme })
       await completeQuick(page, 'anxiety')
