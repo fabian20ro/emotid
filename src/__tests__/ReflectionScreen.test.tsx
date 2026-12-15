@@ -477,6 +477,31 @@ describe('ReflectionScreen need selection', () => {
     })
   })
 
+  it('does not treat a partial answer as permission to include every suggestion', async () => {
+    const user = userEvent.setup()
+    renderReflection([result('love'), result('gratitude')], { route: 'body', allowExternalAI: true })
+    const click = (name: string) => user.click(screen.getByRole('button', { name, exact: true }))
+    await click('Partly')
+    await click('Explore further')
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.getByText(/go back and select/i)).toBeVisible()
+    await click('Back')
+    await user.click(screen.getByRole('checkbox', { name: 'gratitude' }))
+    await click('Explore further')
+    const link = screen.getByRole('link', { name: en.analyze.exploreAI })
+    expect(link).toHaveAccessibleDescription(/gratitude/)
+    expect(link).not.toHaveAccessibleDescription(/love/)
+    expect(new URL(link.getAttribute('href')!).searchParams.get('q')).toBe(en.analyze.aiPrompt.replace('{emotions}', 'gratitude'))
+  })
+
+  it.each(['Yes', 'Partly'])('keeps the single-word link after %s', async answer => {
+    const user = userEvent.setup()
+    renderReflection([result('calm')], { allowExternalAI: true })
+    await user.click(screen.getByRole('button', { name: answer }))
+    await user.click(screen.getByRole('button', { name: en.reflectionScreen.exploreMore }))
+    expect(screen.getByRole('link')).toHaveAccessibleDescription(/calm/)
+  })
+
   it('shows the Google handoff disclosure beside the unchanged external action', async () => {
     const user = userEvent.setup()
     renderReflection([result('anxiety')], { allowExternalAI: true })

@@ -19,6 +19,53 @@ for (const language of ['en', 'ro'] as const) {
       await expect(page.getByRole('checkbox')).toHaveCount(4)
     }
 
+    test(`Google preview follows explicit words, not partial agreement: ${language} ${theme}`, async ({ page }) => {
+      const external: string[] = []
+      await page.context().route('https://www.google.com/**', route => {
+        external.push(route.request().url())
+        return route.abort()
+      })
+      await page.setViewportSize({ width: 320, height: 568 })
+      await openSuggestions(page)
+      const words = await page.locator('.result-choice strong').allTextContents()
+      const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+      const link = page.getByTestId('external-ai-link')
+      await click(t.exploreMore)
+      await expect(page.getByText(copy.analyze.aiChooseWords)).toBeVisible()
+      await expect(link).toHaveCount(0)
+      await click(copy.navigation.back)
+      await click(t.partly)
+      await click(t.exploreMore)
+      await expect(page.getByText(copy.analyze.aiChooseWords)).toBeVisible()
+      await expect(link).toHaveCount(0)
+      await click(copy.navigation.back)
+      await click(t.yes)
+      await click(t.exploreMore)
+      const checkPreview = async (names: string[]) => {
+        await expect(link).toBeVisible()
+        const url = new URL((await link.getAttribute('href'))!)
+        expect(url.origin + url.pathname).toBe('https://www.google.com/search')
+        expect(url.searchParams.get('udm')).toBe('50')
+        const joined = names.length === 1 ? names[0] :
+          names.slice(0, -1).join(', ') + (language === 'ro' ? ' si ' : ' and ') + names.at(-1)
+        const template = names.length === 1 ? copy.analyze.aiPrompt : copy.analyze.aiPromptMultiple
+        expect(url.searchParams.get('q')).toBe(template.replace('{emotions}', joined))
+        await expect(link).toHaveAccessibleDescription(copy.analyze.aiDisclosure + ' ' + names.join(', '))
+        await expect(page.getByText(names.join(', '), { exact: true })).toBeVisible()
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+      }
+      await checkPreview(words)
+      await click(copy.navigation.back)
+      await page.getByRole('checkbox').last().check()
+      await click(t.exploreMore)
+      await checkPreview(words.slice(-1))
+      await click(copy.navigation.back)
+      await page.getByRole('checkbox').first().check()
+      await click(t.exploreMore)
+      await checkPreview([words[0], words[3]])
+      expect(external).toEqual([])
+    })
+
     test(`fit follows the checked words: ${language} ${theme}`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width: 320, height: 568 })
       await openSuggestions(page)

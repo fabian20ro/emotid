@@ -4327,3 +4327,13 @@ Only Keep passes the draft step to finish. Explicit skip copy in EN/RO; preserve
 the chosen need, draft navigation and retry payload. No migration of old records.
 npm run check (921 tests), focused production browsers 20/20, full production
 Playwright 652/652 without retries. Covers reload, saving off and 320px layouts.
+
+### [2026-12-15] Explicit words for Google AI Mode
+
+Based on d16071d. Red: three component cases and a Chromium partial-fit repro.
+With multiple suggestions, partial agreement alone no longer enables a link.
+Preview the actual words before the link and in its accessible description.
+Single-result partial, global yes, selected subsets, existing query and opt-out
+remain intact. npm run check (924 tests), 12 focused production browser cases
+including two-tab opt-out with/without notifications, full Playwright 660/660
+without retries. Checked href locally without opening Google.

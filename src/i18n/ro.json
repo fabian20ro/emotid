@@ -32,7 +32,8 @@
     "exploreAI": "Explorează în Google AI Mode",
     "aiPrompt": "Simt {emotions}. Ce înseamnă această emoție și cum o pot înțelege mai bine?",
     "aiPromptMultiple": "Simt o combinație de {emotions}. Cum se leagă aceste emoții și ce ar putea însemna?",
-    "aiDisclosure": "Deschide modul AI Google cu o întrebare fixă ce conține doar numele emoțiilor selectate.",
+    "aiDisclosure": "Deschide modul AI Google cu o întrebare fixă despre:",
+    "aiChooseWords": "Pentru a căuta în modul AI Google, revino și bifează cuvintele pe care vrei să le explorezi.",
     "aiWarning": "Aceasta va căuta informații generale online. Rezultatele nu înlocuiesc sprijinul profesional.",
     "aiNeedsFit": "Alege Da sau Parțial înainte de a explora aceste cuvinte în modul AI Google.",
     "externalAIDisabled": "Legăturile către Google AI Mode sunt oprite. Le poți activa din Setări."
