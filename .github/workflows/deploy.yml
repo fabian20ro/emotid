@@ -15,7 +15,36 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      mode: ${{ steps.route.outputs.mode }}
+      tree: ${{ steps.route.outputs.tree }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select checks
+        id: route
+        run: node scripts/ci-plan.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Check documentation policy
+        if: steps.route.outputs.mode == 'docs'
+        run: |
+          npm ci
+          npm run check:policy
+
+  checks:
+    name: verified ${{ github.event.number }} ${{ github.event.pull_request.base.sha }} ${{ needs.plan.outputs.tree }}
+    needs: plan
+    if: needs.plan.outputs.mode != 'docs'
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
@@ -55,6 +84,7 @@ jobs:
         run: npm run test:language-refresh
 
       - name: Verify production PWA lifecycle
+        if: needs.plan.outputs.mode == 'full'
         run: npm run test:pwa
 
       - name: Retain PWA lifecycle evidence
@@ -67,6 +97,7 @@ jobs:
           retention-days: 14
 
       - name: Verify PWA retry isolation
+        if: needs.plan.outputs.mode == 'full'
         run: npm run test:pwa:retry
 
       - name: Retain PWA retry evidence
@@ -81,34 +112,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Run production browser tests
-        run: npm run test:e2e
+      - name: Verify hydration contract
+        run: npm run test:hydration:run -- hydration-contract.spec.ts
+
+      - name: Smoke test verified merge
+        if: needs.plan.outputs.mode == 'smoke'
+        run: npm run test:e2e -- e2e/smoke.spec.ts
         env:
           E2E_PRODUCTION: 'true'
-
-      - name: Record production mobile performance
-        run: npm run test:performance:run
-
-      - name: Measure full history hydration
-        run: npm run test:hydration:run
-
-      - name: Retain hydration evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: hydration-evidence
-          path: test-results/hydration/
-          if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Upload performance summary
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: performance-summary
-          path: test-results/performance/
-          if-no-files-found: warn
-          retention-days: 14
 
       - name: Upload Playwright report on failure
         if: failure()
@@ -131,9 +142,73 @@ jobs:
         with:
           path: './dist'
 
+  browser:
+    name: browser ${{ matrix.shard }}/2
+    needs: plan
+    if: needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'browser'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
+      options: --shm-size=1g
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Run production browser tests
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/2 --workers=1
+        env:
+          E2E_PRODUCTION: 'true'
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: playwright-report-${{ matrix.shard }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  build:
+    needs: [plan, checks, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all selected checks
+        env:
+          PLAN: ${{ needs.plan.result }}
+          MODE: ${{ needs.plan.outputs.mode }}
+          CHECKS: ${{ needs.checks.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "$PLAN:$MODE:$CHECKS:$BROWSER"
+          case "$PLAN:$MODE:$CHECKS:$BROWSER" in
+            success:docs:skipped:skipped|success:smoke:success:skipped|success:full:success:success|success:browser:success:success) exit 0 ;;
+            *) exit 1 ;;
+          esac
+
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: build
+    if: >-
+      !cancelled() && needs.build.result == 'success' && needs.checks.result == 'success' &&
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [build, checks]
     runs-on: ubuntu-latest
     outputs:
       page_url: ${{ steps.deployment.outputs.page_url }}
@@ -150,7 +225,9 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
 
   deployed-smoke:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: >-
+      !cancelled() && needs.deploy.result == 'success' &&
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: deploy
     runs-on: ubuntu-latest
     container:

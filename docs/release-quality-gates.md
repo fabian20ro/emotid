@@ -34,7 +34,7 @@ curl -fsSI -H 'Accept: application/vnd.docker.distribution.manifest.list.v2+json
   "https://mcr.microsoft.com/v2/playwright/manifests/v${version}-noble"
 ```
 
-Update all four image references in deploy, live-regression and pwa-reopen together.
+Update all image references in deploy, benchmarks, live-regression and pwa-reopen together.
 Run `npm run test:tooling`, check PR build and reopen diagnosis, then dispatch live-regression
 on the branch. This checks the container against the public site, not a branch deployment.
 The YAML test checks pin consistency; only an actual pull and launch verify the image contents.
@@ -99,7 +99,7 @@ an application regression. Never replace traversal with programmatic target focu
 `test:language-refresh` is a separate Chromium development-boundary regression. It starts an
 ephemeral Vite server, simulates a provider edit in memory, and requires document and selection
 preservation without Fast Refresh invalidation. It never edits source files and does not replace
-the production matrix. CI runs it after browser installation, before the production journeys.
+the production matrix. CI runs it in parallel with the production matrix.
 
 `npm run check:release` is included in `npm run check`. It runs deterministic drift fixtures, then
 requires one release identity across `package.json`, the lockfile root, the README release URL, the
@@ -161,10 +161,22 @@ access; it runs in `npm run check` and PR CI.
 The expanded erasure matrix requires PR A's storage lifecycle implementation on the target.
 Run against a local preview before merge; run against Pages only after that revision is deployed.
 
-The primary Playwright config stops CI after one test has exhausted its retries. This shortens red
-feedback while preserving the first screenshot, trace, and HTML report. Local runs have no failure
-limit, and every successful CI run still executes the complete Mobile Safari and Mobile Chrome
-matrix.
+### Pages routing
+
+- PRs: run production Playwright in two independent single-worker shards. Each stops after
+  its first exhausted retry and retains its own failure report. Changes confined to e2e/
+  and documentation omit the dedicated PWA lifecycle and retry checks.
+- Push to main: repeat policy, lint, unit, build, budgets, Fast Refresh and hydration
+  contracts. Substitute production smoke for both shards and lifecycle only for a
+  two-parent merge with successful same-repository PR evidence for the same head,
+  PR number, previous main SHA and exact Git tree. Missing evidence, direct code pushes,
+  squash merges and manual Pages runs use full checks.
+- Markdown only (root or docs/): policy only, no publication. Pushes must also differ
+  only in documentation from the last successful main push run.
+- The stable build status requires every selected job. Pages publication still requires
+  successful non-docs checks on main and is followed by deployed smoke.
+- Run **Performance benchmarks** manually for release evidence or performance-sensitive
+  changes; equivalent local commands: `npm run test:performance` and `npm run test:hydration`.
 
 `npm run check-acceptance` validates the canonical J1-J9 IDs/titles, EN/RO scope, evidence classes,
 adapter registrations, Playwright test anchors, and this document. The manifest owns metadata only;
@@ -204,7 +216,7 @@ measures 0/100/1,000/5,000 records per store across both engines/languages/theme
 samples of each build separate first Today DOM, recent-summary frames, repository read/validation/
 sort-continuation and both hooks' hydrated commits. Deliberately held/failed reads prove the readiness
 boundary. Exact exports and normal-build probe absence are required; no timing SLA or telemetry.
-CI uses `test:hydration:run` after its existing production build. Only `dist` is publishable;
+The manual workflow uses `test:hydration:run` after its production build. Only `dist` is publishable;
 `.history-hydration-build` stays test-only. CI retains `test-results/hydration/` on success and
 failure for 14 days. Method, recorded measurements and limits: [hydration report](history-hydration.md).
 
