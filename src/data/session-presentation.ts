@@ -1,4 +1,5 @@
 import type { Session } from './types'
+import { formatResultLabel } from './result-label'
 import { getCanonicalEmotion } from '../models/catalog'
 import type { AnalysisResult } from '../models/types'
 import { getResultRelationship, getSessionResults, isNamedRoute } from './session-policy'
@@ -8,8 +9,10 @@ export type DisplayLanguage = 'ro' | 'en'
 export function getEmotionDisplayLabel(
   emotion: Pick<AnalysisResult, 'id' | 'label'>,
   language: DisplayLanguage,
+  route?: Session['entryRoute'],
 ): string {
-  return getCanonicalEmotion(emotion.id)?.label[language] ?? emotion.label[language]
+  const label = getCanonicalEmotion(emotion.id)?.label[language] ?? emotion.label[language]
+  return formatResultLabel(label, language, route)
 }
 
 export function getSessionResultHeading(
@@ -21,7 +24,7 @@ export function getSessionResultHeading(
   if (session.outcome === 'body-observation') return session.selections.map((item) => item.label[language]).join(', ')
   const result = (session.selectedResultIds?.length === 0 ? session.results : getSessionResults(session))
     .slice(0, 3)
-    .map((item) => getEmotionDisplayLabel(item, language))
+    .map((item) => getEmotionDisplayLabel(item, language, session.entryRoute))
     .join(', ')
   return getResultRelationship(session) === 'rejected'
     ? (isNamedRoute(session.entryRoute) ? initialChoice : rejectedTemplate).replace('{result}', result)

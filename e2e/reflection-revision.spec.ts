@@ -27,7 +27,12 @@ for (const language of ['en', 'ro'] as const) {
       })
       await page.setViewportSize({ width: 320, height: 568 })
       await openSuggestions(page)
-      const words = await page.locator('.result-choice strong').allTextContents()
+      const words = language === 'ro'
+        ? ['iubire', 'mândrie', 'Tandrețe', 'Recunoștință']
+        : ['love', 'pride', 'Tenderness', 'Gratitude']
+      const labels = language === 'ro' ? words.map(word => word.toLocaleLowerCase('ro-RO')) : words
+      await expect(page.locator('.result-choice strong')).toHaveText(labels)
+      for (const label of labels) await expect(page.getByRole('checkbox', { name: label, exact: true })).toBeVisible()
       const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
       const link = page.getByTestId('external-ai-link')
       await click(t.exploreMore)
@@ -64,6 +69,17 @@ for (const language of ['en', 'ro'] as const) {
       await click(t.exploreMore)
       await checkPreview([words[0], words[3]])
       expect(external).toEqual([])
+      await click(t.done)
+      const selected = [labels[0], labels[3]].join(', ')
+      await expect(page.locator('.recent-thread strong')).toContainText(selected)
+      await page.reload()
+      await click(copy.navigation.journal)
+      const entry = page.locator('.journal-list button')
+      await expect(entry).toContainText(selected)
+      await entry.click()
+      const detail = page.getByTestId('session-detail-screen')
+      await expect(detail.getByText(selected, { exact: true })).toBeVisible()
+      await expect(detail.getByText(labels.join(', '), { exact: true })).toBeVisible()
     })
 
     test(`fit follows the checked words: ${language} ${theme}`, async ({ page }, testInfo) => {

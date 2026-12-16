@@ -6,6 +6,7 @@ import { ScreenHeader } from '../components/ScreenHeader'
 import { buildGoogleAiSearchUrl } from '../utils/google-ai-search'
 import { storage } from '../data/storage'
 import { isNamedRoute } from '../data/session-policy'
+import { formatResultLabel } from '../data/result-label'
 import { focusDestination } from '../utils/focusDestination'
 import { useDraftState } from '../features/check-in/workflow/draft'
 import { getNextStepLabel, nextStepIds } from '../data/reflection-choices'
@@ -55,6 +56,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   const savingRef = useRef(false)
   const pendingDetailRef = useRef<ReflectionDetail | null>(null)
   const named = isNamedRoute(completion.route)
+  const displayLabel = (label: string) => formatResultLabel(label, language, completion.route)
   const multipleSuggestions = !named && completion.results.length > 1
   const fitPrompt = named ? t.optionalFit : !multipleSuggestions ? t.fit
     : selectedResultIds?.length ? t.selectedFit : t.allFit
@@ -257,8 +259,8 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
 
         {(contextResults.length > 0 || results.some((result) => result.componentLabels?.length)) && <details className="more-context">
           <summary>{t.more}<ChevronDown size={18} aria-hidden="true" /></summary>
-          {results.filter((result) => result.componentLabels?.length).map((result) => <p key={result.id}><strong>{result.label[language]}:</strong> {result.componentLabels!.map((label) => label[language]).join(' + ')}</p>)}
-          {contextResults.map((result) => <p key={result.id}><strong>{result.label[language]}:</strong> {result.description?.[language] ?? result.needs?.[language]}</p>)}
+          {results.filter((result) => result.componentLabels?.length).map((result) => <p key={result.id}><strong>{displayLabel(result.label[language])}:</strong> {result.componentLabels!.map((label) => label[language]).join(' + ')}</p>)}
+          {contextResults.map((result) => <p key={result.id}><strong>{displayLabel(result.label[language])}:</strong> {result.description?.[language] ?? result.needs?.[language]}</p>)}
         </details>}
 
         {aiLink ? (
@@ -354,14 +356,14 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
                   <input type="checkbox" checked={selectedResultIds?.includes(result.id) ?? false}
                     aria-labelledby={`word-${index}`} aria-describedby={result.matchStrength ? `match-${index}` : undefined}
                     onChange={() => chooseResult(result.id)} />
-                  <strong id={`word-${index}`}>{result.label[language]}</strong>
+                  <strong id={`word-${index}`}>{displayLabel(result.label[language])}</strong>
                   {result.matchStrength && <small id={`match-${index}`}>{result.matchStrength[language]}</small>}
                 </label>
               ))}
             </fieldset>
           ) : (
             <h2 className="emotion-heading" tabIndex={-1}>
-              {completion.results.map((result) => <span key={result.id}><i style={{ background: result.color }} />{result.label[language]}{result.matchStrength && <small>{result.matchStrength[language]}</small>}</span>)}
+              {completion.results.map((result) => <span key={result.id}><i style={{ background: result.color }} />{displayLabel(result.label[language])}{result.matchStrength && <small>{result.matchStrength[language]}</small>}</span>)}
             </h2>
           )}
           {!rejected && named && actions}
