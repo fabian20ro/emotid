@@ -4320,6 +4320,13 @@ Mac run both 64/64. Local synthetic browser probes reproduced ambiguous next-ste
 persistence, multi-word partial AI link contents, home saving copy and focus return.
 See docs/audit-2026-12-15.md for reproduction and proposed contracts. No app changes.
 
+### [2026-12-15] Pages CI routing
+
+Manual timings, required hydration contract, two production shards, exact-tree
+merge smoke and docs policy path. Missing merge evidence defaults to full.
+Local check: 921 unit, 10 hydration contract, 26 production smoke. Shard
+discovery: 326 + 326 = 652, identical to unsharded. See release-quality-gates.
+
 ### [2026-12-15] Explicit next-step confirmation
 
 Red: four component cases and Chromium reproduced implicit saving after Back.

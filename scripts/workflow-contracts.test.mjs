@@ -1,9 +1,11 @@
+import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { parse } from 'yaml'
 
 const readYaml = (path) => parse(readFileSync(new URL(path, import.meta.url), 'utf8'))
+const benchmarks = readYaml('../.github/workflows/benchmarks.yml')
 const deploy = readYaml('../.github/workflows/deploy.yml')
 
 test('browser jobs share a digest-pinned image matching the locked Playwright runtime', () => {
@@ -11,10 +13,10 @@ test('browser jobs share a digest-pinned image matching the locked Playwright ru
   const diagnosis = readYaml('../.github/workflows/pwa-reopen.yml').jobs.reproduce
   const { packages } = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'))
   const version = packages['node_modules/playwright-core'].version
-  const image = deploy.jobs.build.container?.image
+  const image = deploy.jobs.checks.container?.image
   assert.match(image, /^mcr\.microsoft\.com\/playwright:v\d+\.\d+\.\d+-noble@sha256:[a-f0-9]{64}$/)
   assert.ok(image.includes(`:v${version}-noble@`), `Expected Playwright ${version}, got ${image}`)
-  for (const job of [deploy.jobs.build, deploy.jobs['deployed-smoke'], live, diagnosis]) {
+  for (const job of [deploy.jobs.browser, benchmarks.jobs.measure, deploy.jobs.checks, deploy.jobs['deployed-smoke'], live, diagnosis]) {
     assert.equal(job.container?.image, image)
     assert.ok(job.steps.every(step => !/playwright install|apt-get/.test(step.run ?? '')))
   }
@@ -30,8 +32,9 @@ test('stacked codex PRs receive checks without extending push publication trigge
 test('only main can publish and only the deploy job has write permission', () => {
   const mainOnly = "github.ref == 'refs/heads/main' && github.event_name != 'pull_request'"
   assert.deepEqual(deploy.permissions, { contents: 'read' })
-  for (const name of ['deploy', 'deployed-smoke']) assert.equal(deploy.jobs[name].if, mainOnly)
-  for (const step of deploy.jobs.build.steps.filter((step) => /actions\/(configure-pages|upload-pages-artifact)@/.test(step.uses ?? ''))) {
+  assert.equal(deploy.jobs.deploy.if, "!cancelled() && needs.build.result == 'success' && needs.checks.result == 'success' && " + mainOnly)
+  assert.equal(deploy.jobs['deployed-smoke'].if, "!cancelled() && needs.deploy.result == 'success' && " + mainOnly)
+  for (const step of deploy.jobs.checks.steps.filter((step) => /actions\/(configure-pages|upload-pages-artifact)@/.test(step.uses ?? ''))) {
     assert.equal(step.if, mainOnly)
   }
   assert.deepEqual(deploy.jobs.deploy.permissions, { contents: 'read', pages: 'write', 'id-token': 'write' })
@@ -43,7 +46,7 @@ test('only main can publish and only the deploy job has write permission', () =>
 test('only superseded PR runs may cancel in-progress work; publication stays serialized through smoke', () => {
   assert.equal(deploy.concurrency['cancel-in-progress'], "${{ github.event_name == 'pull_request' }}")
   assert.equal(deploy.concurrency.group, 'pages-${{ github.ref }}')
-  assert.equal(deploy.jobs.deploy.needs, 'build')
+  assert.deepEqual(deploy.jobs.deploy.needs, ['build', 'checks'])
   assert.equal(deploy.jobs['deployed-smoke'].needs, 'deploy')
   assert.equal(deploy.jobs.deploy.concurrency, undefined)
   assert.equal(deploy.jobs['deployed-smoke'].concurrency, undefined)
@@ -63,7 +66,7 @@ test('every workflow action is immutable and has a weekly update path', () => {
 })
 
 test('CI retains the deliberate first-failure trace even when retry verification succeeds', () => {
-  const steps = deploy.jobs.build.steps
+  const steps = deploy.jobs.checks.steps
   const retry = steps.findIndex((step) => step.run === 'npm run test:pwa:retry')
   assert.ok(retry >= 0)
   const upload = steps.findIndex((step) => step.with?.name === 'pwa-retry-evidence')
@@ -75,7 +78,7 @@ test('CI retains the deliberate first-failure trace even when retry verification
 })
 
 test('CI retains old-tab lifecycle evidence on success as well as failure', () => {
-  const steps = deploy.jobs.build.steps
+  const steps = deploy.jobs.checks.steps
   const suite = steps.findIndex((step) => step.run === 'npm run test:pwa')
   const upload = steps.findIndex((step) => step.with?.name === 'pwa-lifecycle-evidence')
   assert.ok(suite >= 0 && upload > suite)
@@ -84,28 +87,46 @@ test('CI retains old-tab lifecycle evidence on success as well as failure', () =
   assert.equal(steps[upload].with.path, 'test-results/pwa/')
 })
 
-test('CI diagnoses and retains PWA failures before the broad browser suite clears test output', () => {
-  const steps = deploy.jobs.build.steps
-  const browser = steps.findIndex((step) => step.run === 'npm run test:e2e')
-  assert.ok(browser >= 0)
+test('production shards are isolated from PWA evidence and publish matching proof', () => {
+  const { browser, checks } = deploy.jobs
+  assert.deepEqual(browser.strategy.matrix.shard, [1, 2])
+  assert.equal(browser.name, 'browser ${{ matrix.shard }}/2')
+  assert.equal(checks.name, 'verified ${{ github.event.number }} ${{ github.event.pull_request.base.sha }} ${{ needs.plan.outputs.tree }}')
+  const suite = browser.steps.find(step => step.run?.startsWith('npm run test:e2e'))
+  assert.equal(suite.run, 'npm run test:e2e -- --shard=${{ matrix.shard }}/2 --workers=1')
+  assert.equal(suite.env.E2E_PRODUCTION, 'true')
+  assert.ok(browser.steps.some(step => step.with?.name === 'playwright-report-${{ matrix.shard }}'))
   for (const command of ['npm run test:pwa', 'npm run test:pwa:retry']) {
-    const index = steps.findIndex((step) => step.run === command)
-    assert.ok(index >= 0 && index < browser, command)
+    assert.equal(checks.steps.find(step => step.run === command).if, "needs.plan.outputs.mode == 'full'")
   }
-  for (const artifact of ['pwa-lifecycle-evidence', 'pwa-retry-evidence']) {
-    const index = steps.findIndex((step) => step.with?.name === artifact)
-    assert.ok(index >= 0 && index < browser, artifact)
+  assert.equal(checks.steps.find(step => step.run === 'npm run test:e2e -- e2e/smoke.spec.ts').if, "needs.plan.outputs.mode == 'smoke'")
+})
+
+test('aggregate status rejects failures, missing checks and unexpected skips', () => {
+  const gate = deploy.jobs.build
+  assert.deepEqual(gate.needs, ['plan', 'checks', 'browser'])
+  assert.equal(gate.if, 'always()')
+  for (const MODE of ['docs', 'smoke', 'browser', 'full', 'unknown']) {
+    for (const CHECKS of ['success', 'failure', 'skipped']) for (const BROWSER of ['success', 'failure', 'skipped']) {
+      const expected = { docs: 'skipped:skipped', smoke: 'success:skipped', browser: 'success:success', full: 'success:success' }
+      const result = spawnSync('bash', ['-c', gate.steps[0].run], { env: { PLAN: 'success', MODE, CHECKS, BROWSER } })
+      assert.equal(result.status === 0, expected[MODE] === CHECKS + ':' + BROWSER)
+    }
   }
 })
 
-test('CI measures hydration separately and retains its evidence without publishing the instrumented build', () => {
-  const steps = deploy.jobs.build.steps
+test('only manual benchmarks measure full hydration and mobile timings; functional contract remains required', () => {
+  assert.deepEqual(Object.keys(benchmarks.on), ['workflow_dispatch'])
+  assert.deepEqual(benchmarks.permissions, { contents: 'read' })
+  const steps = benchmarks.jobs.measure.steps
+  assert.ok(steps.some(step => step.run === 'npm run test:performance:run'))
+  assert.ok(deploy.jobs.checks.steps.some(step => step.run === 'npm run test:hydration:run -- hydration-contract.spec.ts'))
   const suite = steps.findIndex((step) => step.run === 'npm run test:hydration:run')
   const upload = steps.findIndex((step) => step.with?.name === 'hydration-evidence')
   assert.ok(suite >= 0 && upload > suite)
   assert.equal(steps[upload].if, 'always()')
   assert.equal(steps[upload].with.path, 'test-results/hydration/')
-  assert.equal(steps.find((step) => step.uses?.startsWith('actions/upload-pages-artifact@')).with.path, './dist')
+  assert.equal(deploy.jobs.checks.steps.find((step) => step.uses?.startsWith('actions/upload-pages-artifact@')).with.path, './dist')
 })
 
 test('PWA diagnosis stays read-only, bounded and native x64 with no application retries', () => {
