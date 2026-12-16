@@ -209,7 +209,7 @@
     "historyUnavailable": "Reflecțiile salvate nu s-au putut încărca. Asta nu înseamnă că au fost șterse. Redeschide aplicația pentru a reîncerca.",
     "recentUnavailable": "Rezumatul nu s-a putut încărca. Redeschide aplicația pentru a reîncerca. Reflecțiile salvate nu sunt modificate.",
     "rejectedResult": "Rezultat sugerat: {result}",
-    "savedLocally": "Salvat doar pe acest dispozitiv",
+    "savedLocally": "Reflecțiile se salvează doar pe acest dispozitiv.",
     "continue": "Deschide jurnalul"
   },
   "arrival": {
@@ -346,7 +346,6 @@
     "mismatchBody": "Poți încerca din nou sau te poți opri aici. Nevoile și pașii sugerați nu se păstrează.",
     "revise": "Revizuiește selecția",
     "finishWithoutLabel": "Încheie fără să confirmi această etichetă",
-    "notSaved": "Această reflecție nu a fost salvată",
     "baseSaving": "Reflecția se salvează pe acest dispozitiv…",
     "baseSaved": "Reflecția este salvată. Tot ce urmează este opțional.",
     "baseSaveError": "Ultimele modificări nu au fost încă salvate.",
@@ -463,6 +462,7 @@
     "upgradeBody": "O filă mai veche folosește stocarea locală sau aplicația a fost actualizată. Închide celelalte file Emot-ID și reîncarc-o pe aceasta. Datele salvate vor fi păstrate."
   },
   "privacyData": {
+    "savingOff": "Salvarea reflecțiilor este oprită.",
     "title": "Confidențialitate și date",
     "lede": "Reflecțiile salvate rămân pe acest dispozitiv. Emot-ID nu folosește conturi, monitorizare sau sincronizare în cloud.",
     "saving": "Salvează reflecțiile pe acest dispozitiv",

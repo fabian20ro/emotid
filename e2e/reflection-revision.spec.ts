@@ -115,14 +115,30 @@ for (const language of ['en', 'ro'] as const) {
       })
     }
 
+    test(`saving preference is not a failed save: ${language} ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await openApp(page, { language, theme, saveSessions: false })
+      const status = language === 'en' ? 'Saving reflections is off.' : 'Salvarea reflecțiilor este oprită.'
+      const home = page.getByTestId('today-screen')
+      await expect(home.getByText(status)).toBeVisible()
+      await expect(home.getByText(t.baseSaveErrorTitle)).toHaveCount(0)
+      await completeQuick(page, 'joy')
+      await page.getByRole('button', { name: t.done, exact: true }).click()
+      await expect(home.getByText(status)).toBeVisible()
+      await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
+      await expect(page.locator('.journal-empty')).toContainText(status)
+    })
+
     test(`support remains reachable through exploration and step: ${language} ${theme}`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width: 320, height: 568 })
       await openApp(page, { language, theme })
       await completeQuick(page, 'numb')
       const support = page.locator('.crisis-banner')
       const message = await support.locator('.crisis-message').textContent()
       await page.getByRole('button', { name: t.exploreMore }).click()
       await expect(support.locator('.crisis-message')).toHaveText(message!)
-      await page.getByRole('button', { name: t.nextStep }).click()
+      const step = page.getByRole('button', { name: t.nextStep, exact: true })
+      await step.press('Enter')
       await expect(page.getByRole('heading', { name: t.nextStep })).toBeFocused()
       const link = support.getByRole('link', { name: /deprehub/i })
       await link.scrollIntoViewIfNeeded()
@@ -130,7 +146,9 @@ for (const language of ['en', 'ro'] as const) {
       await expect(link).toHaveAttribute('href', 'tel:+40374456420')
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
       await page.screenshot({ path: testInfo.outputPath('support-step.png'), fullPage: true })
-      await page.getByRole('button', { name: copy.navigation.back, exact: true }).click()
+      await page.getByRole('button', { name: copy.navigation.back, exact: true }).press('Enter')
+      await expect(step).toBeFocused()
+      await expect(step).toBeInViewport({ ratio: 1 })
       await expect(support).toHaveCount(1)
       await page.getByRole('button', { name: copy.navigation.back, exact: true }).click()
       await expect(page.getByTestId('reflection-explore-more')).toBeFocused()

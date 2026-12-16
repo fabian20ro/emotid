@@ -4344,3 +4344,21 @@ Single-result partial, global yes, selected subsets, existing query and opt-out
 remain intact. npm run check (924 tests), 12 focused production browser cases
 including two-tab opt-out with/without notifications, full Playwright 660/660
 without retries. Checked href locally without opening Google.
+
+### [2026-12-16] Post-merge Pages verification
+
+#43 exact-tree route 49747676038 passed in 3m59s. #42 changed base:
+49747780314 ran both shards (14m47s, 14m50s), 19m28s including queue.
+Both deployments and hosted smokes passed. c53283c: npm run check passed,
+45/45 artifact files matched local dist and live bytes. Local Playwright
+against Pages: 64/64 live plus 8/8 Google preview cases (temporary live
+configuration, EN/RO light/dark, Chromium/WebKit, Google requests blocked).
+
+### [2026-12-16] Saving preference and step return
+
+Red: Chromium reproduced missing saving-off status and lost opener focus.
+Home and empty Journal now describe the preference, not a failed save.
+Step return focuses the opener without changing initial heading or support
+handling. Production Chromium/WebKit: 16 focused cases at 320px plus 70
+navigation, privacy and persistence regressions passed. Existing history
+tested with saving both on and off. No storage or crisis policy changes.

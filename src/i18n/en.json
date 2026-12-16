@@ -209,7 +209,7 @@
     "historyUnavailable": "Saved reflections could not be loaded. This does not mean they were deleted. Reopen the app to try again.",
     "recentUnavailable": "The summary could not load. Reopen the app to try again. Your saved reflections are unchanged.",
     "rejectedResult": "Suggested result: {result}",
-    "savedLocally": "Saved only on this device",
+    "savedLocally": "Reflections are saved only on this device.",
     "continue": "Open journal"
   },
   "arrival": {
@@ -346,7 +346,6 @@
     "mismatchBody": "You can try again or stop here. No suggested need or next step will be kept.",
     "revise": "Revise my selection",
     "finishWithoutLabel": "Finish without confirming this label",
-    "notSaved": "This reflection was not saved",
     "baseSaving": "Saving your reflection on this device…",
     "baseSaved": "Reflection saved. Everything below is optional.",
     "baseSaveError": "Your latest changes have not been saved yet.",
@@ -463,6 +462,7 @@
     "upgradeBody": "An older tab is using local storage, or the app has been updated. Close other Emot-ID tabs and reload this one. Your saved data will be kept."
   },
   "privacyData": {
+    "savingOff": "Saving reflections is off.",
     "title": "Privacy & data",
     "lede": "Saved reflections stay on this device. Emot-ID has no account, analytics, or cloud sync.",
     "saving": "Save reflections on this device",

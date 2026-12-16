@@ -6,7 +6,7 @@ import { storage } from '../data/storage'
 import { TodayScreen } from '../screens/TodayScreen'
 import { ACCEPTANCE_HOOKS } from '../../scripts/acceptance/selectors.mjs'
 
-function renderToday(language: 'en' | 'ro' = 'en', sessions: React.ComponentProps<typeof TodayScreen>['sessions'] = []) {
+function renderToday(language: 'en' | 'ro' = 'en', sessions: React.ComponentProps<typeof TodayScreen>['sessions'] = [], saveSessions = true) {
   storage.set('language', language)
   const onPlaceFeeling = vi.fn()
   const onHelpChoose = vi.fn()
@@ -17,7 +17,7 @@ function renderToday(language: 'en' | 'ro' = 'en', sessions: React.ComponentProp
         sessions={sessions}
         sessionsLoading={false}
         sessionsError={false}
-        saveSessions
+        saveSessions={saveSessions}
         onPlaceFeeling={onPlaceFeeling}
         onHelpChoose={onHelpChoose}
         onQuickComplete={onQuickComplete}
@@ -34,6 +34,7 @@ describe('TodayScreen quick commitment', () => {
   it('selects first and commits only through the explicit continue action', async () => {
     const user = userEvent.setup()
     const { onQuickComplete } = renderToday()
+    expect(screen.getByText('Reflections are saved only on this device.')).toBeVisible()
     const anxiety = screen.getByTestId('quick-feeling-anxiety')
 
     await user.click(anxiety)
@@ -117,7 +118,7 @@ describe('TodayScreen quick commitment', () => {
     expect(screen.getByRole('button', { name: 'Ajută-mă să aleg' })).toBeVisible()
   })
 
-  it('does not turn a rejected choice into a suggestion', async () => {
+  it.each([true, false])('keeps earlier rejected choices distinct with saving=%s', async saveSessions => {
     renderToday('en', [{
       id: 'rejected',
       timestamp: 1,
@@ -127,8 +128,9 @@ describe('TodayScreen quick commitment', () => {
       results: [{ id: 'anxiety', label: { en: 'anxiety', ro: 'anxietate' }, color: '#000' }],
       crisisTier: 'none',
       reflectionAnswer: 'no',
-    }])
+    }], saveSessions)
 
+    expect(screen.getByText(saveSessions ? 'Reflections are saved only on this device.' : 'Saving reflections is off.')).toBeVisible()
     const recent = document.querySelector('.recent-thread')!
     expect(await within(recent).findByText('Initial choice: anxiety')).toBeInTheDocument()
     expect(within(recent).queryByText('anxiety', { exact: true })).not.toBeInTheDocument()
