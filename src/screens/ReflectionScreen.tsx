@@ -61,7 +61,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   const rejected = fit === 'no'
   const view = requiresAcknowledge || rejected || completion.outcome ? 'result' : requestedView
   const previousViewRef = useRef(view)
-  const aiFitConfirmed = fit === 'yes' || fit === 'partly'
+  const aiFitConfirmed = fit === 'yes' || (fit === 'partly' && (!multipleSuggestions || !!selectedResultIds?.length))
   const aiLink = allowExternalAI && aiFitConfirmed && results.length > 0
     ? buildGoogleAiSearchUrl(results, language, analyzeT)
     : null
@@ -258,15 +258,18 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
 
         {aiLink ? (
           <div className="external-ai-action">
+            <p id="ai-preview">{analyzeT.aiDisclosure} <strong>{results.map(result => result.label[language]).join(', ')}</strong></p>
             <a className="secondary-button external-ai-link" data-testid="external-ai-link" href={aiLink} target="_blank" rel="noopener noreferrer"
+              aria-describedby="ai-preview"
               onClick={guardExternalLink} onAuxClick={guardExternalLink} onContextMenu={guardExternalLink}>
               {analyzeT.exploreAI}<ExternalLink size={18} aria-hidden="true" />
             </a>
-            <p>{analyzeT.aiDisclosure}</p>
             <small>{analyzeT.aiWarning}</small>
           </div>
         ) : (
-          <p className="external-ai-disabled">{allowExternalAI ? analyzeT.aiNeedsFit : analyzeT.externalAIDisabled}</p>
+          <p className="external-ai-disabled">
+            {!allowExternalAI ? analyzeT.externalAIDisabled : multipleSuggestions ? analyzeT.aiChooseWords : analyzeT.aiNeedsFit}
+          </p>
         )}
 
         <div className="reflection-exploration-finish">
