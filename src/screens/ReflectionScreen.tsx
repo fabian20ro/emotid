@@ -51,6 +51,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   const [saveOriginView, setSaveOriginView] = useState(requestedView)
   const [nextStepId, setNextStepId] = useDraftState('nextStepId', undefined)
   const screenRef = useRef<HTMLDivElement>(null)
+  const stepButtonRef = useRef<HTMLButtonElement>(null)
   const savingRef = useRef(false)
   const pendingDetailRef = useRef<ReflectionDetail | null>(null)
   const named = isNamedRoute(completion.route)
@@ -84,6 +85,10 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     screenRef.current?.scrollIntoView?.({ block: 'start' })
     const previousView = previousViewRef.current
     previousViewRef.current = view
+    if (previousView === 'step' && view === 'exploration') {
+      focusDestination(stepButtonRef.current)
+      return
+    }
     if (previousView === 'exploration' && view === 'result') {
       focusDestination(screenRef.current?.querySelector<HTMLElement>('[data-testid="reflection-explore-more"]') ?? null)
       return
@@ -244,7 +249,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
           </fieldset>
         )}
 
-        <button type="button" className="secondary-button" disabled={finishState === 'saving'} onClick={() => onViewChange('step')}>{t.nextStep}</button>
+        <button ref={stepButtonRef} type="button" className="secondary-button" disabled={finishState === 'saving'} onClick={() => onViewChange('step')}>{t.nextStep}</button>
 
         {results[0]?.description?.[language] && (
           <section className="meaning-block"><HeartHandshake size={21} aria-hidden="true" /><div><h2>{t.function}</h2><p>{results[0].description[language]}</p></div></section>

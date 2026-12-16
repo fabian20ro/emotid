@@ -124,7 +124,7 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
           <div className="soft-panel journal-empty">
             <LockKeyhole size={24} aria-hidden="true" />
             <strong>{latestExercise ? t.emptyEmotionTitle : t.emptyTitle}</strong>
-            <p>{saveSessions ? t.emptyBody : section('reflectionScreen').notSaved}</p>
+            <p>{saveSessions ? t.emptyBody : section('privacyData').savingOff}</p>
           </div>
         ) : (
           <HistoryPagination pagination={pagination} label={t.recent}>

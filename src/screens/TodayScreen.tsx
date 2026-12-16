@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, CircleHelp, Crosshair, LockKeyhole } from 'lucide-react'
+import { ArrowRight, CircleHelp, Crosshair, LockKeyhole } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { quickEmotions } from '../models/catalog/quick'
 import type { AnalysisResult, BaseEmotion } from '../models/types'
@@ -112,8 +112,8 @@ export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSess
       </section>
 
       <div className="privacy-line">
-        {saveSessions ? <LockKeyhole size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}
-        <span>{saveSessions ? t.savedLocally : section('reflectionScreen').notSaved}</span>
+        <LockKeyhole size={15} aria-hidden="true" />
+        <span>{saveSessions ? t.savedLocally : section('privacyData').savingOff}</span>
       </div>
     </div>
   )
