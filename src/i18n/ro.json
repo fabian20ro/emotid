@@ -40,10 +40,10 @@
     "externalAIDisabled": "Legăturile către Google AI Mode sunt oprite. Le poți activa din Setări."
   },
   "crisis": {
-    "tier1": "Unul sau mai multe cuvinte selectate pot însoți experiențe dificile. Dacă trăirea pare copleșitoare, există sprijin.",
-    "tier2": "Mai multe cuvinte selectate pot însoți o suferință intensă. Emot-ID nu poate determina cât de gravă este situația. Poți cere sprijin acum.",
-    "tier3": "Aceste cuvinte selectate pot apărea uneori în momente de suferință severă. Emot-ID nu poate determina dacă ești în pericol. Există sprijin disponibil acum.",
-    "tier4": "Aceste cuvinte selectate pot însoți o suferință severă, dar nu îi arată aplicației Emot-ID dacă ești în pericol sau ai gânduri de auto-vătămare. Dacă una dintre situații este adevărată sau nu ești sigur, cere sprijin acum.",
+    "tier1": "Dacă simți că e prea mult, poți cere sprijin.",
+    "tier2": "Emot-ID nu poate ști cât de greu îți este. Dacă treci printr-un moment dificil, poți cere sprijin acum.",
+    "tier3": "Emot-ID nu poate determina dacă ești în pericol. Dacă suferința e intensă, poți cere sprijin acum.",
+    "tier4": "Aceste cuvinte nu îi arată aplicației Emot-ID dacă ești în pericol sau ai gânduri de auto-vătămare. Dacă te afli în una dintre aceste situații sau nu ești sigur, cere sprijin acum.",
     "tier4Acknowledge": "Continuă la reflecție",
     "roLine": "România — DepreHUB: 0374 456 420 (gratuit, confidențial, 24/7)",
     "intLine": "Internațional: findahelpline.com",
