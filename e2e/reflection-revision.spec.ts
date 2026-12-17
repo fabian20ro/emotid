@@ -4,6 +4,8 @@ import { completeQuick, openApp, openChestWarmthSuggestions } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
+const attributedChoice = /selected|chosen|you (picked|chose)|selectat|alese|ai ales/i
+
 for (const language of ['en', 'ro'] as const) {
   for (const theme of ['light', 'dark'] as const) {
     const copy = language === 'en' ? en : ro
@@ -41,6 +43,10 @@ for (const language of ['en', 'ro'] as const) {
         await page.getByRole('button', { name: /strong|puternică/i }).click()
         await page.locator('.route-action button').click()
         await expect(page.getByRole('checkbox')).toHaveCount(2)
+        await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
+        const message = page.locator('.crisis-message')
+        await expect(message).toBeVisible()
+        await expect(message).not.toHaveText(attributedChoice)
         for (const fit of ['yes', 'partly', 'no'] as const) {
           await expect(page.getByRole('button', { name: t[fit], exact: true })).toHaveAttribute('aria-pressed', 'false')
         }
@@ -78,6 +84,7 @@ for (const language of ['en', 'ro'] as const) {
       await completeQuick(page, 'numb')
       const support = page.locator('.crisis-banner')
       const message = await support.locator('.crisis-message').textContent()
+      expect(message).not.toMatch(attributedChoice)
       await page.getByRole('button', { name: t.exploreMore }).click()
       await expect(support.locator('.crisis-message')).toHaveText(message!)
       const step = page.getByRole('button', { name: t.nextStep, exact: true })

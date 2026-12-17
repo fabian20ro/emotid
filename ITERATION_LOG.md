@@ -4430,3 +4430,14 @@ Green: npm run check (934 unit tests), strict TypeScript for changed browser
 specs, 166 production Playwright cases across Chromium and WebKit. Includes 16
 two-tab reset cases with and without notifications, EN/RO, light/dark, real
 reload without reseeding, IndexedDB and localStorage assertions.
+
+### [2026-12-17] #50 Neutral support messages
+
+#49 deployed at 0144fd5; hosted smoke passed. Red: eight component cases
+and two browser cases reproduced attribution of word choices. Changed EN/RO
+messages only, not tier detection, links, focus or acknowledgment. Checked
+unchecked body suggestions and direct choices. Explicit fit remains separate.
+
+Green: npm run check (942 unit tests), strict TypeScript for the modified spec,
+116 production Playwright cases across Chromium and WebKit. Isolate pinned
+live worktrees outside the lint root (see lessons).

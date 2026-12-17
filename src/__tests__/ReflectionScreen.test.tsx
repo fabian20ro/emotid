@@ -209,6 +209,18 @@ describe('ReflectionScreen need selection', () => {
   })
 
   for (const language of ['en', 'ro'] as const) {
+    it.each(['tier1', 'tier2', 'tier3', 'tier4'] as const)(`does not attribute suggestions to the person in ${language}: %s`, tier => {
+      const copy = language === 'en' ? en : ro
+      renderReflection([result('despair'), result('sadness')], { route: 'body', language, crisisTier: tier })
+      const message = screen.getByText(copy.crisis[tier])
+      expect(message).not.toHaveTextContent(/selected|chosen|you (picked|chose)|selectat|alese|ai ales/i)
+      expect(message).toHaveTextContent(/support|sprijin/i)
+      if (tier === 'tier4') {
+        expect(message).toHaveTextContent(/self-harm|auto-vătămare/i)
+        expect(message).toHaveTextContent(/unsure|nu ești sigur/i)
+      }
+    })
+
     it.each(['none', 'tier1', 'tier2', 'tier3', 'tier4'] as const)(`keeps support and gating consistent through every reflection substate in ${language}: %s`, async (tier) => {
       const user = userEvent.setup()
       const copy = language === 'en' ? en : ro

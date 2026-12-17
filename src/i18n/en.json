@@ -40,10 +40,10 @@
     "externalAIDisabled": "Google AI Mode links are off. You can enable them in Settings."
   },
   "crisis": {
-    "tier1": "One or more selected words can accompany difficult experiences. If this feels overwhelming, support is available.",
-    "tier2": "Several selected words can accompany intense distress. Emot-ID cannot determine how severe your situation is. You can reach out for support now.",
-    "tier3": "These selected words can sometimes appear during severe distress. Emot-ID cannot determine whether you are in danger. Support is available now.",
-    "tier4": "These selected words can accompany severe distress, but they do not tell Emot-ID whether you are in danger or having thoughts of self-harm. If either is true, or you are unsure, seek support now.",
+    "tier1": "If this feels overwhelming, support is available.",
+    "tier2": "Emot-ID cannot tell how difficult this feels for you. If you’re struggling, you can reach out for support now.",
+    "tier3": "Emot-ID cannot determine whether you are in danger. If you’re in severe distress, support is available now.",
+    "tier4": "These words do not tell Emot-ID whether you are in danger or having thoughts of self-harm. If either is true, or you are unsure, seek support now.",
     "tier4Acknowledge": "Continue to reflection",
     "roLine": "Romania — DepreHUB: 0374 456 420 (free, confidential, 24/7)",
     "intLine": "International: findahelpline.com",
