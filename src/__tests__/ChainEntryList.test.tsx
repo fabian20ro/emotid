@@ -11,13 +11,16 @@ describe('saved reflection list', () => {
   it('refreshes records and selection callbacks without retaining deleted rows', async () => {
     const firstSelect = vi.fn()
     const nextSelect = vi.fn()
-    const view = render(<ChainEntryList entries={[entry]} language="en" onSelect={firstSelect} />)
-    await userEvent.setup().click(screen.getByRole('button', { name: /Saved moment/ }))
+    const props = { language: 'en', start: 0, readEntry: 'Read exercise' } as const
+    const second = { ...entry, id: 'second', situation: 'New moment', outcome: 'Changed outcome' }
+    const view = render(<ChainEntryList {...props} entries={[entry, second]} onSelect={firstSelect} />)
+    expect(screen.getByRole('button', { name: /^Read exercise 2 / })).toBeVisible()
+    await userEvent.setup().click(screen.getByRole('button', { name: /^Read exercise 1 / }))
     expect(firstSelect).toHaveBeenCalledWith('first')
-    view.rerender(<ChainEntryList entries={[{ ...entry, id: 'second', situation: 'New moment', outcome: 'Changed outcome' }]} language="en" onSelect={nextSelect} />)
-    expect(screen.queryByRole('button', { name: /Saved moment/ })).not.toBeInTheDocument()
-    const updated = screen.getByRole('button', { name: /New moment/ })
-    expect(updated).toHaveTextContent('Changed outcome')
+    view.rerender(<ChainEntryList {...props} entries={[second]} onSelect={nextSelect} />)
+    const updated = screen.getByRole('button')
+    expect(updated).toHaveAccessibleName(/^Read exercise 1 /)
+    expect(updated).not.toHaveTextContent(/moment|Changed outcome/)
     await userEvent.setup().click(updated)
     expect(nextSelect).toHaveBeenCalledWith('second')
     expect(firstSelect).toHaveBeenCalledTimes(1)
@@ -26,10 +29,10 @@ describe('saved reflection list', () => {
   it('reformats the same entries when language changes', () => {
     const entries = [entry]
     const onSelect = vi.fn()
-    const view = render(<ChainEntryList entries={entries} language="en" onSelect={onSelect} />)
-    const options = { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' } as const
-    expect(view.container.querySelector('small')).toHaveTextContent(new Date(entry.timestamp).toLocaleString('en-US', options))
-    view.rerender(<ChainEntryList entries={entries} language="ro" onSelect={onSelect} />)
-    expect(view.container.querySelector('small')).toHaveTextContent(new Date(entry.timestamp).toLocaleString('ro-RO', options))
+    const view = render(<ChainEntryList entries={entries} start={20} language="en" readEntry="Read exercise" onSelect={onSelect} />)
+    const options = { dateStyle: 'medium', timeStyle: 'short' } as const
+    expect(screen.getByRole('button')).toHaveAccessibleName('Read exercise 21 ' + new Date(entry.timestamp).toLocaleString('en', options))
+    view.rerender(<ChainEntryList entries={entries} start={20} language="ro" readEntry="Citește exercițiul" onSelect={onSelect} />)
+    expect(screen.getByRole('button')).toHaveAccessibleName('Citește exercițiul 21 ' + new Date(entry.timestamp).toLocaleString('ro', options))
   })
 })

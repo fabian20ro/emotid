@@ -7,7 +7,7 @@ import { getSomaticRegionLabel } from '../models/somatic/display'
 import { getEmotionDisplayLabel, getSessionResultHeading } from '../data/session-presentation'
 import { getResultRelationship } from '../data/session-policy'
 import { getJournalSummary } from '../data/journal-evidence'
-import { getChainEntryPreview, getLatestChainEntry } from '../data/chain-presentation'
+import { getLatestChainEntry } from '../data/chain-presentation'
 import { countForm } from '../i18n/count-form'
 import { HistoryPagination } from '../components/HistoryPagination'
 import type { HistoryPage } from '../hooks/useHistoryPage'
@@ -34,7 +34,6 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
   const entryCount = (n: number) => `${n} ${countForm(n, language, historyT.vocabSessions)}`
   const hasSummaryEvidence = evidence.vocabulary || evidence.valence || evidence.somatic
   const latestExercise = getLatestChainEntry(chainEntries)
-  const latestExercisePreview = latestExercise ? getChainEntryPreview(latestExercise) : undefined
   const dateFormat = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' })
   const latestExerciseDate = latestExercise ? dateFormat.format(latestExercise.timestamp) : undefined
 
@@ -54,7 +53,7 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
                     <div><strong>{vocab.totalSessions}</strong>{' '}<span>{countForm(vocab.totalSessions, language, historyT.vocabSessions)}</span></div>
                     <div><strong>{vocab.uniqueEmotionCount}</strong>{' '}<span>{countForm(vocab.uniqueEmotionCount, language, historyT.vocabEmotions)}</span></div>
                   </div>
-                  <div className="pattern-words">{vocab.topActiveEmotions.map((emotion) => <span key={emotion.id}>{getEmotionDisplayLabel(emotion, language)} <b>{emotion.count}</b></span>)}</div>
+                  <div className="pattern-words">{vocab.topActiveEmotions.map((emotion) => <span key={emotion.id}>{getEmotionDisplayLabel(emotion, language, 'frequency')} <b>{emotion.count}</b></span>)}</div>
                 </>
               )}
               {evidence.valence && (
@@ -83,7 +82,7 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
         </section>
       )}
 
-      {(chainLoading || chainError || (latestExercise && latestExercisePreview)) && (
+      {(chainLoading || chainError || latestExercise) && (
         <section aria-labelledby="journal-exercises-title">
           <h2 id="journal-exercises-title" className="section-heading">{t.exercises}</h2>
           {chainLoading ? (
@@ -93,17 +92,16 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
               <strong>{t.exerciseErrorTitle}</strong>
               <p>{t.exerciseErrorBody}</p>
             </div>
-          ) : latestExercise && latestExercisePreview ? (
+          ) : latestExercise ? (
             <button
               type="button"
               className="journal-entry-button"
               onClick={() => onOpenChain('entries')}
-              aria-label={`${t.openExercises}: ${latestExercisePreview.title}. ${latestExerciseDate}`}
+              aria-label={`${t.openExercises}: ${latestExerciseDate}`}
             >
               <span>
+                <strong>{t.openExercises}</strong>
                 <small>{latestExerciseDate}</small>
-                <strong>{latestExercisePreview.title}</strong>
-                <small>{t.openExercises}</small>
               </span>
               <ArrowRight size={18} aria-hidden="true" />
             </button>

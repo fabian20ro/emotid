@@ -4455,3 +4455,22 @@ Green: npm run check (956 unit tests), strict TypeScript for changed specs,
 160 production Playwright cases and a 48-case revision rerun (8 additional
 saving-off cases). Includes EN/RO, both themes, Chromium/WebKit, reload,
 exact Google query and cross-tab opt-out. No schema migration.
+
+### [2026-12-18] #52 Discreet exercise summaries
+
+#51 5a81266 deployed; smoke and 72/72 pinned live checks passed.
+Red: component tests and a 780-character Playwright note exposed private
+text in list buttons. Remove previews from Journal and exercise lists;
+show localized actions, dates and list positions. Keep all fields in detail.
+Lowercase Romanian frequency labels only at display time.
+
+Green: npm run check (957 unit tests), strict TypeScript for changed specs,
+138 production Playwright cases plus 2 partial deletion retries, Chromium and
+WebKit. Includes 320px, enlarged text, keyboard, 5,000 exercises and export.
+Follow-up: synthetic multi-word named entries can show a singular relationship
+label. Check real named routes before changing copy in #53.
+
+CI follow-up: both browser shards timed out on a draft-navigation locator
+that still used private note text. Locate the action instead and verify the
+saved note in detail after discarding a different draft. All 36 additional
+navigation cases passed locally, plus strict TypeScript and lint.

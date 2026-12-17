@@ -308,7 +308,18 @@ describe('Journal data display', () => {
     expect(screen.getByText('Chest (3)')).toBeInTheDocument()
   })
 
-  it('shows the latest journal exercise and opens the existing exercise screen', async () => {
+  it('lowercases Romanian frequency labels without modifying saved labels', () => {
+    const results = ['love', 'gratitude'].map(id => ({ id, label: { en: id, ro: 'Original' }, color: '#555' }))
+    const sessions = [1, 2, 3].map(id => bodySession({ id: String(id), results, reflectionAnswer: 'yes' }))
+    withLanguage(<JournalScreen sessions={sessions} loading={false} {...noExercises}
+      saveSessions onOpenSession={vi.fn()} onOpenChain={vi.fn()} />, 'ro')
+    const words = document.querySelector('.pattern-words')
+    expect(words).toHaveTextContent('recunoștință 3')
+    expect(words).toHaveTextContent('iubire 3')
+    expect(results[1].label.ro).toBe('Original')
+  })
+
+  it('shows the latest exercise date without the private note', async () => {
     const user = userEvent.setup()
     const onOpenChain = vi.fn()
     const entries: ChainAnalysisEntry[] = [
@@ -345,11 +356,12 @@ describe('Journal data display', () => {
     )
 
     expect(screen.getByRole('heading', { name: 'Journal exercises' })).toBeInTheDocument()
-    expect(screen.getByText('A difficult message')).toBeInTheDocument()
+    expect(screen.queryByText('A difficult message')).not.toBeInTheDocument()
     expect(screen.queryByText('An older moment')).not.toBeInTheDocument()
     expect(screen.getByText('No saved emotion reflections yet')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /open journal exercises.*a difficult message/i }))
+    const date = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(entries[1].timestamp)
+    await user.click(screen.getByRole('button', { name: `Open journal exercises: ${date}` }))
     expect(onOpenChain).toHaveBeenCalledOnce()
   })
 

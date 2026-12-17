@@ -56,7 +56,7 @@ describe('ChainAnalysis', () => {
     expect(document.querySelectorAll('.guided-recent-list button')).toHaveLength(20)
     await user.click(screen.getAllByRole('button', { name: 'Last page' })[1])
     expect(screen.getByText('Entries 41–41 of 41')).toHaveFocus()
-    await user.click(screen.getByRole('button', { name: /Moment 40/ }))
+    await user.click(screen.getByRole('button', { name: /^Read exercise 41\b/ }))
     expect(screen.getByTestId('chain-entry-detail')).toHaveTextContent('Moment 40')
     await user.click(screen.getByRole('button', { name: 'Back', exact: true }))
     expect(document.querySelectorAll('.guided-recent-list button')).toHaveLength(1)
@@ -75,7 +75,7 @@ describe('ChainAnalysis', () => {
       formatterRead.mockClear()
       await userEvent.setup().type(screen.getByLabelText('What happened?'), 'abc')
       expect(screen.getByLabelText('What happened?')).toHaveValue('abc')
-      expect(screen.getByRole('button', { name: /Saved moment/ })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /^Read exercise 1\b/ })).toBeInTheDocument()
       expect(legacyFormat).not.toHaveBeenCalled()
       expect(formatterRead).not.toHaveBeenCalled()
     } finally { legacyFormat.mockRestore(); formatterRead.mockRestore() }
@@ -178,9 +178,9 @@ describe('ChainAnalysis', () => {
     }
     renderChain({ entries: [legacyEntry] })
 
-    expect(screen.getByText('anxiety')).toBeInTheDocument()
-    expect(screen.getByText('felt steadier')).toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('button', { name: /anxiety.*felt steadier/i }))
+    expect(screen.queryByText('anxiety')).not.toBeInTheDocument()
+    expect(screen.queryByText('felt steadier')).not.toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: /^Read exercise 1\b/ }))
     for (const text of ['message', 'little sleep', 'feedback', 'anxiety', 'avoid', 'paused', 'felt steadier']) {
       expect(screen.getByText(text, { exact: true })).toBeInTheDocument()
     }
@@ -195,7 +195,7 @@ describe('ChainAnalysis', () => {
       situation: 'A distinct moment', noticed: 'Tension', response: 'Paused', outcome: 'More time',
     }] })
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: /A distinct moment/ }))
+    await user.click(screen.getByRole('button', { name: /^Read exercise 1\b/ }))
     await user.click(screen.getByRole('button', { name: 'Delete this exercise', exact: true }))
     await user.click(screen.getByRole('dialog').querySelector('button.danger-button')!)
     expect(await screen.findByRole('alert')).toBeInTheDocument()
@@ -204,7 +204,7 @@ describe('ChainAnalysis', () => {
     expect(screen.getByText('Tension')).toBeInTheDocument()
   })
 
-  it('shows a new reflection preview using factual entered text', () => {
+  it('keeps entered text out of the list and its accessible names', () => {
     renderChain({ entries: [{
       id: 'current-1',
       timestamp: Date.now(),
@@ -215,8 +215,9 @@ describe('ChainAnalysis', () => {
       outcome: 'A pause might help.',
     }] })
 
-    expect(screen.getByText('A plan changed.')).toBeInTheDocument()
-    expect(screen.getByText('A pause might help.')).toBeInTheDocument()
+    const row = screen.getByRole('button', { name: /^Read exercise 1\b/ })
+    expect(row).not.toHaveTextContent(/plan changed|pause might help|felt tense/)
+    expect(row).not.toHaveAccessibleName(/plan changed|pause might help|felt tense/)
   })
 
   it('confirms deletion, restores focus on cancel, and clears only after confirmation', async () => {
@@ -272,7 +273,7 @@ describe('ChainAnalysis', () => {
       'The journal exercises could not be deleted. Your saved emotion reflections were not changed.',
     )
     expect(screen.getByRole('dialog', { name: 'Delete journal exercises?' })).toBeInTheDocument()
-    expect(screen.getByText('A plan changed.')).toBeInTheDocument()
+    expect(document.querySelectorAll('.guided-recent-list button')).toHaveLength(1)
   })
 
   it('shows an inline alert when saving fails and preserves entered text', async () => {
