@@ -4371,3 +4371,12 @@ only, including recent and saved entries. Keep Google preview and query,
 catalog, stored results, named routes and English unchanged. npm run check:
 926 unit tests. Production Chromium/WebKit: 8 Google/label journeys including
 reload plus 46 related regressions passed. No external Google navigation.
+
+### [2026-12-17] Live Google preview regressions
+
+#45 main f2524fa, deployment and smoke 50004532862 passed. Discovery red
+(0/8 previews), then green (72 in five files). Shared production/live
+Google spec, service workers blocked, no Google navigation. npm run check
+passed. Local production 48/48; full discovery 334 + 334 with eight previews.
+Local Playwright against Pages 72/72 in 8.8 minutes, no retries. No scheduled
+or automatic workflow added. No product changes.

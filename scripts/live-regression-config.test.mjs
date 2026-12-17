@@ -19,10 +19,17 @@ for (const url of [undefined, '', '/emotid/', 'file:///tmp/emotid/', 'https://us
   })
 }
 
-test('discovers only the bounded storage and PWA matrix without starting browsers or a server', () => {
+test('discovers only the bounded storage, Google preview and PWA matrix without launching browsers', () => {
   const result = listTests('https://example.com/emotid')
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Total: 64 tests in 4 files/)
+  const previews = result.stdout.split('\n').filter(line => line.includes('google-preview.spec.ts'))
+  assert.equal(previews.length, 8)
+  for (const browser of ['chromium', 'webkit']) {
+    for (const variant of ['en light', 'en dark', 'ro light', 'ro dark']) {
+      assert.ok(previews.some(line => line.includes(`[storage-${browser}]`) && line.endsWith(variant)), `${browser} ${variant}`)
+    }
+  }
+  assert.match(result.stdout, /Total: 72 tests in 5 files/)
   assert.ok(result.stdout.includes('data-erasure.spec.ts'))
   for (const project of ['storage-chromium', 'storage-webkit', 'pwa-chromium', 'pwa-webkit']) {
     assert.ok(result.stdout.includes(`[${project}]`))

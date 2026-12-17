@@ -128,6 +128,10 @@ a persistent personal profile. It reuses existing tests, with no retries or filt
   erasure with/without notifications, stale exercise drafts, partial-clear retry, pending-clear
   settlement, single-deletion stale edits, saving and Google link opt-outs with/without
   notifications, and blocked v1 upgrade/recovery.
+- Eight Google AI preview checks in the storage projects (Chromium/WebKit,
+  EN/RO, light/dark). Check the selected words, exact query and accessible
+  description without opening the link. Block and fail on requests to
+  `https://www.google.com/`; verify the selection after a journal reload.
 - Two separate Chromium/WebKit PWA checks: registration/activation, reload control, assets,
   nonempty precached JS/CSS (including the lazy journal), manifest and lazy Settings,
   with existing browser/network failure assertions intact.
