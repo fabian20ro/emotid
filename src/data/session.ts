@@ -37,6 +37,7 @@ export function addReflectionDetail(session: Session, detail: ReflectionDetail):
   return {
     ...session,
     reflectionAnswer: detail.reflectionAnswer,
+    explicitFit: detail.reflectionAnswer && detail.selectedResultIds?.length ? true : undefined,
     selectedResultIds: detail.selectedResultIds,
     selectedNeed: detail.selectedNeed,
     selectedNeedId: detail.selectedNeedId,

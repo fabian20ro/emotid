@@ -261,6 +261,28 @@ describe('ReflectionScreen need selection', () => {
     })
   }
 
+  it.each([['gratitude'], ['love', 'gratitude'], ['love', 'love']])('never infers fit after toggling %s', async (...words) => {
+    const user = userEvent.setup()
+    const { onSave } = renderReflection([result('love'), result('gratitude')], { route: 'body' })
+    await user.click(screen.getByRole('button', { name: 'Yes', exact: true }))
+    for (const name of words) await user.click(screen.getByRole('checkbox', { name }))
+    expect(screen.queryByRole('button', { pressed: true })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Done for now' }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      reflectionAnswer: undefined, selectedResultIds: words[0] === words[1] ? undefined : words,
+    }))
+  })
+
+  it.each(['no', 'partly'] as const)('keeps the scope of an explicit %s', async answer => {
+    const user = userEvent.setup()
+    const { onSave } = renderReflection([result('love'), result('gratitude')], { route: 'body' })
+    const t = en.reflectionScreen
+    await user.click(screen.getByRole('checkbox', { name: 'gratitude' }))
+    await user.click(screen.getByRole('button', { name: t[answer], exact: true }))
+    await user.click(screen.getByRole('button', { name: answer === 'no' ? t.finishWithoutLabel : t.done }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ reflectionAnswer: answer, selectedResultIds: ['gratitude'] }))
+  })
+
   it('keeps a chosen subset when the user also confirms its fit', async () => {
     const { onSave } = renderReflection([result('love'), result('gratitude')], { route: 'body' })
     const user = userEvent.setup()

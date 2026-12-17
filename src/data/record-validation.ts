@@ -54,6 +54,7 @@ function isSession(value: unknown): value is Session {
     && Array.isArray(results) && results.every(isResult)
     && crisisTiers.includes(String(value.crisisTier))
     && reflectionAnswers.includes(value.reflectionAnswer as undefined | string)
+    && (value.explicitFit === undefined || (value.explicitFit === true && value.reflectionAnswer !== undefined))
     && interventionResponses.includes(value.interventionResponse as undefined | string)
     && entryRoutes.includes(value.entryRoute as undefined | string)
     && isOptionalString(value.selectedNeed)

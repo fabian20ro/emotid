@@ -408,6 +408,7 @@
     "errorBody": "Your local data was not changed. Close and reopen the app to try again.",
     "relationship": {
       "named": "Chosen word",
+      "chosen": "Chosen words",
       "suggested": "Possible words",
       "fit": "Confirmed fit",
       "partial": "Partial fit",
@@ -428,6 +429,7 @@
     "older": "This reflection was saved before these details were available.",
     "relationship": {
       "named": "What you named",
+      "chosen": "Chosen words",
       "suggested": "Possible words",
       "fit": "Words that fit",
       "partial": "Words that partly fit",

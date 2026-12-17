@@ -150,13 +150,13 @@ export function useCheckInWorkflow({
       completion,
       existing ? { id: existing.id, timestamp: existing.timestamp } : undefined,
     )
-    if (existing?.reflectionAnswer && !completion.outcome) {
+    if (existing && !completion.outcome) {
       const sameResults = existing.results.length === results.length
         && existing.results.every((previous) => results.some((result) => result.id === previous.id))
-      const retainedIds = existing.selectedResultIds?.filter((id) => results.some((result) => result.id === id))
-      const selectedResultIds = sameResults || retainedIds?.length ? retainedIds : undefined
-      const reflectionAnswer = sameResults ? existing.reflectionAnswer
-        : selectedResultIds?.length ? (selectedResultIds.length === results.length ? 'yes' : 'partly') : undefined
+      const retainedIds = !sameResults && existing.reflectionAnswer === 'no' ? undefined
+        : existing.selectedResultIds?.filter((id) => results.some((result) => result.id === id))
+      const selectedResultIds = retainedIds?.length && results.length > 1 ? retainedIds : undefined
+      const reflectionAnswer = sameResults ? existing.reflectionAnswer : undefined
       session = addReflectionDetail(session, { reflectionAnswer, selectedResultIds })
       draft.set('fit', reflectionAnswer)
       draft.set('selectedResultIds', selectedResultIds)

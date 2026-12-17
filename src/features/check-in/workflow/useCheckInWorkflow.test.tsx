@@ -88,7 +88,8 @@ describe('useCheckInWorkflow', () => {
     { ids: undefined, answer: 'yes', nextIds: undefined, nextAnswer: 'yes' },
     { ids: undefined, answer: 'no', nextIds: undefined, nextAnswer: 'no' },
     { ids: ['joy'], answer: 'yes', nextIds: ['joy'], nextAnswer: 'yes' },
-    { ids: [], answer: 'no', nextIds: [], nextAnswer: 'no' },
+    { ids: ['joy'], answer: 'no', nextIds: ['joy'], nextAnswer: 'no' },
+    { ids: ['joy'], answer: undefined, nextIds: ['joy'], nextAnswer: undefined },
   ] as const)('restores the exact answer for reordered but identical results: $answer / $ids', async ({ ids, answer, nextIds, nextAnswer }) => {
     const save = vi.fn<(session: Session) => Promise<void>>().mockResolvedValue(undefined)
     const { result } = renderWorkflow(save)
@@ -103,21 +104,23 @@ describe('useCheckInWorkflow', () => {
   })
 
   it.each([
-    { ids: ['joy', 'gratitude'], nextIds: ['joy'], nextAnswer: 'partly', eligible: true },
-    { ids: ['gratitude'], nextIds: undefined, nextAnswer: undefined, eligible: false },
-    { ids: [], nextIds: undefined, nextAnswer: undefined, eligible: false },
-  ] as const)('carries only applicable individual acceptances after revision: $ids', async ({ ids, nextIds, nextAnswer, eligible }) => {
+    { ids: ['joy', 'gratitude'], answer: 'yes', nextIds: ['joy'], eligible: true },
+    { ids: ['joy'], answer: undefined, nextIds: ['joy'], eligible: true },
+    { ids: ['joy'], answer: 'no', nextIds: undefined, eligible: false },
+    { ids: ['gratitude'], answer: 'yes', nextIds: undefined, eligible: false },
+    { ids: [], answer: 'no', nextIds: undefined, eligible: false },
+  ] as const)('retains only non-rejected choices without inferring fit after revision: $ids / $answer', async ({ ids, answer, nextIds, eligible }) => {
     const save = vi.fn<(session: Session) => Promise<void>>().mockResolvedValue(undefined)
     const { result } = renderWorkflow(save)
     act(() => { result.current.complete('body', 'somatic', [selection], [analysis, { ...analysis, id: 'gratitude' }]) })
     await waitFor(() => expect(save).toHaveBeenCalledOnce())
-    await act(async () => { await result.current.saveReflection({ reflectionAnswer: ids.length ? 'yes' : 'no', selectedResultIds: [...ids] }) })
+    await act(async () => { await result.current.saveReflection({ reflectionAnswer: answer, selectedResultIds: [...ids] }) })
     act(() => { result.current.complete('body', 'somatic', [selection], [analysis, { ...analysis, id: 'grief' }]) })
     await waitFor(() => expect(save).toHaveBeenCalledTimes(3))
     const revised = save.mock.calls[2][0]
-    expect(revised.reflectionAnswer).toBe(nextAnswer)
+    expect(revised.reflectionAnswer).toBeUndefined()
     expect(revised.selectedResultIds).toEqual(nextIds)
-    expect(result.current.draft.get('fit')).toBe(nextAnswer)
+    expect(result.current.draft.get('fit')).toBeUndefined()
     expect(result.current.draft.get('selectedResultIds')).toEqual(nextIds)
     expect(isSessionEligibleForPatterns(revised)).toBe(eligible)
   })

@@ -17,6 +17,7 @@ export interface Session {
   results: AnalysisResult[]
   crisisTier: CrisisTier
   reflectionAnswer?: 'yes' | 'partly' | 'no'
+  explicitFit?: true
   interventionResponse?: 'better' | 'same' | 'worse'
   entryRoute?: 'quick' | 'body' | 'affect' | 'words' | 'plutchik'
   outcome?: 'body-observation'

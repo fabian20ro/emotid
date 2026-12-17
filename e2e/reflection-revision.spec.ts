@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { expectAccessibleTextContrast } from './contrast'
-import { completeQuick, openApp, openChestWarmthSuggestions } from './helpers'
+import { completeQuick, openApp, openChestWarmthSuggestions, recordCounts } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
@@ -21,6 +21,7 @@ for (const language of ['en', 'ro'] as const) {
       await first.focus()
       await page.keyboard.press('Space')
       await expect(first).toBeChecked()
+      await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
       await expect(first).toBeFocused()
       await expect(page.getByRole('group', { name: t.selectedFit })).toBeVisible()
       expect((await page.getByRole('main').innerText()).split(word)).toHaveLength(2)
@@ -30,6 +31,19 @@ for (const language of ['en', 'ro'] as const) {
       await page.getByRole('button', { name: t.yes, exact: true }).click()
       await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1)
       await expect(first).toBeChecked()
+      await first.uncheck()
+      await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
+      await expect(page.getByRole('group', { name: t.allFit })).toBeVisible()
+      await first.check()
+      await page.getByRole('button', { name: t.partly, exact: true }).click()
+      await page.getByRole('button', { name: t.done, exact: true }).click()
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      await page.reload()
+      await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
+      await page.locator('.journal-list button').click()
+      const detail = page.getByTestId('session-detail-screen')
+      await expect(detail.getByText(t.partly, { exact: true })).toBeVisible()
+      await expect(detail.getByText(word, { exact: true })).toBeVisible()
     })
 
     for (const answer of ['yes', 'no'] as const) {
@@ -63,6 +77,17 @@ for (const language of ['en', 'ro'] as const) {
         await expect(detail.getByText(copy.sessionDetail.fit, { exact: true })).toHaveCount(0)
       })
     }
+
+    test(`selection remains temporary with saving off: ${language} ${theme}`, async ({ page }) => {
+      await openChestWarmthSuggestions(page, language, theme, false)
+      const first = page.getByRole('checkbox').first()
+      await first.check()
+      await expect(first).toBeChecked()
+      await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
+      await page.getByRole('button', { name: t.done, exact: true }).click()
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      expect(await recordCounts(page)).toEqual([0, 0])
+    })
 
     test(`saving preference is not a failed save: ${language} ${theme}`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 568 })
