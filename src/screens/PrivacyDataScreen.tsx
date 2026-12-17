@@ -73,8 +73,8 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
       <ScreenHeader title={t.title} lede={t.lede} onBack={onBack} />
       <div className="settings-list mt-6">
         <div className="settings-row privacy-setting-row">
-          <span className="privacy-setting-copy">{t.saving}</span>
-          <Toggle checked={saveSessions} label={t.saving} onChange={onSaveSessionsChange} unconfirmed={unconfirmedSaving} />
+          <span className="privacy-setting-copy"><span>{t.saving}<small id="privacy-saving-hint">{t.savingHint}</small></span></span>
+          <Toggle checked={saveSessions} label={t.saving} describedBy="privacy-saving-hint" onChange={onSaveSessionsChange} unconfirmed={unconfirmedSaving} />
         </div>
         <div className="settings-row privacy-setting-row">
           <span className="privacy-setting-copy"><ExternalLink size={20} aria-hidden="true" /><span>{t.external}<small>{t.externalHint}</small></span></span>

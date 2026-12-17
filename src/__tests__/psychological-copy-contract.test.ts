@@ -142,8 +142,8 @@ describe('psychological copy contract', () => {
   })
 
   it('uses non-evaluative, model-accurate language on key decision surfaces', () => {
-    expect(en.privacyData.saving).toBe('Save reflections on this device')
-    expect(ro.privacyData.saving).toBe('Salvează reflecțiile pe acest dispozitiv')
+    expect(en.privacyData.saving).toBe('Automatically save reflections')
+    expect(ro.privacyData.saving).toBe('Salvează automat reflecțiile')
     expect(ro.today.placeFeeling).not.toContain('verificare')
     expect(en.plutchik.lede).toContain('starting emotions from this model')
     expect(ro.plutchik.lede).toContain('emoții de pornire din acest model')

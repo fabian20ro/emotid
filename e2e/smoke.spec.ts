@@ -9,7 +9,7 @@ test.describe('First run and shell', () => {
     await expect(page.getByRole('dialog')).toContainText(/your context matters/i)
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(page.getByRole('heading', { name: 'Privacy & data' })).toBeVisible()
-    await expect(page.getByRole('switch', { name: 'Save reflections on this device' })).toBeChecked()
+    await expect(page.getByRole('switch', { name: 'Automatically save reflections' })).toBeChecked()
     await expect(page.getByText(/stored only on this device/i)).toBeVisible()
     await expect(page.getByRole('dialog')).not.toContainText(/Plutchik|Emotion Wheel/)
     await page.getByRole('button', { name: 'Get started' }).click()
@@ -113,7 +113,7 @@ test.describe('Primary check-in routes', () => {
   test('does not persist when local saving is disabled', async ({ page }) => {
     await page.getByRole('button', { name: 'Settings' }).click()
     await page.getByRole('button', { name: 'Privacy & data' }).click()
-    await page.getByRole('switch', { name: 'Save reflections on this device' }).click()
+    await page.getByRole('switch', { name: 'Automatically save reflections' }).click()
     await page.getByRole('button', { name: 'Back' }).click()
     await page.getByRole('button', { name: 'Back' }).click()
     await completeQuick(page, 'joy')

@@ -5,7 +5,7 @@ import {
 } from '../src/features/check-in/workflow/session-write-coordinator'
 import { completeQuick, openApp, openArrival } from './helpers'
 
-type InstrumentedWindow = Window & {
+type InstrumentedWindow = typeof window & {
   __pendingSessionTransactions: number
   __releaseSessionTransactions: () => void
   __sessionPutAttempts: number
@@ -63,6 +63,7 @@ async function holdTransactionCompletions(page: Page) {
     }
 
     IDBDatabase.prototype.transaction = function transaction(
+      this: IDBDatabase,
       ...args: Parameters<IDBDatabase['transaction']>
     ) {
       const current = Reflect.apply(originalTransaction, this, args) as IDBTransaction
@@ -221,7 +222,7 @@ test.describe('Reflection persistence trust', () => {
     await openApp(page, { saveSessions: false })
     await completeQuick(page, 'joy')
 
-    await expect(page.locator('.session-save-status')).toContainText('Saving is off')
+    await expect(page.locator('.session-save-status')).toContainText('Automatic saving is off')
     expect(await putAttempts(page)).toBe(0)
     await page.getByRole('button', { name: 'Done for now' }).click()
 

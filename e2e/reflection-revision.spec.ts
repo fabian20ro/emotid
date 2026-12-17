@@ -92,7 +92,7 @@ for (const language of ['en', 'ro'] as const) {
     test(`saving preference is not a failed save: ${language} ${theme}`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 568 })
       await openApp(page, { language, theme, saveSessions: false })
-      const status = language === 'en' ? 'Saving reflections is off.' : 'Salvarea reflecțiilor este oprită.'
+      const status = language === 'en' ? 'Automatic saving is off.' : 'Salvarea automată e oprită.'
       const home = page.getByTestId('today-screen')
       await expect(home.getByText(status)).toBeVisible()
       await expect(home.getByText(t.baseSaveErrorTitle)).toHaveCount(0)

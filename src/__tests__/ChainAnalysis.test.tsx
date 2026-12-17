@@ -129,7 +129,9 @@ describe('ChainAnalysis', () => {
     expect(screen.getByLabelText('What did you notice?')).not.toBeRequired()
     expect(screen.getByLabelText('What did you do?')).not.toBeRequired()
     expect(screen.getByLabelText('What followed, or what might help next?')).not.toBeRequired()
-    expect(screen.getByRole('button', { name: 'Save reflection' })).toBeDisabled()
+    const save = screen.getByRole('button', { name: 'Save reflection' })
+    expect(save).toBeDisabled()
+    expect(save).toHaveAccessibleDescription(/this exercise.*this device.*automatic saving is off/i)
 
     await user.type(screen.getByLabelText('What happened?'), 'I received difficult feedback.')
     await user.click(screen.getByRole('button', { name: 'Save reflection' }))

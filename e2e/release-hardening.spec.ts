@@ -111,7 +111,7 @@ test('reduced motion, offline recovery, and save-disabled behavior remain functi
 
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Privacy & data' }).click()
-  await page.getByRole('switch', { name: 'Save reflections on this device' }).click()
+  await page.getByRole('switch', { name: 'Automatically save reflections' }).click()
   await page.getByRole('button', { name: 'Back' }).click()
   await page.getByRole('button', { name: 'Back' }).click()
   await page.getByTestId('quick-feeling-joy').click()

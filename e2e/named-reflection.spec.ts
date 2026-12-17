@@ -5,6 +5,22 @@ import ro from '../src/i18n/ro.json' with { type: 'json' }
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   const copy = language === 'en' ? en : ro
+  test(`two named words use a plural summary (${language}/${theme})`, async ({ page }) => {
+    await openApp(page, { language, theme })
+    await openArrival(page)
+    await page.getByTestId('arrival-words').click()
+    for (const word of language === 'en' ? ['Happy', 'Sad'] : ['Fericit', 'Trist']) {
+      await page.getByRole('button', { name: copy.wordLadder.exploreWord.replace('{word}', word) }).click()
+      await page.getByRole('button', { name: copy.wordLadder.useWord.replace('{word}', word) }).click()
+    }
+    await page.locator('.route-action button').click()
+    await expect(page.locator('.emotion-heading span')).toHaveCount(2)
+    await page.getByRole('button', { name: copy.reflectionScreen.done }).click()
+    await expect(page.locator('.recent-thread')).toContainText(copy.journalScreen.relationship.chosen)
+    await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
+    await expect(page.locator('.journal-list button')).toHaveAccessibleName(new RegExp(copy.journalScreen.relationship.chosen))
+  })
+
   for (const route of ['quick', 'words']) {
     test(`${route} can finish without re-confirming the word (${language}/${theme})`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 568 })

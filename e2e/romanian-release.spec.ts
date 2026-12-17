@@ -116,7 +116,7 @@ test.describe('Romanian release journeys', () => {
     await page.getByRole('button', { name: 'Setări' }).click()
     await page.getByRole('button', { name: 'Confidențialitate și date' }).click()
 
-    const saving = page.getByRole('switch', { name: 'Salvează reflecțiile pe acest dispozitiv' })
+    const saving = page.getByRole('switch', { name: 'Salvează automat reflecțiile' })
     const external = page.getByRole('switch', { name: 'Permite legături către Google AI Mode' })
     await expect(saving).toBeChecked()
     await expect(external).toBeChecked()

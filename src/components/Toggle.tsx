@@ -4,12 +4,13 @@ import { useLanguage } from '../context/LanguageContext'
 interface ToggleProps {
   checked: boolean
   label: string
+  describedBy?: string
   onChange: (checked: boolean) => void
   disabled?: boolean
   unconfirmed?: boolean
 }
 
-export function Toggle({ checked, label, onChange, disabled = false, unconfirmed }: ToggleProps) {
+export function Toggle({ checked, label, describedBy, onChange, disabled = false, unconfirmed }: ToggleProps) {
   const id = useId()
   const control = useRef<HTMLButtonElement>(null)
   const t = useLanguage().section('privacyData')
@@ -17,7 +18,7 @@ export function Toggle({ checked, label, onChange, disabled = false, unconfirmed
     <>
       <button
         ref={control}
-        aria-describedby={unconfirmed === undefined ? undefined : id}
+        aria-describedby={unconfirmed === undefined ? describedBy : id}
         type="button"
         role="switch"
         aria-checked={checked}
