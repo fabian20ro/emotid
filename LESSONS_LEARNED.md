@@ -19,6 +19,8 @@ when editing the same tests locally. Later Playwright workers can load changed
 assertions even after initial test discovery; separate output folders alone
 do not isolate test code. Keep the worktree outside the project: even a
 gitignored nested checkout can introduce a second ESLint/TypeScript root.
+Put concurrent Playwright output under ignored `test-results/` or outside
+the lint root too: trace resources can disappear mid-scan.
 
 **[2026-12-13]** Two-tab privacy tests: seed preferences in one tab only. Use plain navigation
 in the other; the openApp init script re-seeds settings on every navigation. Block storage and

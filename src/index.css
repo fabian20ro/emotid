@@ -639,7 +639,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .danger-text { color: var(--danger-ink); }
 .guided-recent-list { margin-top: 4px; }
 .guided-recent-list > button { width: 100%; text-align: start; min-height: 64px; padding: 10px 4px; border-bottom: 1px solid var(--line); display: grid; gap: 3px; overflow-wrap: anywhere; }
-.guided-recent-list small, .guided-recent-list span { color: var(--ink-muted); font-size: 12px; }
+.guided-recent-list small { color: var(--ink-muted); font-size: 12px; }
 .guided-recent-list strong { font-size: 14px; }
 .result-options { display: grid; min-width: 0; border: 0; padding: 0; }
 .result-options legend { margin-bottom: 8px; font-size: 14px; font-weight: 700; }

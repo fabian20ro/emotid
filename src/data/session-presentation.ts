@@ -1,5 +1,5 @@
 import type { Session } from './types'
-import { formatResultLabel } from './result-label'
+import { formatResultLabel, type LabelContext } from './result-label'
 import { getCanonicalEmotion } from '../models/catalog'
 import type { AnalysisResult } from '../models/types'
 import { getResultRelationship, getSessionResults, isNamedRoute } from './session-policy'
@@ -9,10 +9,10 @@ export type DisplayLanguage = 'ro' | 'en'
 export function getEmotionDisplayLabel(
   emotion: Pick<AnalysisResult, 'id' | 'label'>,
   language: DisplayLanguage,
-  route?: Session['entryRoute'],
+  context?: LabelContext,
 ): string {
   const label = getCanonicalEmotion(emotion.id)?.label[language] ?? emotion.label[language]
-  return formatResultLabel(label, language, route)
+  return formatResultLabel(label, language, context)
 }
 
 export function getSessionResultHeading(

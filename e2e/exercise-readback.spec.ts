@@ -22,7 +22,10 @@ for (const language of ['en', 'ro'] as const) {
     await page.getByRole('button', { name: journal, exact: true }).click()
     await page.getByRole('button', { name: openExercise }).click()
     await expect(page.locator('.guided-recent-list > button')).toHaveCount(4)
-    await page.locator('.guided-recent-list > button').filter({ hasText: 'situation 0' }).click()
+    const rows = page.locator('.guided-recent-list > button')
+    await expect(rows.last()).toHaveAccessibleName(ro ? /^Citește exercițiul 4\b/ : /^Read exercise 4\b/)
+    await expect(page.locator('.guided-recent-list')).not.toContainText(/situation|noticed|response|outcome/)
+    await rows.last().click()
     for (const field of ['situation', 'noticed', 'response', 'outcome']) {
       await expect(page.getByTestId('chain-entry-detail')).toContainText(`${field} 0`)
     }
@@ -33,6 +36,7 @@ for (const language of ['en', 'ro'] as const) {
     await page.getByRole('button', { name: remove, exact: true }).click()
     await page.getByRole('dialog').getByRole('button', { name: remove, exact: true }).click()
     await expect(page.locator('.guided-recent-list > button')).toHaveCount(3)
-    await expect(page.locator('.guided-recent-list')).not.toContainText('situation 0')
+    await rows.last().click()
+    await expect(page.getByTestId('chain-entry-detail')).toContainText('situation 1')
   })
 }

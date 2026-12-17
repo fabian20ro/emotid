@@ -163,7 +163,7 @@ export function ChainAnalysis({
             <button ref={clearTriggerRef} type="button" onClick={() => setConfirmOpen('delete')} className="text-button danger-text">{chainT.clear}</button>
           </div>
           <HistoryPagination pagination={pagination} label={chainT.recent}>
-            <ChainEntryList entries={visibleEntries} onSelect={selectEntry} language={language} />
+            <ChainEntryList entries={visibleEntries} onSelect={selectEntry} language={language} start={pagination.start} readEntry={chainT.readEntry} />
           </HistoryPagination>
         </section>
       )}
