@@ -14,6 +14,11 @@
 
 ## Architecture & Design Decisions
 
+**[2026-12-17]** Run live regressions from a worktree pinned to the deployed SHA
+when editing the same tests locally. Later Playwright workers can load changed
+assertions even after initial test discovery; separate output folders alone
+do not isolate test code.
+
 **[2026-12-13]** Two-tab privacy tests: seed preferences in one tab only. Use plain navigation
 in the other; the openApp init script re-seeds settings on every navigation. Block storage and
 foreground events as well as BroadcastChannel. Check persisted results, not just toggle state.

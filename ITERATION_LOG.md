@@ -4414,3 +4414,19 @@ Local: 928 unit tests, strict TypeScript for changed Playwright specs, productio
 102 navigation/storage/startup cases and 28 targeted cases (overlap on Google
 opt-out). Includes 20 recovery/diagnostic cases in Chromium and WebKit. Hosted
 deployment and live checks of the change require merge; no CDN fix claimed.
+
+### [2026-12-17] #49 Verify preference reset after journal deletion
+
+#48 deploy and smoke passed; 47/47 hosted files matched the Pages artifact.
+A WebKit worker loaded a new #49 expectation mid-run against #48. Isolated
+#48 journal rerun: 3/3. Use a pinned checkout for concurrent live tests.
+
+Red: reset discarded both opt-outs and could not report incomplete cleanup.
+Separate database deletion from verified preference cleanup. Retry only the
+latter. Preserve privacy keys without writes, including when writes are blocked.
+EN/RO confirmation and feedback; no changes to new-install defaults.
+
+Green: npm run check (934 unit tests), strict TypeScript for changed browser
+specs, 166 production Playwright cases across Chromium and WebKit. Includes 16
+two-tab reset cases with and without notifications, EN/RO, light/dark, real
+reload without reseeding, IndexedDB and localStorage assertions.

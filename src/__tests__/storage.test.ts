@@ -120,6 +120,35 @@ describe('storage', () => {
       }))
     })
 
+    it('never removes or rewrites privacy choices, even temporarily', () => {
+      storage.set('saveSessions', 'false')
+      storage.set('allowExternalAI', 'false')
+      const remove = vi.spyOn(localStorage, 'removeItem')
+      const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('blocked') })
+      storage.resetPreferences()
+      for (const key of ['saveSessions', 'allowExternalAI'] as const) {
+        expect(remove).not.toHaveBeenCalledWith(storage.KEYS[key])
+        expect(storage.enabled(key)).toBe(false)
+      }
+      expect(write).not.toHaveBeenCalled()
+    })
+
+    it.each(['removeItem', 'key', 'getItem'] as const)('reports %s failure, continues cleanup and supports retry', method => {
+      storage.set('theme', 'dark')
+      storage.dismissHint('somatic')
+      vi.spyOn(localStorage, method).mockImplementationOnce(() => { throw new Error('blocked') })
+      expect(storage.resetPreferences()).toBe(false)
+      expect(storage.get('theme')).toBeNull()
+      expect(storage.resetPreferences()).toBe(true)
+      expect(storage.isHintDismissed('somatic')).toBe(false)
+    })
+
+    it('detects a silently ignored removal', () => {
+      storage.set('model', 'somatic')
+      vi.spyOn(localStorage, 'removeItem').mockImplementationOnce(() => {})
+      expect(storage.resetPreferences()).toBe(false)
+    })
+
     it('removes active and legacy preference keys but preserves onboarding state', () => {
       storage.set('language', 'ro')
       storage.set('theme', 'dark')
@@ -130,7 +159,7 @@ describe('storage', () => {
       window.localStorage.setItem('emot-id-daily-reminder-last-sent-at', '42')
       window.localStorage.setItem('emot-id-simple-language', 'true')
 
-      storage.resetPreferences()
+      expect(storage.resetPreferences()).toBe(true)
 
       expect(storage.get('language')).toBeNull()
       expect(storage.get('theme')).toBeNull()

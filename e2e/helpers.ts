@@ -1,5 +1,14 @@
 import { expect, type Locator, type Page, type Request, type Response } from '@playwright/test'
 
+export async function suppressNotifications(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'BroadcastChannel', { value: undefined })
+    for (const event of ['focus', 'pageshow', 'storage', 'visibilitychange']) {
+      window.addEventListener(event, (e) => e.stopImmediatePropagation(), true)
+    }
+  })
+}
+
 export async function recordCounts(page: Page) {
   return page.evaluate(async () => Promise.all([
     ['emot-id-sessions', 'sessions'], ['emot-id-chain-analysis', 'entries'],
