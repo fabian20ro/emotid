@@ -96,8 +96,8 @@ export async function chooseWordOption(
   await page.getByRole('list', { name: listName }).getByRole('button').filter({ hasText: name }).first().click()
 }
 
-export async function openChestWarmthSuggestions(page: Page, language: 'en' | 'ro', theme: 'light' | 'dark') {
-  await openApp(page, { language, theme })
+export async function openChestWarmthSuggestions(page: Page, language: 'en' | 'ro', theme: 'light' | 'dark', saveSessions = true) {
+  await openApp(page, { language, theme, saveSessions })
   await openArrival(page)
   await page.getByTestId('arrival-body').click()
   await page.getByRole('button', { name: language === 'en' ? 'Chest' : 'Piept', exact: true }).click()

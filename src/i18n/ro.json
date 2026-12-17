@@ -408,6 +408,7 @@
     "errorBody": "Datele locale nu au fost modificate. Închide și redeschide aplicația pentru a încerca din nou.",
     "relationship": {
       "named": "Cuvânt ales",
+      "chosen": "Cuvinte alese",
       "suggested": "Cuvinte posibile",
       "fit": "Potrivire confirmată",
       "partial": "Potrivire parțială",
@@ -428,6 +429,7 @@
     "older": "Această reflecție a fost salvată înainte ca aceste detalii să fie disponibile.",
     "relationship": {
       "named": "Ce ai numit",
+      "chosen": "Cuvinte alese",
       "suggested": "Cuvinte posibile",
       "fit": "Cuvinte care s-au potrivit",
       "partial": "Cuvinte care s-au potrivit parțial",

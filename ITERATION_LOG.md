@@ -4441,3 +4441,17 @@ unchecked body suggestions and direct choices. Explicit fit remains separate.
 Green: npm run check (942 unit tests), strict TypeScript for the modified spec,
 116 production Playwright cases across Chromium and WebKit. Isolate pinned
 live worktrees outside the lint root (see lessons).
+
+### [2026-12-17] #51 Separate word selection from explicit fit
+
+#50 e7cac74 deployed; smoke and 72/72 pinned live regressions passed.
+Red: checkbox changes inferred fit, including after revision; Playwright
+observed an unsolicited pressed button. Rejection also lost its scope.
+Keep selected words independent, clear stale answers and never carry rejected
+choices into a changed result set. Preserve historical data; hide ambiguous
+automatic answers at presentation only. New scoped answers record explicitFit.
+
+Green: npm run check (956 unit tests), strict TypeScript for changed specs,
+160 production Playwright cases and a 48-case revision rerun (8 additional
+saving-off cases). Includes EN/RO, both themes, Chromium/WebKit, reload,
+exact Google query and cross-tab opt-out. No schema migration.

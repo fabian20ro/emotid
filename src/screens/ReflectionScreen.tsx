@@ -5,7 +5,7 @@ import { CrisisBanner } from '../components/CrisisBanner'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { buildGoogleAiSearchUrl } from '../utils/google-ai-search'
 import { storage } from '../data/storage'
-import { isNamedRoute } from '../data/session-policy'
+import { getSessionResults, isNamedRoute } from '../data/session-policy'
 import { formatResultLabel } from '../data/result-label'
 import { focusDestination } from '../utils/focusDestination'
 import { useDraftState } from '../features/check-in/workflow/draft'
@@ -39,8 +39,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   const bodyT = section('bodyCompass')
   const analyzeT = section('analyze')
   const [selectedResultIds, setSelectedResultIds] = useDraftState('selectedResultIds', undefined)
-  const results = useMemo(() => selectedResultIds === undefined ? completion.results
-    : completion.results.filter((result) => selectedResultIds.includes(result.id)), [completion.results, selectedResultIds])
+  const results = useMemo(() => getSessionResults({ results: completion.results, selectedResultIds }), [completion.results, selectedResultIds])
   const needs = useMemo(
     () => [...new Set(results.map((result) => result.needId).filter(isNeedOptionId))],
     [results],
@@ -64,8 +63,8 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   const rejected = fit === 'no'
   const view = requiresAcknowledge || rejected || completion.outcome ? 'result' : requestedView
   const previousViewRef = useRef(view)
-  const aiFitConfirmed = fit === 'yes' || (fit === 'partly' && (!multipleSuggestions || !!selectedResultIds?.length))
-  const aiLink = allowExternalAI && aiFitConfirmed && results.length > 0
+  const canExploreWords = !rejected && (!!selectedResultIds?.length || fit === 'yes' || (fit === 'partly' && !multipleSuggestions))
+  const aiLink = allowExternalAI && canExploreWords && results.length > 0
     ? buildGoogleAiSearchUrl(results, language, analyzeT)
     : null
   const support = completion.crisisTier !== 'none'
@@ -140,12 +139,10 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   }
 
   const chooseFit = (answer: ReflectionAnswer) => {
-    const nextIds = answer !== 'no' && selectedResultIds?.length ? selectedResultIds : undefined
     setFit(answer)
     setNextStepId(undefined)
-    setSelectedResultIds(nextIds)
     if (answer === 'no') setSelectedNeedId(undefined)
-    void onFitChange?.({ reflectionAnswer: answer, selectedResultIds: nextIds }).catch(() => {
+    void onFitChange?.({ reflectionAnswer: answer, selectedResultIds }).catch(() => {
       // The workflow's persistent save-status/retry controls own this failure.
     })
   }
@@ -153,12 +150,12 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   const chooseResult = (id: string) => {
     const previous = selectedResultIds ?? []
     const next = previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]
-    const answer = next.length === 0 ? 'no' : next.length === completion.results.length ? 'yes' : 'partly'
-    setSelectedResultIds(next)
-    setFit(answer)
+    const ids = next.length ? next : undefined
+    setSelectedResultIds(ids)
+    setFit(undefined)
     setSelectedNeedId(undefined)
     setNextStepId(undefined)
-    void onFitChange?.({ reflectionAnswer: answer, selectedResultIds: next }).catch(() => {})
+    void onFitChange?.({ selectedResultIds: ids }).catch(() => {})
   }
 
   if (finishState === 'error' && saveOriginView === view) {
