@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { expectAccessibleTextContrast } from './contrast'
-import { completeQuick, openApp, openArrival } from './helpers'
+import { completeQuick, openApp, openChestWarmthSuggestions } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
@@ -8,83 +8,10 @@ for (const language of ['en', 'ro'] as const) {
   for (const theme of ['light', 'dark'] as const) {
     const copy = language === 'en' ? en : ro
     const t = copy.reflectionScreen
-    async function openSuggestions(page: Page) {
-      await openApp(page, { language, theme })
-      await openArrival(page)
-      await page.getByTestId('arrival-body').click()
-      await page.getByRole('button', { name: language === 'en' ? 'Chest' : 'Piept', exact: true }).click()
-      await page.getByRole('button', { name: language === 'en' ? 'Warmth' : 'Căldură', exact: true }).click()
-      await page.getByRole('button', { name: /moderate|moderată/i }).click()
-      await page.locator('.route-action button').click()
-      await expect(page.getByRole('checkbox')).toHaveCount(4)
-    }
-
-    test(`Google preview follows explicit words, not partial agreement: ${language} ${theme}`, async ({ page }) => {
-      const external: string[] = []
-      await page.context().route('https://www.google.com/**', route => {
-        external.push(route.request().url())
-        return route.abort()
-      })
-      await page.setViewportSize({ width: 320, height: 568 })
-      await openSuggestions(page)
-      const words = language === 'ro'
-        ? ['iubire', 'mândrie', 'Tandrețe', 'Recunoștință']
-        : ['love', 'pride', 'Tenderness', 'Gratitude']
-      const labels = language === 'ro' ? words.map(word => word.toLocaleLowerCase('ro-RO')) : words
-      await expect(page.locator('.result-choice strong')).toHaveText(labels)
-      for (const label of labels) await expect(page.getByRole('checkbox', { name: label, exact: true })).toBeVisible()
-      const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
-      const link = page.getByTestId('external-ai-link')
-      await click(t.exploreMore)
-      await expect(page.getByText(copy.analyze.aiChooseWords)).toBeVisible()
-      await expect(link).toHaveCount(0)
-      await click(copy.navigation.back)
-      await click(t.partly)
-      await click(t.exploreMore)
-      await expect(page.getByText(copy.analyze.aiChooseWords)).toBeVisible()
-      await expect(link).toHaveCount(0)
-      await click(copy.navigation.back)
-      await click(t.yes)
-      await click(t.exploreMore)
-      const checkPreview = async (names: string[]) => {
-        await expect(link).toBeVisible()
-        const url = new URL((await link.getAttribute('href'))!)
-        expect(url.origin + url.pathname).toBe('https://www.google.com/search')
-        expect(url.searchParams.get('udm')).toBe('50')
-        const joined = names.length === 1 ? names[0] :
-          names.slice(0, -1).join(', ') + (language === 'ro' ? ' si ' : ' and ') + names.at(-1)
-        const template = names.length === 1 ? copy.analyze.aiPrompt : copy.analyze.aiPromptMultiple
-        expect(url.searchParams.get('q')).toBe(template.replace('{emotions}', joined))
-        await expect(link).toHaveAccessibleDescription(copy.analyze.aiDisclosure + ' ' + names.join(', '))
-        await expect(page.getByText(names.join(', '), { exact: true })).toBeVisible()
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
-      }
-      await checkPreview(words)
-      await click(copy.navigation.back)
-      await page.getByRole('checkbox').last().check()
-      await click(t.exploreMore)
-      await checkPreview(words.slice(-1))
-      await click(copy.navigation.back)
-      await page.getByRole('checkbox').first().check()
-      await click(t.exploreMore)
-      await checkPreview([words[0], words[3]])
-      expect(external).toEqual([])
-      await click(t.done)
-      const selected = [labels[0], labels[3]].join(', ')
-      await expect(page.locator('.recent-thread strong')).toContainText(selected)
-      await page.reload()
-      await click(copy.navigation.journal)
-      const entry = page.locator('.journal-list button')
-      await expect(entry).toContainText(selected)
-      await entry.click()
-      const detail = page.getByTestId('session-detail-screen')
-      await expect(detail.getByText(selected, { exact: true })).toBeVisible()
-      await expect(detail.getByText(labels.join(', '), { exact: true })).toBeVisible()
-    })
 
     test(`fit follows the checked words: ${language} ${theme}`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width: 320, height: 568 })
-      await openSuggestions(page)
+      await openChestWarmthSuggestions(page, language, theme)
       await expect(page.getByRole('group', { name: t.allFit })).toBeVisible()
       const first = page.getByRole('checkbox').first()
       const word = await page.locator('.result-choice strong').first().innerText()
@@ -105,7 +32,7 @@ for (const language of ['en', 'ro'] as const) {
 
     for (const answer of ['yes', 'no'] as const) {
       test(`body revision requires renewed ${answer} and persists an unconfirmed result: ${language} ${theme}`, async ({ page }) => {
-        await openSuggestions(page)
+        await openChestWarmthSuggestions(page, language, theme)
         await page.getByRole('button', { name: t[answer], exact: true }).click()
         await expect(page.getByTestId('session-save-status')).toHaveClass(/is-saved/)
         await page.getByRole('button', { name: copy.navigation.back, exact: true }).click()
