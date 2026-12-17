@@ -4380,3 +4380,15 @@ Google spec, service workers blocked, no Google navigation. npm run check
 passed. Local production 48/48; full discovery 334 + 334 with eight previews.
 Local Playwright against Pages 72/72 in 8.8 minutes, no retries. No scheduled
 or automatic workflow added. No product changes.
+
+### [2026-12-17] Compatible Vite and semver remediation
+
+Main b952aa1 (#46) deploy/smoke 50013322450 passed. Dependabot #33/#29/#26
+still require incompatible glob/minimatch versions on the Workbox path.
+Fresh npm audit also found critical Vite and moderate semver issues. Targeted
+lockfile update: Vite 7.3.8, semver 6.3.2 and 7.8.6. No forced downgrade.
+Full audit 6 to 4 moderate remaining; production zero before and after.
+Strict clean install, npm ls --all, targeted outdated before/after, npm run
+check (926 tests), language refresh, PWA 24/24 and local deployed smoke passed.
+All 47 files from the #46 Pages artifact matched the updated local build.
+See docs/dependency-security.md for advisory ranges and reassessment triggers.
