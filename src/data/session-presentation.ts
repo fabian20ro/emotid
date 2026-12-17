@@ -15,6 +15,11 @@ export function getEmotionDisplayLabel(
   return formatResultLabel(label, language, context)
 }
 
+export function getJournalRelationship(session: Session) {
+  const relationship = getResultRelationship(session)
+  return relationship === 'named' && session.results.length > 1 ? 'chosen' : relationship
+}
+
 export function getSessionResultHeading(
   session: Session,
   language: DisplayLanguage,

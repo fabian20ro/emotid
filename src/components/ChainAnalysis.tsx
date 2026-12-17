@@ -141,7 +141,8 @@ export function ChainAnalysis({
             </label>
           ))}
           {draft.status === 'error' && <p className="guided-error" role="alert">{error ?? chainT.saveError}</p>}
-          <button type="submit" disabled={!canSave} className="primary-button guided-primary">
+          <p id="exercise-save-hint" className="muted text-sm m-0">{chainT.saveHint}</p>
+          <button type="submit" aria-describedby="exercise-save-hint" disabled={!canSave} className="primary-button guided-primary">
             {saving ? chainT.saving : chainT.save}
           </button>
           {hasDraft && <button ref={discardTriggerRef} type="button" className="text-button danger-text inline-flex items-center justify-center gap-2" disabled={saving} onClick={() => setConfirmOpen('discard')}>

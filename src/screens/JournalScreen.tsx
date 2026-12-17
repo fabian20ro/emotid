@@ -4,8 +4,7 @@ import { useLanguage } from '../context/LanguageContext'
 import { ScreenHeader } from '../components/ScreenHeader'
 import type { ChainAnalysisEntry, Session } from '../data/types'
 import { getSomaticRegionLabel } from '../models/somatic/display'
-import { getEmotionDisplayLabel, getSessionResultHeading } from '../data/session-presentation'
-import { getResultRelationship } from '../data/session-policy'
+import { getEmotionDisplayLabel, getJournalRelationship, getSessionResultHeading } from '../data/session-presentation'
 import { getJournalSummary } from '../data/journal-evidence'
 import { getLatestChainEntry } from '../data/chain-presentation'
 import { countForm } from '../i18n/count-form'
@@ -128,7 +127,7 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
           <HistoryPagination pagination={pagination} label={t.recent}>
           <div className="journal-list">
             {sessions.slice(pagination.start, pagination.end).map((session) => {
-              const relationship = getResultRelationship(session)
+              const relationship = getJournalRelationship(session)
               const resultHeading = getSessionResultHeading(session, language, t.rejectedResult, section('reflectionScreen').initialChoice)
               const date = dateFormat.format(session.timestamp)
               return (

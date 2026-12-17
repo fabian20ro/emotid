@@ -130,7 +130,7 @@ describe('TodayScreen quick commitment', () => {
       reflectionAnswer: 'no',
     }], saveSessions)
 
-    expect(screen.getByText(saveSessions ? 'Reflections are saved only on this device.' : 'Saving reflections is off.')).toBeVisible()
+    expect(screen.getByText(saveSessions ? 'Reflections are saved only on this device.' : 'Automatic saving is off.')).toBeVisible()
     const recent = document.querySelector('.recent-thread')!
     expect(await within(recent).findByText('Initial choice: anxiety')).toBeInTheDocument()
     expect(within(recent).queryByText('anxiety', { exact: true })).not.toBeInTheDocument()

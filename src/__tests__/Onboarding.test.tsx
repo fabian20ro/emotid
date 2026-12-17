@@ -78,8 +78,9 @@ describe('Onboarding', () => {
     await user.click(screen.getByRole('button', { name: /next/i }))
     await user.click(screen.getByRole('button', { name: /next/i }))
 
-    const saving = screen.getByRole('switch', { name: 'Save reflections on this device' })
+    const saving = screen.getByRole('switch', { name: 'Automatically save reflections' })
     expect(saving).toBeChecked()
+    expect(saving).toHaveAccessibleDescription(/journal exercises.*manually/i)
     expect(screen.getByText(/stored only on this device/i)).toBeInTheDocument()
 
     await user.click(saving)
@@ -148,7 +149,7 @@ describe('Onboarding', () => {
     expect(screen.queryByRole('group', { name: 'Language' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /next/i }))
     await user.click(screen.getByRole('button', { name: /next/i }))
-    expect(screen.getByRole('switch', { name: 'Save reflections on this device' })).not.toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Automatically save reflections' })).not.toBeChecked()
     await user.click(screen.getByRole('button', { name: 'Close introduction' }))
     expect(onClose).toHaveBeenCalledOnce()
     expect(setItemSpy).not.toHaveBeenCalledWith(storage.KEYS.onboarded, 'true')

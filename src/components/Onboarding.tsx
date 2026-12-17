@@ -103,9 +103,9 @@ export function Onboarding({ mode = 'initial', onComplete, saveSessions, unconfi
               <div className="onboarding-save-choice">
                 <span>
                   <strong>{privacyT.saving}</strong>
-                  <small>{privacyT.savingHint}</small>
+                  <small id="intro-saving-hint">{privacyT.savingHint}</small>
                 </span>
-                <Toggle checked={saveSessions} label={privacyT.saving} onChange={onSaveSessionsChange} unconfirmed={unconfirmedSaving} />
+                <Toggle checked={saveSessions} label={privacyT.saving} describedBy="intro-saving-hint" onChange={onSaveSessionsChange} unconfirmed={unconfirmedSaving} />
               </div>
             </div>
           )}

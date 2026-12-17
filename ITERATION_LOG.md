@@ -4474,3 +4474,17 @@ CI follow-up: both browser shards timed out on a draft-navigation locator
 that still used private note text. Locate the action instead and verify the
 saved note in detail after discarding a different draft. All 36 additional
 navigation cases passed locally, plus strict TypeScript and lint.
+
+### [2026-12-18] #53 Automatic reflections and manual exercise saves
+
+#52 b19f6d3 deployed; hosted smoke and 72/72 pinned live checks passed.
+Red: missing saving disclosures and real Words route showing singular
+“Cuvânt ales” for Fericit + Trist. Clarify automatic saving in EN/RO;
+describe explicit local exercise saves before submission. Keep preference
+failure announcements, storage behavior and statistics unchanged. Share
+plural summary logic between Today and Journal.
+
+Green: npm run check (957 unit tests), strict TypeScript for changed specs,
+192 production Chromium/WebKit cases. New coverage: 320px, both languages
+and themes, second tab without reseeding, IndexedDB before save and after
+reload, and two named words through the actual route.

@@ -39,6 +39,44 @@ test('retrying one of two blocked choices does not change the other', async ({ p
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   const copy = language === 'en' ? en : ro
   const t = copy.privacyData
+  test(`only an explicit exercise save survives automatic saving off (${language}/${theme})`, async ({ page, context }) => {
+    await openApp(page, { language, theme })
+    await page.getByRole('button', { name: copy.navigation.settings, exact: true }).click()
+    await page.getByRole('button', { name: t.title, exact: true }).click()
+    const saving = page.getByRole('switch', { name: t.saving })
+    await expect(saving).toHaveAccessibleDescription(t.savingHint)
+    await saving.click()
+    await expect(saving).not.toBeChecked()
+    // Plain navigation: do not re-seed preferences on reload.
+    const tab = await context.newPage()
+    await tab.setViewportSize({ width: 320, height: 568 })
+    await tab.goto('./')
+    await completeQuick(tab)
+    await expect(tab.getByText(copy.reflectionScreen.baseNotSaved)).toBeVisible()
+    await finishReflection(tab)
+    const click = (name: string) => tab.getByRole('button', { name, exact: true }).click()
+    await click(copy.navigation.journal)
+    await click(copy.journalScreen.unpack)
+    const chain = copy.chainAnalysis
+    await tab.getByLabel(chain.situation, { exact: true }).fill('Manual entry')
+    const save = tab.getByRole('button', { name: chain.save, exact: true })
+    await save.scrollIntoViewIfNeeded()
+    await expect(tab.getByText(chain.saveHint)).toBeInViewport()
+    await expect(save).toHaveAccessibleDescription(chain.saveHint)
+    expect(await recordCounts(tab)).toEqual([0, 0])
+    await save.click()
+    await click(chain.done)
+    await expect(tab.getByTestId('journal-screen')).toBeVisible()
+    await tab.reload()
+    await expect(tab.getByText(t.savingOff)).toBeVisible()
+    await click(copy.navigation.journal)
+    await expect(tab.getByText(t.savingOff)).toBeVisible()
+    expect(await recordCounts(tab)).toEqual([0, 1])
+    await tab.getByRole('button', { name: new RegExp('^' + copy.journalScreen.openExercises) }).click()
+    await tab.locator('.guided-recent-list button').click()
+    await expect(tab.getByTestId('chain-entry-detail')).toContainText('Manual entry')
+  })
+
   test(`privacy failures and retry stay local until saved (${language}/${theme})`, async ({ page, context }) => {
     await page.setViewportSize({ width: 320, height: 568 })
     await openApp(page, { language, theme })
