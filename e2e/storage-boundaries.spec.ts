@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
-import { openApp } from './helpers'
+import { openApp, openSettings } from './helpers'
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   const copy = language === 'ro' ? ro : en
@@ -50,7 +50,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       })))
     })
     expect(retained).toEqual([1e20, 1e20])
-    await page.getByRole('button', { name: copy.settingsScreen.title, exact: true }).click()
+    await openSettings(page)
     await page.getByRole('button', { name: copy.privacyData.title, exact: true }).click()
     await page.getByRole('button', { name: copy.privacyData.clear, exact: true }).click()
     await page.getByRole('button', { name: copy.privacyData.confirmAction, exact: true }).click()
@@ -66,7 +66,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
 
   test(`privacy dialog restores its touch opener (${language}/${theme})`, async ({ page }) => {
     await openApp(page, { language, theme })
-    await page.getByRole('button', { name: language === 'ro' ? 'Setări' : 'Settings', exact: true }).click()
+    await openSettings(page)
     await page.getByRole('button', { name: copy.privacyData.title, exact: true }).click()
     const trigger = page.getByRole('button', { name: copy.privacyData.clear, exact: true })
     // Match browsers where a pointer activation does not focus the opener.

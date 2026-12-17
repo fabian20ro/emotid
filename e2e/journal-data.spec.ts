@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { expectAccessibleTextContrast } from './contrast'
-import { completeQuick, finishReflection, openApp, openArrival } from './helpers'
+import { completeQuick, finishReflection, openApp, openSettings, openArrival } from './helpers'
 
 async function saveQuickReflectionWithNextStep(page: Page) {
   await page.getByTestId('quick-feeling-anxiety').click()
@@ -81,7 +81,7 @@ test.describe('Journal data trust', () => {
     await saveQuickReflectionWithNextStep(page)
     await saveChainEntry(page)
 
-    await page.getByRole('button', { name: 'Settings' }).click()
+    await openSettings(page)
     await page.getByRole('button', { name: 'Dark' }).click()
     await page.getByRole('button', { name: 'Privacy & data' }).click()
     await page.getByRole('switch', { name: 'Allow Google AI Mode links' }).click()

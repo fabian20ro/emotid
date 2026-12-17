@@ -2,12 +2,19 @@ import { Component, Suspense, useEffect, useState, type ErrorInfo, type ReactNod
 import { RotateCcw } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 
-interface ErrorBoundaryProps {
+interface RouteProps {
   children: ReactNode
+  onBack?: () => void
+  onRetry?: () => void
+}
+
+interface ErrorBoundaryProps extends RouteProps {
   copy: {
     errorTitle: string
-    errorBody: string
+    reloadWarning: string
+    reload: string
     retry: string
+    back: string
   }
 }
 
@@ -24,14 +31,16 @@ class RouteErrorBoundary extends Component<ErrorBoundaryProps, { failed: boolean
 
   render() {
     if (this.state.failed) {
+      const { copy, onRetry, onBack } = this.props
       return (
         <div className="screen route-load-state" data-testid="route-load-error">
-          <h1 id="screen-title" className="screen-title" tabIndex={-1}>{this.props.copy.errorTitle}</h1>
-          <p>{this.props.copy.errorBody}</p>
-          <button type="button" className="primary-button" onClick={() => window.location.reload()}>
+          <h1 id="screen-title" className="screen-title" tabIndex={-1}>{copy.errorTitle}</h1>
+          <p>{copy.reloadWarning}</p>
+          <button type="button" className="primary-button" onClick={onRetry ?? (() => window.location.reload())}>
             <RotateCcw size={18} aria-hidden="true" />
-            {this.props.copy.retry}
+            {onRetry ? copy.retry : copy.reload}
           </button>
+          {onBack && <button type="button" className="text-button" onClick={onBack}>{copy.back}</button>}
         </div>
       )
     }
@@ -63,11 +72,11 @@ export function RouteLoading() {
   )
 }
 
-export function LazyRouteBoundary({ children }: { children: ReactNode }) {
+export function LazyRouteBoundary({ children, onBack, onRetry }: RouteProps) {
   const { section } = useLanguage()
   const t = section('routeLoading')
   return (
-    <RouteErrorBoundary copy={t}>
+    <RouteErrorBoundary copy={{ ...t, reload: section('storageRecovery').reload }} onBack={onBack} onRetry={onRetry}>
       <Suspense fallback={<RouteLoading />}>{children}</Suspense>
     </RouteErrorBoundary>
   )

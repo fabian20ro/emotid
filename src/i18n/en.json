@@ -21,6 +21,7 @@
     "title": "Opening this space",
     "body": "Your choices stay on this device while this part of Emot-ID gets ready.",
     "errorTitle": "This space could not open",
+    "reloadWarning": "Reloading the app may discard unsaved changes.",
     "errorBody": "The saved app files may be unavailable. Try again or return to the previous screen.",
     "retry": "Try again",
     "back": "Go back"

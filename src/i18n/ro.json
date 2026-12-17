@@ -21,6 +21,7 @@
     "title": "Se deschide acest spațiu",
     "body": "Alegerile rămân pe acest dispozitiv cât timp se pregătește această parte din Emot-ID.",
     "errorTitle": "Acest spațiu nu s-a putut deschide",
+    "reloadWarning": "Dacă reîncarci aplicația, poți pierde modificările nesalvate.",
     "errorBody": "Este posibil ca fișierele salvate ale aplicației să nu fie disponibile. Încearcă din nou sau revino la ecranul anterior.",
     "retry": "Încearcă din nou",
     "back": "Înapoi"

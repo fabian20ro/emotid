@@ -10,10 +10,12 @@ import {
 const ROOT: AppDestination = { name: 'today' }
 
 export function useAppNavigation() {
-  const [snapshot, setSnapshot] = useState<AppNavigationSnapshot>(() => ({
-    navigationId: createNavigationId(),
-    stack: [ROOT],
-  }))
+  const [snapshot, setSnapshot] = useState<AppNavigationSnapshot>(() => {
+    const state = window.history.state
+    const retry = state?.emotIdRetrySettings === true && readNavigationSnapshot(state)
+    if (retry && retry.stack.length > 1 && retry.stack.at(-1)?.name === 'settings') return retry
+    return { navigationId: createNavigationId(), stack: [ROOT] }
+  })
   const snapshotRef = useRef(snapshot)
 
   const writeHistory = useCallback((next: AppNavigationSnapshot, mode: 'push' | 'replace') => {
@@ -25,10 +27,9 @@ export function useAppNavigation() {
   }, [])
 
   useEffect(() => {
-    window.history.replaceState(
-      createBrowserHistoryState(snapshotRef.current, window.history.state),
-      '',
-    )
+    const state = createBrowserHistoryState(snapshotRef.current, window.history.state)
+    delete state.emotIdRetrySettings
+    window.history.replaceState(state, '')
     const onPopState = (event: PopStateEvent) => {
       const restored = readNavigationSnapshot(event.state)
       const current = snapshotRef.current
@@ -64,9 +65,16 @@ export function useAppNavigation() {
 
   const stack = snapshot.stack
 
+  const retrySettings = useCallback(() => {
+    // Reload clears the rejected lazy import. Only this history entry opts in.
+    window.history.replaceState({ ...window.history.state, emotIdRetrySettings: true }, '')
+    window.location.reload()
+  }, [])
+
   return {
     destination: stack[stack.length - 1],
     canGoBack: stack.length > 1,
+    retrySettings,
     navigate,
     replace,
     reset,

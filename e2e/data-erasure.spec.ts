@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { completeQuick, openApp, recordCounts } from './helpers'
+import { completeQuick, openApp, openSettings, recordCounts } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 import { expectAccessibleTextContrast } from './contrast'
@@ -7,7 +7,7 @@ import { expectAccessibleTextContrast } from './contrast'
 test.use({ serviceWorkers: 'block' })
 
 async function openPrivacy(page: Page) {
-  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await openSettings(page)
   await page.getByRole('button', { name: 'Privacy & data', exact: true }).click()
 }
 
@@ -77,6 +77,7 @@ for (const notifications of [true, false]) {
     await other.getByRole('switch', { name: en.privacyData.external }).click()
     if (!notifications) {
       expect(await link.evaluate((element) => {
+        if (!(element instanceof HTMLAnchorElement)) throw new Error('Expected the Google preview link')
         let blocked = false
         document.addEventListener('click', event => {
           blocked = event.defaultPrevented
@@ -185,7 +186,7 @@ test('partial deletion preserves failed records and preferences, then a retry su
       return request
     }
   })
-  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await openSettings(page)
   await page.getByRole('button', { name: 'Privacy & data', exact: true }).click()
   await page.getByRole('button', { name: 'Delete all local data', exact: true }).click()
   await page.getByRole('button', { name: 'Delete everything', exact: true }).click()
@@ -252,7 +253,7 @@ test('a failed collection does not release the reset while the other clear is st
       return request
     }
   })
-  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await openSettings(page)
   await page.getByRole('button', { name: 'Privacy & data', exact: true }).click()
   await page.getByRole('button', { name: 'Delete all local data', exact: true }).click()
   await page.getByRole('button', { name: 'Delete everything', exact: true }).click()

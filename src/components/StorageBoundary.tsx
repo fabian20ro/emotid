@@ -23,7 +23,7 @@ export function StorageBoundary({ children }: { children: ReactNode }) {
       onTabChange={() => {}}
       onOpenSettings={() => {}}
     >
-      {support ? <LazyRouteBoundary><SupportScreen onBack={() => setSupport(false)} /></LazyRouteBoundary> : (
+      {support ? <LazyRouteBoundary onBack={() => setSupport(false)}><SupportScreen onBack={() => setSupport(false)} /></LazyRouteBoundary> : (
         <div className="screen route-load-state" data-testid="storage-invalidated">
           <h1 id="screen-title" className="screen-title" tabIndex={-1}>{reason === 'upgrade' ? t.upgradeTitle : t.title}</h1>
           <p>{reason === 'upgrade' ? t.upgradeBody : t.body}</p>

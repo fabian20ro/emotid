@@ -78,7 +78,7 @@ export function CheckInFlowHost({
   if (!completion) return null
 
   return (
-    <LazyRouteBoundary>
+    <LazyRouteBoundary onBack={onBack}>
       <ReflectionScreen
         view={destination.view ?? 'result'}
         onViewChange={onReflectionViewChange}
