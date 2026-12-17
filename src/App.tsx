@@ -193,36 +193,32 @@ function AppContent() {
           return <TodayScreen sessions={sessions} sessionsLoading={sessionsLoading} sessionsError={sessionsError} saveSessions={saveSessions} onPlaceFeeling={() => startRoute('affect')} onHelpChoose={() => navigation.navigate({ name: 'arrival' })} onQuickComplete={completeQuick} onOpenJournal={() => navigation.reset({ name: 'journal' })} />
         }
         return (
-          <LazyRouteBoundary>
-            <CheckInFlowHost destination={destination} completion={completion} allowExternalAI={allowExternalAI} saveState={sessionSaveState} sessionCaptured={sessionCaptured} onBack={navigation.back} onReflectionViewChange={(view) => { if (destination.name === 'reflection') navigation.navigate({ ...destination, view }) }} onGuideStepChange={(guideStep) => navigation.replace({ name: 'arrival', guideStep })} onChoose={startRoute} onComplete={completeCheckIn} onRetryBaseSave={retryBaseSave} onSaveReflection={saveReflection} onFinish={finishCheckIn} />
-          </LazyRouteBoundary>
+          <CheckInFlowHost destination={destination} completion={completion} allowExternalAI={allowExternalAI} saveState={sessionSaveState} sessionCaptured={sessionCaptured} onBack={navigation.back} onReflectionViewChange={(view) => { if (destination.name === 'reflection') navigation.navigate({ ...destination, view }) }} onGuideStepChange={(guideStep) => navigation.replace({ name: 'arrival', guideStep })} onChoose={startRoute} onComplete={completeCheckIn} onRetryBaseSave={retryBaseSave} onSaveReflection={saveReflection} onFinish={finishCheckIn} />
         )
       case 'explore':
-        return <LazyRouteBoundary><ExploreScreen onChoose={startRoute} onPractice={() => navigation.navigate({ name: 'granularity' })} /></LazyRouteBoundary>
+        return <ExploreScreen onChoose={startRoute} onPractice={() => navigation.navigate({ name: 'granularity' })} />
       case 'journal':
-        return <LazyRouteBoundary><JournalScreen pagination={journalPagination} sessions={sessions} loading={sessionsLoading} chainEntries={chainEntries} chainLoading={chainLoading} chainError={chainError} error={sessionsError} saveSessions={saveSessions} onOpenSession={(sessionId) => navigation.navigate({ name: 'session', sessionId })} onOpenChain={(view) => {
+        return <JournalScreen pagination={journalPagination} sessions={sessions} loading={sessionsLoading} chainEntries={chainEntries} chainLoading={chainLoading} chainError={chainError} error={sessionsError} saveSessions={saveSessions} onOpenSession={(sessionId) => navigation.navigate({ name: 'session', sessionId })} onOpenChain={(view) => {
           if (!view && chainDraft.status === 'saved') chainDraft.reset()
           navigation.navigate({ name: 'chain', view })
-        }} /></LazyRouteBoundary>
+        }} />
       case 'session':
-        return <LazyRouteBoundary><SessionDetailScreen session={sessions.find((session) => session.id === destination.sessionId)} onBack={navigation.back} onDelete={deleteJournalSession} /></LazyRouteBoundary>
+        return <SessionDetailScreen session={sessions.find((session) => session.id === destination.sessionId)} onBack={navigation.back} onDelete={deleteJournalSession} />
       case 'settings':
         return (
-          <LazyRouteBoundary>
-            <SettingsScreen theme={theme} onBack={navigation.back} onThemeChange={setTheme} onOpenPrivacy={() => navigation.navigate({ name: 'privacy' })} onOpenSupport={() => navigation.navigate({ name: 'support' })} onReplayIntroduction={(trigger) => {
-              onboardingReturnFocusRef.current = trigger
-              setOnboardingMode('replay')
-            }} />
-          </LazyRouteBoundary>
+          <SettingsScreen theme={theme} onBack={navigation.back} onThemeChange={setTheme} onOpenPrivacy={() => navigation.navigate({ name: 'privacy' })} onOpenSupport={() => navigation.navigate({ name: 'support' })} onReplayIntroduction={(trigger) => {
+            onboardingReturnFocusRef.current = trigger
+            setOnboardingMode('replay')
+          }} />
         )
       case 'privacy':
-        return <LazyRouteBoundary><PrivacyDataScreen unconfirmedSaving={unconfirmedSaving} unconfirmedAI={unconfirmedAI} saveSessions={saveSessions} allowExternalAI={allowExternalAI} onBack={navigation.back} onSaveSessionsChange={setSaving} onExternalAIChange={setExternalAI} onExport={exportData} onClear={clearData} /></LazyRouteBoundary>
+        return <PrivacyDataScreen unconfirmedSaving={unconfirmedSaving} unconfirmedAI={unconfirmedAI} saveSessions={saveSessions} allowExternalAI={allowExternalAI} onBack={navigation.back} onSaveSessionsChange={setSaving} onExternalAIChange={setExternalAI} onExport={exportData} onClear={clearData} />
       case 'support':
-        return <LazyRouteBoundary><SupportScreen onBack={navigation.back} /></LazyRouteBoundary>
+        return <SupportScreen onBack={navigation.back} />
       case 'granularity':
-        return <LazyRouteBoundary><GranularityTraining isOpen onClose={navigation.back} /></LazyRouteBoundary>
+        return <GranularityTraining isOpen onClose={navigation.back} />
       case 'chain':
-        return <LazyRouteBoundary><ChainAnalysis isOpen initialView={destination.view} onClose={navigation.back} entries={chainEntries} loading={chainLoading} draft={chainDraft} onClearAll={() => chainDraft.clearSaved(clearAllChains)} onDelete={removeChainEntry} /></LazyRouteBoundary>
+        return <ChainAnalysis isOpen initialView={destination.view} onClose={navigation.back} entries={chainEntries} loading={chainLoading} draft={chainDraft} onClearAll={() => chainDraft.clearSaved(clearAllChains)} onDelete={removeChainEntry} />
       default:
         return null
     }
@@ -249,12 +245,22 @@ function AppContent() {
         isOffline={isOffline}
         isBlocked={onboardingMode === 'replay'}
         showTabs={showTabs}
-        showSettings={destination.name !== 'check-in' && destination.name !== 'reflection'}
+        showSettings={destination.name !== 'check-in' && destination.name !== 'reflection' && destination.name !== 'settings'}
         screenKey={`${destination.name}:${destination.name === 'check-in' ? destination.route : destination.name === 'session' ? destination.sessionId : ''}`}
         onTabChange={(tab) => navigation.reset({ name: tab })}
         onOpenSettings={() => navigation.navigate({ name: 'settings' })}
       >
-        <CheckInDraftContext.Provider value={checkInDraft}>{content}</CheckInDraftContext.Provider>
+        <CheckInDraftContext.Provider value={checkInDraft}>
+          {destination.name === 'today' ? content : (
+            <LazyRouteBoundary
+              key={destination.name}
+              onBack={navigation.canGoBack ? navigation.back : returnToday}
+              onRetry={destination.name === 'settings' ? navigation.retrySettings : undefined}
+            >
+              {content}
+            </LazyRouteBoundary>
+          )}
+        </CheckInDraftContext.Provider>
       </AppShell>
       {onboardingMode === 'replay' && (
         <Onboarding

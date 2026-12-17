@@ -24,6 +24,33 @@ describe('useAppNavigation', () => {
     window.history.replaceState(null, '', '/')
   })
 
+  it('only resumes an explicitly retried Settings entry and consumes the marker', () => {
+    const first = renderHook(() => useAppNavigation())
+    act(() => first.result.current.reset({ name: 'journal' }))
+    const journal = window.history.state
+    act(() => first.result.current.navigate({ name: 'settings' }))
+    first.unmount()
+    const state = window.history.state
+    window.history.replaceState({ ...state, emotIdRetrySettings: true }, '')
+    const retry = renderHook(() => useAppNavigation())
+    expect(retry.result.current.destination.name).toBe('settings')
+    expect(window.history.state.emotIdRetrySettings).toBeUndefined()
+    act(() => window.dispatchEvent(new PopStateEvent('popstate', { state: journal })))
+    expect(retry.result.current.destination.name).toBe('journal')
+    retry.unmount()
+    window.history.replaceState(state, '')
+    expect(renderHook(() => useAppNavigation()).result.current.destination.name).toBe('today')
+  })
+
+  it('ignores a retry marker on other routes', () => {
+    window.history.replaceState({
+      emotIdRetrySettings: true,
+      emotIdNavigation: { navigationId: 'stale', stack: [{ name: 'today' }, { name: 'privacy' }] },
+    }, '')
+    expect(renderHook(() => useAppNavigation()).result.current.destination.name).toBe('today')
+    expect(window.history.state.emotIdRetrySettings).toBeUndefined()
+  })
+
   it('restores exact destinations for browser Back and Forward', () => {
     const { result } = renderHook(() => useAppNavigation())
 

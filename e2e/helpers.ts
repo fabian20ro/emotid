@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page, type Request, type Response } from '@playwright/test'
 
 export async function recordCounts(page: Page) {
   return page.evaluate(async () => Promise.all([
@@ -43,6 +43,33 @@ export async function openApp(page: Page, options: { language?: 'en' | 'ro'; sav
   }, { language, save: saveSessions, selectedTheme: theme })
   await page.goto('./', { waitUntil: 'domcontentloaded' })
   await expect(page.getByTestId('today-screen')).toBeVisible()
+}
+
+export async function openSettings(page: Page) {
+  const failures = new Map<string, string>()
+  const record = (request: Request, reason: string) => {
+    if (!['script', 'stylesheet'].includes(request.resourceType())) return
+    const path = new URL(request.url()).pathname
+    if (!failures.has(path)) failures.set(path, reason)
+  }
+  const response = (res: Response) => {
+    if (res.status() >= 400) record(res.request(), `HTTP ${res.status()}`)
+  }
+  const failed = (req: Request) => record(req, req.failure()?.errorText ?? 'Request failed')
+  page.on('response', response)
+  page.on('requestfailed', failed)
+  try {
+    await page.getByRole('button', { name: /^(Settings|Setări)$/ }).click()
+    const error = page.getByTestId('route-load-error')
+    await page.getByTestId('settings-screen').or(error).waitFor()
+    if (await error.isVisible()) {
+      const details = Array.from(failures, ([path, reason]) => `${reason} ${path}`).join(', ')
+      throw new Error(`Settings failed to open: ${details || await error.innerText()}`)
+    }
+  } finally {
+    page.off('response', response)
+    page.off('requestfailed', failed)
+  }
 }
 
 export async function openArrival(page: Page) {

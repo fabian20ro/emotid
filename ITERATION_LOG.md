@@ -4392,3 +4392,25 @@ Strict clean install, npm ls --all, targeted outdated before/after, npm run
 check (926 tests), language refresh, PWA 24/24 and local deployed smoke passed.
 All 47 files from the #46 Pages artifact matched the updated local build.
 See docs/dependency-security.md for advisory ranges and reassessment triggers.
+
+### [2026-12-17] #47 public verification and reassessment
+
+Main 33a9941: 50075372324 deploy and smoke passed. 47/47 public file hashes
+matched the artifact. Live 71/72: Chromium Settings chunk HTTP 503 before
+export. Isolated 3/3, fresh full run 72/72, no automatic retries. Original
+trace in test-results/live; hashes in .reports/live-50075372324.json.
+Additional synthetic probes in both engines: see docs/audit-2026-12-17.md
+for recovery, reset, consent, attribution and journal issues. No product edits.
+
+### [2026-12-17] #48 Settings recovery
+
+Red: transient and persistent 503 both returned Home. Navigation marker tests
+and Settings diagnostics also failed before implementation. Retry now resumes
+Settings once using the existing tab history; Back avoids a reload. Warn about
+unsaved changes. No draft persistence, automatic retries or worker changes.
+The live storage tests now surface HTTP status and asset path on Settings errors.
+
+Local: 928 unit tests, strict TypeScript for changed Playwright specs, production
+102 navigation/storage/startup cases and 28 targeted cases (overlap on Google
+opt-out). Includes 20 recovery/diagnostic cases in Chromium and WebKit. Hosted
+deployment and live checks of the change require merge; no CDN fix claimed.
