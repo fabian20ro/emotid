@@ -154,8 +154,8 @@ describe('Journal data display', () => {
       'ro',
     )
 
-    expect(screen.getByText('Copleșit')).toBeInTheDocument()
-    expect(screen.queryByText('Coplesit')).not.toBeInTheDocument()
+    expect(screen.getByText('copleșit')).toBeInTheDocument()
+    expect(screen.queryByText(/coplesit/i)).not.toBeInTheDocument()
   })
 
   it('localizes stored body region patterns from raw IDs', () => {

@@ -4362,3 +4362,12 @@ Step return focuses the opener without changing initial heading or support
 handling. Production Chromium/WebKit: 16 focused cases at 320px plus 70
 navigation, privacy and persistence regressions passed. Existing history
 tested with saving both on and off. No storage or crisis policy changes.
+
+### [2026-12-17] Romanian body suggestion labels
+
+#44 deployment and smoke passed (49899813604). Red: session heading and
+Chromium reproduced mixed case. Format Romanian body results at presentation
+only, including recent and saved entries. Keep Google preview and query,
+catalog, stored results, named routes and English unchanged. npm run check:
+926 unit tests. Production Chromium/WebKit: 8 Google/label journeys including
+reload plus 46 related regressions passed. No external Google navigation.

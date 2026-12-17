@@ -20,6 +20,19 @@ const result: AnalysisResult = {
 describe('session mapping', () => {
   afterEach(() => vi.restoreAllMocks())
 
+  it('formats Romanian body suggestions without rewriting stored or English labels', () => {
+    const session = createSession(buildCheckInCompletion({
+      route: 'body', modelId: 'somatic', selections: [],
+      results: [
+        { ...result, id: 'love', label: { en: 'love', ro: 'iubire' } },
+        { ...result, id: 'tenderness', label: { en: 'Tenderness', ro: 'Tandrețe' } },
+      ],
+    }))
+    expect(getSessionResultHeading(session, 'ro', '', '')).toBe('iubire, tandrețe')
+    expect(getSessionResultHeading(session, 'en', '', '')).toBe('love, Tenderness')
+    expect(session.results[1].label.ro).toBe('Tandrețe')
+  })
+
   it('uses current canonical copy for historical results with a stored fallback', () => {
     expect(getEmotionDisplayLabel({ id: 'repelled', label: { en: 'Repelled', ro: 'Respins' } }, 'ro')).toBe('Repulsie')
     expect(getEmotionDisplayLabel({ id: 'rejected', label: { en: 'Rejected', ro: 'Respins' } }, 'ro')).toBe('Respins')

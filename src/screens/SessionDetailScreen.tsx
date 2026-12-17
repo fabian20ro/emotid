@@ -35,6 +35,7 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
 
   const fitLabels = { yes: section('reflectionScreen').yes, partly: section('reflectionScreen').partly, no: section('reflectionScreen').no }
   const relationship = getResultRelationship(session)
+  const displayLabel = (result: Session['results'][number]) => getEmotionDisplayLabel(result, language, session.entryRoute)
   const choices = getReflectionChoiceLabels(session, language, section('reflectionScreen'))
   const bodySignals = session.selections.flatMap((selection) => {
     const sensationType = selection.extras?.sensationType
@@ -67,9 +68,9 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
       <dl className="detail-list">
         {session.results.length > 0 && <div>
           <dt>{relationship === 'rejected' && isNamedRoute(session.entryRoute) ? t.rejectedChoice : t.relationship[relationship]}</dt>
-          <dd>{(relationship === 'rejected' ? session.results : getSessionResults(session)).map((result) => getEmotionDisplayLabel(result, language)).join(', ')}</dd>
+          <dd>{(relationship === 'rejected' ? session.results : getSessionResults(session)).map(displayLabel).join(', ')}</dd>
         </div>}
-        {session.selectedResultIds !== undefined && <div><dt>{t.originalSuggestions}</dt><dd>{session.results.map((result) => getEmotionDisplayLabel(result, language)).join(', ')}</dd></div>}
+        {session.selectedResultIds !== undefined && <div><dt>{t.originalSuggestions}</dt><dd>{session.results.map(displayLabel).join(', ')}</dd></div>}
         {bodySignals.length > 0 && (
           <div>
             <dt>{t.bodySignals}</dt>
