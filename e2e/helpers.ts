@@ -40,17 +40,29 @@ export async function tabTo(target: Locator) {
   throw new Error(`Target not reachable after 60 sequential Tab presses: ${target}`)
 }
 
-export async function openApp(page: Page, options: { language?: 'en' | 'ro'; saveSessions?: boolean; theme?: 'light' | 'dark' } = {}) {
-  const language = options.language ?? 'en'
-  const saveSessions = options.saveSessions ?? true
-  const theme = options.theme ?? 'light'
-  await page.addInitScript(({ language: lang, save, selectedTheme }) => {
-    localStorage.setItem('emot-id-onboarded', 'true')
-    localStorage.setItem('emot-id-language', lang)
-    localStorage.setItem('emot-id-save-sessions', String(save))
-    localStorage.setItem('emot-id-theme', selectedTheme)
-  }, { language, save: saveSessions, selectedTheme: theme })
-  await page.goto('./', { waitUntil: 'domcontentloaded' })
+type Appearance = { language?: 'en' | 'ro'; theme?: 'light' | 'dark' }
+type AppPreferences = Appearance & { saveSessions?: boolean }
+
+// Scope preferences to startup. Leave independent fault/observer scripts installed.
+export async function startWithPreferences(page: Page, { language = 'en', theme = 'light', saveSessions = true, onboarding = false }: AppPreferences & { onboarding?: boolean }) {
+  const seed = await page.addInitScript(({ language, theme, saveSessions, onboarding }) => {
+    if (window !== window.top) return
+    localStorage.setItem('emot-id-language', language)
+    localStorage.setItem('emot-id-theme', theme)
+    if (!onboarding) {
+      localStorage.setItem('emot-id-onboarded', 'true')
+      localStorage.setItem('emot-id-save-sessions', String(saveSessions))
+    }
+  }, { language, theme, saveSessions, onboarding })
+  try {
+    await page.goto('./', { waitUntil: 'domcontentloaded' })
+  } finally {
+    await seed.dispose()
+  }
+}
+
+export async function openApp(page: Page, options: AppPreferences = {}) {
+  await startWithPreferences(page, options)
   await expect(page.getByTestId('today-screen')).toBeVisible()
 }
 

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
-import { completeQuick, finishReflection, openApp, recordCounts } from './helpers'
+import { completeQuick, finishReflection, openApp, recordCounts, startWithPreferences } from './helpers'
 
 async function denyNextWrite(page: Page, key: string) {
   await page.evaluate(key => {
@@ -13,6 +13,27 @@ async function denyNextWrite(page: Page, key: string) {
     }
   }, key)
 }
+
+test('real settings survive reload and a fresh navigation on the seeded page', async ({ page }) => {
+  await openApp(page, { language: 'ro', theme: 'dark', saveSessions: false })
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await click(ro.navigation.settings)
+  await click(ro.settingsScreen.light)
+  await click('EN')
+  await click(en.settingsScreen.privacy)
+  const saving = page.getByRole('switch', { name: en.privacyData.saving })
+  await expect(saving).not.toBeChecked()
+  await saving.click()
+  await expect(saving).toBeChecked()
+  await page.reload()
+  await expect(page.getByTestId('today-screen')).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.goto('./')
+  await click(en.navigation.settings)
+  await click(en.settingsScreen.privacy)
+  await expect(saving).toBeChecked()
+})
 
 test('retrying one of two blocked choices does not change the other', async ({ page }) => {
   await openApp(page)
@@ -47,7 +68,8 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await expect(saving).toHaveAccessibleDescription(t.savingHint)
     await saving.click()
     await expect(saving).not.toBeChecked()
-    // Plain navigation: do not re-seed preferences on reload.
+    await page.reload()
+    await expect(page.getByText(t.savingOff)).toBeVisible()
     const tab = await context.newPage()
     await tab.setViewportSize({ width: 320, height: 568 })
     await tab.goto('./')
@@ -115,11 +137,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
 
   test(`onboarding reports a temporary saving choice (${language}/${theme})`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
-    await page.addInitScript(({ language, theme }) => {
-      localStorage.setItem('emot-id-language', language)
-      localStorage.setItem('emot-id-theme', theme)
-    }, { language, theme })
-    await page.goto('./')
+    await startWithPreferences(page, { language, theme, onboarding: true })
     const next = page.getByRole('button', { name: copy.onboarding.next })
     await next.click()
     await next.click()

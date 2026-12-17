@@ -4488,3 +4488,15 @@ Green: npm run check (957 unit tests), strict TypeScript for changed specs,
 192 production Chromium/WebKit cases. New coverage: 320px, both languages
 and themes, second tab without reseeding, IndexedDB before save and after
 reload, and two named words through the actual route.
+
+### [2026-12-18] #54 Seed Playwright preferences once
+
+#53 3a1923a deployed; smoke and 72/72 pinned live regressions passed.
+Red: four Chromium cases reproduced overwritten settings after reload,
+including opt-out during onboarding and reset with notifications suppressed.
+Dispose only the preference script after startup. Peer tabs navigate without
+seeding. Reuse the same startup in localization and onboarding tests.
+No product change.
+
+Green: npm run check (957 unit tests), strict TypeScript for changed specs,
+192 production Chromium/WebKit cases and 72/72 live cases with the new tests.

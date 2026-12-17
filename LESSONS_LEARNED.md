@@ -22,8 +22,9 @@ gitignored nested checkout can introduce a second ESLint/TypeScript root.
 Put concurrent Playwright output under ignored `test-results/` or outside
 the lint root too: trace resources can disappear mid-scan.
 
-**[2026-12-13]** Two-tab privacy tests: seed preferences in one tab only. Use plain navigation
-in the other; the openApp init script re-seeds settings on every navigation. Block storage and
+**[2026-12-18]** Two-tab privacy tests: seed preferences in one tab only. `openApp`
+seeds once per call, then disposes only its own script. Use plain `goto('./')`
+in the other tab and `reload()` to verify persistence. Block storage and
 foreground events as well as BroadcastChannel. Check persisted results, not just toggle state.
 Re-read opt-outs before side effects: localStorage and IndexedDB cannot share a transaction.
 
