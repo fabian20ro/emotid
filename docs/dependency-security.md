@@ -1,30 +1,26 @@
 # Dependency Security Review
 
-Reviewed December 13, 2026. Results describe the candidate lockfile, not the deployed site.
+Reviewed December 17, 2026 against main b952aa1 and the candidate lockfile.
 
 ## Current Disposition
 
-Full npm audit: **4 moderate entries**, down from 12 (1 critical, 11 moderate).
-Production-only: **zero**. npm includes indirect dependents and groups advisories by
-package. Dependabot reported eight individual development alerts on main (1 critical,
-2 high, 4 medium, 1 low). Five of those ranges no longer match; verify after merge.
+Full npm audit: **4 moderate entries**, down from 6 (1 critical, 5 moderate).
+Production-only: **zero** before and after. npm includes indirect dependents and
+groups advisories by package. Dependabot reported three medium development alerts
+on main: #33 (glob), #29 and #26 (minimatch). None is resolved by this patch.
 Neither a clean runtime audit nor a development label makes the build chain risk-free.
 
 ## Compatible Updates
 
-- [cross-spawn](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) 7.0.6 to 7.1.2:
-  ESLint and Workbox via glob/foreground-child. Addresses the critical Windows batch
-  invocation issue and [two](https://github.com/advisories/GHSA-m6qr-m48x-3xhh)
-  [related](https://github.com/advisories/GHSA-w3gc-668g-rf8f) Windows issues (#32, #28,
-  #31 in Dependabot). No browser process spawning. Windows contributors still need the fix.
-- [terser](https://github.com/advisories/GHSA-6jpm-p5cq-9q44) 5.46.0 to 5.51.4:
-  Vite and Workbox minification tooling; input source map disclosure (#27).
-- [minimatch](https://github.com/advisories/GHSA-3924-r96c-gp9w) 11.0.8 to 11.0.13
-  on both ESLint paths (#34). typescript-eslint 8.65.0 to 8.75.0 also moves its parser
-  from vulnerable minimatch 10 to 11.0.13 inside the existing dependency ranges.
+- [Vite](https://github.com/advisories/GHSA-p4f5-76q4-ffq7) 7.3.7 to 7.3.8:
+  critical issue in network-exposed development servers. Restart any running
+  development server after installing the updated lockfile.
+- [semver](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) 6.3.1 to 6.3.2
+  and 7.7.4 to 7.8.6 under make-dir: range parsing denial of service.
 
-Lockfile only for dependency changes. No peer bypass, new overrides, forced updates or
-PWA plugin downgrade. Existing Babel/EJS overrides unchanged.
+Only these three lockfile entries changed. No peer bypass or new overrides.
+The remaining npm proposal forces a downgrade of vite-plugin-pwa to 1.1.0,
+outside the declared range. Do not apply it.
 
 ## Remaining Workbox Path
 
