@@ -128,7 +128,7 @@ test.describe('Journal data trust', () => {
     await page.getByRole('button', { name: 'Delete everything' }).click()
     await expect(page.getByRole('status')).toContainText('Local data was deleted')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-    await expect(page.getByRole('switch', { name: 'Allow Google AI Mode links' })).toBeChecked()
+    await expect(page.getByRole('switch', { name: 'Allow Google AI Mode links' })).not.toBeChecked()
     expect(await page.evaluate(() => ({
       sound: localStorage.getItem('emot-id-sound-muted'),
       reminder: localStorage.getItem('emot-id-daily-reminder-enabled'),

@@ -16,14 +16,15 @@ interface PrivacyDataScreenProps {
   onExternalAIChange: (enabled: boolean) => void
   onExport: () => Promise<void>
   onClear: () => Promise<void>
+  onResetPreferences: () => boolean
 }
 
-export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSaving, unconfirmedAI, onBack, onSaveSessionsChange, onExternalAIChange, onExport, onClear }: PrivacyDataScreenProps) {
+export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSaving, unconfirmedAI, onBack, onSaveSessionsChange, onExternalAIChange, onExport, onClear, onResetPreferences }: PrivacyDataScreenProps) {
   const { section } = useLanguage()
   const t = section('privacyData')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [pending, setPending] = useState<'export' | 'clear' | null>(null)
-  const [feedback, setFeedback] = useState<{ type: 'status' | 'alert'; key: 'exportSuccess' | 'dataError' | 'clearSuccess' | 'clearError' } | null>(null)
+  const [feedback, setFeedback] = useState<{ type: 'status' | 'alert'; key: 'exportSuccess' | 'dataError' | 'clearSuccess' | 'clearError' | 'resetError' } | null>(null)
   const closeConfirm = useCallback(() => {
     if (pending !== 'clear') setConfirmOpen(false)
   }, [pending])
@@ -43,18 +44,28 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
     }
   }
 
+  const resetPreferences = () => {
+    if (onResetPreferences()) {
+      setFeedback({ type: 'status', key: 'clearSuccess' })
+      clearTriggerRef.current?.focus()
+    } else {
+      setFeedback({ type: 'alert', key: 'resetError' })
+    }
+  }
+
   const clearData = async () => {
     setPending('clear')
     setFeedback(null)
     try {
       await onClear()
-      setConfirmOpen(false)
-      setFeedback({ type: 'status', key: 'clearSuccess' })
     } catch {
       setFeedback({ type: 'alert', key: 'clearError' })
+      return
     } finally {
       setPending(null)
     }
+    setConfirmOpen(false)
+    resetPreferences()
   }
 
   return (
@@ -73,6 +84,9 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
       <button type="button" className="secondary-button mt-6" disabled={pending !== null} onClick={() => { void exportData() }}><Download size={19} aria-hidden="true" />{pending === 'export' ? t.exporting : t.export}</button>
       <button ref={clearTriggerRef} type="button" className="danger-button mt-3" disabled={pending !== null} onClick={() => { setFeedback(null); setConfirmOpen(true) }}><Trash2 size={19} aria-hidden="true" />{t.clear}</button>
       {feedback && !confirmOpen && <p className="privacy-feedback" role={feedback.type}>{t[feedback.key]}</p>}
+      {feedback?.key === 'resetError' && (
+        <button type="button" className="secondary-button mt-3" onClick={resetPreferences}>{t.retryReset}</button>
+      )}
 
       {confirmOpen && (
         <ModalShell

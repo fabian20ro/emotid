@@ -22,12 +22,11 @@ export interface PreferenceSnapshot {
   dismissedHints: string[]
 }
 
-const PREFERENCE_KEYS: StorageKey[] = [
+// Missing privacy keys mean enabled. Never remove them, even during reset.
+const RESET_KEYS: Exclude<StorageKey, PrivacyKey | 'onboarded'>[] = [
   'model',
   'language',
-  'saveSessions',
   'dimensionalAxisHintSeen',
-  'allowExternalAI',
   'theme',
 ]
 
@@ -101,28 +100,42 @@ function getPreferenceSnapshot(): PreferenceSnapshot {
   }
 }
 
-function resetPreferences(): void {
-  const local = getStorage()
-  if (!local) return
+function resetPreferences(): boolean {
+  let local: Storage | null
+  try {
+    local = getStorage()
+  } catch {
+    return false
+  }
+  if (!local) return false
+  let complete = true
   const keysToRemove: string[] = [
-    ...PREFERENCE_KEYS.map((key) => KEYS[key]),
+    ...RESET_KEYS.map((key) => KEYS[key]),
     ...LEGACY_PREFERENCE_KEYS,
   ]
   try {
-    for (let index = 0; index < local.length; index++) {
-      const key = local.key(index)
-      if (key?.startsWith(`${PREFIX}hint-`)) keysToRemove.push(key)
+    const length = local.length
+    for (let index = 0; index < length; index++) {
+      try {
+        const key = local.key(index)
+        if (key === null) complete = false
+        else if (key.startsWith(`${PREFIX}hint-`)) keysToRemove.push(key)
+      } catch {
+        complete = false
+      }
     }
   } catch {
-    // localStorage unavailable
+    complete = false
   }
   for (const key of keysToRemove) {
     try {
       local.removeItem(key)
+      if (local.getItem(key) !== null) complete = false
     } catch {
-      // localStorage unavailable
+      complete = false
     }
   }
+  return complete
 }
 
 function isHintDismissed(modelId: string): boolean {

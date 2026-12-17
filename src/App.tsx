@@ -162,12 +162,14 @@ function AppContent() {
       const failures = results.filter((result) => result.status === 'rejected')
       if (failures.length) throw new AggregateError(failures.map((result) => result.reason), 'Local data was not fully deleted')
     })
-    storage.resetPreferences()
+  }, [chainDraft, clearAllChains, clearAllSessions, runExclusiveReset])
+
+  const resetPreferences = useCallback(() => {
+    if (!storage.resetPreferences()) return false
     setLanguage(navigator.language.startsWith('ro') ? 'ro' : 'en')
-    setSaving(true)
-    setExternalAI(true)
     setTheme('light')
-  }, [chainDraft, clearAllChains, clearAllSessions, runExclusiveReset, setExternalAI, setLanguage, setSaving])
+    return true
+  }, [setLanguage])
 
   const deleteJournalSession = useCallback(async (sessionId: string) => {
     await removeSession(sessionId)
@@ -212,7 +214,7 @@ function AppContent() {
           }} />
         )
       case 'privacy':
-        return <PrivacyDataScreen unconfirmedSaving={unconfirmedSaving} unconfirmedAI={unconfirmedAI} saveSessions={saveSessions} allowExternalAI={allowExternalAI} onBack={navigation.back} onSaveSessionsChange={setSaving} onExternalAIChange={setExternalAI} onExport={exportData} onClear={clearData} />
+        return <PrivacyDataScreen unconfirmedSaving={unconfirmedSaving} unconfirmedAI={unconfirmedAI} saveSessions={saveSessions} allowExternalAI={allowExternalAI} onBack={navigation.back} onSaveSessionsChange={setSaving} onExternalAIChange={setExternalAI} onExport={exportData} onClear={clearData} onResetPreferences={resetPreferences} />
       case 'support':
         return <SupportScreen onBack={navigation.back} />
       case 'granularity':
@@ -222,7 +224,7 @@ function AppContent() {
       default:
         return null
     }
-  }, [allowExternalAI, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, completeCheckIn, completeQuick, completion, deleteJournalSession, destination, exportData, finishCheckIn, journalPagination, navigation, retryBaseSave, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, staleReflection, unconfirmedSaving, unconfirmedAI])
+  }, [allowExternalAI, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, deleteJournalSession, destination, exportData, finishCheckIn, journalPagination, navigation, retryBaseSave, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, staleReflection, unconfirmedSaving, unconfirmedAI])
 
   if (onboardingMode === 'initial') {
     return (

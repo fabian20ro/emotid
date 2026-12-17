@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { completeQuick, openApp, openSettings, recordCounts } from './helpers'
+import { completeQuick, openApp, openSettings, recordCounts, suppressNotifications } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 import { expectAccessibleTextContrast } from './contrast'
@@ -16,15 +16,6 @@ async function clearData(page: Page) {
   await page.getByRole('button', { name: 'Delete all local data', exact: true }).click()
   await page.getByRole('button', { name: 'Delete everything', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('Local data was deleted')
-}
-
-async function suppressNotifications(page: Page) {
-  await page.addInitScript(() => {
-    Object.defineProperty(window, 'BroadcastChannel', { value: undefined })
-    for (const event of ['focus', 'pageshow', 'storage', 'visibilitychange']) {
-      window.addEventListener(event, (e) => e.stopImmediatePropagation(), true)
-    }
-  })
 }
 
 for (const notifications of [true, false]) {

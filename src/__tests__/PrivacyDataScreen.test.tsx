@@ -13,6 +13,7 @@ function renderPrivacy(overrides: Partial<React.ComponentProps<typeof PrivacyDat
     onExternalAIChange: vi.fn(),
     onExport: vi.fn().mockResolvedValue(undefined),
     onClear: vi.fn().mockResolvedValue(undefined),
+    onResetPreferences: () => true,
     ...overrides,
   }
   return { ...render(<LanguageProvider><PrivacyDataScreen {...props} /></LanguageProvider>), props }
@@ -20,6 +21,20 @@ function renderPrivacy(overrides: Partial<React.ComponentProps<typeof PrivacyDat
 
 describe('PrivacyDataScreen', () => {
   beforeEach(() => localStorage.clear())
+
+  it('retries only preferences after confirmed journal deletion', async () => {
+    const onResetPreferences = vi.fn().mockReturnValueOnce(false).mockReturnValue(true)
+    const { props } = renderPrivacy({ onResetPreferences })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all local data' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Google AI Mode')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete everything' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not verify')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry preference reset' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Local data was deleted')
+    expect(props.onClear).toHaveBeenCalledOnce()
+    expect(onResetPreferences).toHaveBeenCalledTimes(2)
+  })
 
   it('reports incomplete deletion inside the open dialog and permits retry', async () => {
     const onClear = vi.fn().mockRejectedValueOnce(new Error('partial failure')).mockResolvedValue(undefined)
