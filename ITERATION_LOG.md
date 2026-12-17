@@ -4469,3 +4469,8 @@ Green: npm run check (957 unit tests), strict TypeScript for changed specs,
 WebKit. Includes 320px, enlarged text, keyboard, 5,000 exercises and export.
 Follow-up: synthetic multi-word named entries can show a singular relationship
 label. Check real named routes before changing copy in #53.
+
+CI follow-up: both browser shards timed out on a draft-navigation locator
+that still used private note text. Locate the action instead and verify the
+saved note in detail after discarding a different draft. All 36 additional
+navigation cases passed locally, plus strict TypeScript and lint.

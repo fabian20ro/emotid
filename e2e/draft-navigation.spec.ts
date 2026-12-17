@@ -109,7 +109,7 @@ for (const language of ['en', 'ro'] as const) {
       await expect(page.getByRole('textbox', { name: chain.noticed })).toHaveValue('Tension')
       await page.getByRole('button', { name: chain.save }).click()
       await page.getByRole('button', { name: chain.done, exact: true }).click()
-      await page.getByRole('button', { name: /Unfinished thought/ }).click()
+      await page.getByRole('button', { name: new RegExp(`^${copy.journalScreen.openExercises}:`) }).click()
       await page.getByRole('button', { name: chain.newEntry }).click()
       await expect(page.getByRole('textbox', { name: chain.situation })).toHaveValue('')
       await page.getByRole('textbox', { name: chain.situation }).fill('Discard only this')
@@ -131,7 +131,12 @@ for (const language of ['en', 'ro'] as const) {
       await expect(page.getByRole('textbox', { name: chain.situation })).toHaveValue('')
       await expect(page.getByRole('textbox', { name: chain.situation })).toBeFocused()
       await page.getByRole('button', { name: chain.readEntries }).click()
-      await expect(page.getByRole('button', { name: /Unfinished thought/ })).toBeVisible()
+      const saved = page.getByRole('button', { name: new RegExp(`^${chain.readEntry} 1\\b`) })
+      await expect(saved).not.toHaveAccessibleName(/Unfinished thought/)
+      await saved.click()
+      const detail = page.getByTestId('chain-entry-detail')
+      await expect(detail).toContainText('Unfinished thought')
+      await expect(detail).not.toContainText('Discard only this')
     })
   }
 }
