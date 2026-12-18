@@ -4684,3 +4684,23 @@ Today privacy checks passed. Local gates passed, including strict checks
 of changed specs, 980 unit tests and 850/850 production Playwright cases
 without retries. After merge repeat the live matrix and withdraw-fit;
 keep delayed/failing write injection local.
+
+### [2026-12-18] Recover after a failed IndexedDB open (review C)
+
+Red: both repositories reused a rejected opening promise. Chromium and
+WebKit on isolated #62 still reported a failed save after storage recovered.
+Concurrent callers now share one attempt; the next operation can reopen
+after failure. Metadata setup exceptions and aborts close the connection.
+Blocked upgrades and invalidated tabs remain closed to further operations.
+
+Second red: even after a successful retry, Today still reported unavailable
+history. Reuse the initial read after a successful write in error state.
+Only a complete successful read clears that error. Tested late reads after
+clear, missed opt-out, stale writes and failed rereads. No schema change,
+automatic retry loop or data reset.
+
+Verification: project gates, strict spec type check, 994 unit tests,
+10 hydration contracts and 860/860 production Playwright tests without
+retries. Both engines also preserved a previous reflection alongside the
+new one before reload. Baseline #62 (414991a): CodeQL, Pages smoke,
+72 live regressions and 26 withdrawal checks passed.

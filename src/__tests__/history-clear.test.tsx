@@ -9,6 +9,33 @@ vi.mock('../data/session-repo', () => ({ sessionHistory: { subscribe: () => () =
 vi.mock('../data/chain-analysis-repo', () => ({ exerciseHistory: { subscribe: () => () => {} }, getAllChainAnalyses: repos.load, clearAllChainAnalyses: repos.clear, saveChainAnalysis: repos.save }))
 beforeEach(() => { vi.resetAllMocks(); repos.clear.mockResolvedValue(undefined) })
 
+it.each([true, false])('only clears a history error after a complete reread (available: %s)', async available => {
+  const history = { subscribe: () => () => {}, check: vi.fn() }
+  const load = repos.load.mockRejectedValue(new Error('unavailable'))
+  const { result } = renderHook(() => useHistoryRecords(load, history))
+  await waitFor(() => expect(result.current.error).toBe(true))
+  if (available) load.mockResolvedValue([{ id: 'new' }, { id: 'older' }])
+  await act(() => result.current.save({ id: 'new' }, async () => {}))
+  await waitFor(() => expect(load).toHaveBeenCalledTimes(2))
+  expect(result.current.error).toBe(!available)
+  if (available) expect(result.current.records).toEqual([{ id: 'new' }, { id: 'older' }])
+})
+
+it('does not repopulate history when a recovery read finishes after clear', async () => {
+  const history = { subscribe: () => () => {}, check: vi.fn() }
+  let finish!: (rows: { id: string }[]) => void
+  const load = repos.load.mockRejectedValueOnce(new Error('unavailable'))
+    .mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  const { result } = renderHook(() => useHistoryRecords(load, history))
+  await waitFor(() => expect(result.current.error).toBe(true))
+  await act(() => result.current.save({ id: 'new' }, async () => {}))
+  expect(load).toHaveBeenCalledTimes(2)
+  act(() => result.current.clear())
+  await act(async () => { finish([{ id: 'old' }, { id: 'new' }]) })
+  expect(result.current.records).toEqual([])
+  expect(result.current.error).toBe(false)
+})
+
 it('filters late hydration without replacing a newer local save', async () => {
   let reconcile!: (keys: Set<string>) => void
   const history = {

@@ -17,6 +17,7 @@ export function createGuardedStore(database: string, records: string, canPut = (
   const listeners = new Set<HistoryListener>()
 
   const open = () => {
+    if (getStorageInvalidation()) return Promise.reject(new StaleStorageError())
     opening ??= new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open(database, 2)
       let blocked = false
@@ -35,16 +36,28 @@ export function createGuardedStore(database: string, records: string, canPut = (
         const db = request.result
         if (blocked) { db.close(); return }
         db.onversionchange = () => { db.close(); invalidateStorage('upgrade') }
-        const tx = db.transaction(META)
-        const read = tx.objectStore(META).get(EPOCH)
-        const revision = tx.objectStore(META).get(DELETION)
-        tx.oncomplete = () => {
-          epoch = read.result ?? '0'
-          deletion = revision.result
-          resolve(db)
+        try {
+          const tx = db.transaction(META)
+          const read = tx.objectStore(META).get(EPOCH)
+          const revision = tx.objectStore(META).get(DELETION)
+          tx.oncomplete = () => {
+            epoch = read.result ?? '0'
+            deletion = revision.result
+            resolve(db)
+          }
+          tx.onabort = () => {
+            db.close()
+            reject(tx.error ?? new DOMException('Metadata read aborted', 'AbortError'))
+          }
+        } catch (error) {
+          db.close()
+          reject(error)
         }
-        tx.onabort = () => { db.close(); reject(tx.error) }
       }
+    }).catch(error => {
+      // Share this failure with current callers, but let the next operation try again.
+      opening = undefined
+      throw error
     })
     return opening
   }

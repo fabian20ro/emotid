@@ -7,6 +7,7 @@ export function useHistoryRecords<T extends { id: string }>(load: () => Promise<
   const [records, setRecords] = useState<T[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [reload, setReload] = useState(0)
   const generation = useRef(0)
   const changes = useRef(0)
 
@@ -29,6 +30,7 @@ export function useHistoryRecords<T extends { id: string }>(load: () => Promise<
     })
     load().then(loaded => {
       if (!active || started !== generation.current) return
+      setError(false)
       const snapshot = retained
       setRecords(previous => {
         if (!snapshot && !previous.length) return loaded
@@ -43,7 +45,7 @@ export function useHistoryRecords<T extends { id: string }>(load: () => Promise<
       retained = undefined
     })
     return () => { active = false; unsubscribe() }
-  }, [load, history])
+  }, [load, history, reload])
 
   const save = useCallback(async (record: T, write: () => Promise<void>) => {
     const started = generation.current
@@ -52,8 +54,10 @@ export function useHistoryRecords<T extends { id: string }>(load: () => Promise<
     if (revision !== changes.current && !await history.check(record.id)) return
     if (started === generation.current) {
       setRecords(previous => [record, ...previous.filter(item => item.id !== record.id)])
+      // One successful write does not prove that the rest of the history is readable.
+      if (error) setReload(previous => previous + 1)
     }
-  }, [history])
+  }, [error, history])
 
   const remove = useCallback((id: string) => {
     setRecords(previous => previous.filter(record => record.id !== id))

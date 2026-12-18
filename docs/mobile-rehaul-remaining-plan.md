@@ -8,26 +8,14 @@ and release scope in `docs/releases/v0.1.6.md`. Maintenance does not move that t
 
 ## Maintenance
 
-After the Today disclosure (D) and reversible fit answers (G), the next
-priority by psychology score is C (7). Keep F (5) deferred.
+After #63 merges, verify the deployed revision, Pages smoke and
+[live matrix](release-quality-gates.md#opt-in-live-regression-matrix).
+Keep IndexedDB fault injection on local production builds.
 
-### #63: Retry a transient IndexedDB open failure (C)
-
-1. Reproduce a single failed open in `createGuardedStore`, both a synchronous
-   exception and an asynchronous request error. Concurrent callers should
-   share one attempt; the next explicit attempt should succeed without reload.
-2. Release only the failed opening promise for a recoverable failure. Keep
-   successful connection reuse, blocked-upgrade handling, epoch and deletion
-   invalidation intact. No automatic retry loop or storage reset.
-3. Test the metadata read abort, a blocked upgrade and deletion from another
-   tab. Never revive stale writes. Cover both repositories sharing the store.
-4. Playwright: simulate a transient failure, retry via the visible action and
-   reload. Verify one record with the latest detail; verify no write after
-   opt-out. Run project checks and production browser tests. After publication
-   verify the exact revision and [live matrix](release-quality-gates.md#opt-in-live-regression-matrix).
-
-Keep cross-tab addition/edit sync (F) deferred until evidence warrants the
-complexity. Missed-deletion checks remain independent of notifications.
+The only deferred cross-review item is F (5/10): syncing additions and
+edits across tabs. Revisit only if stale views cause a demonstrated problem.
+Prefer a revision check on return over unconditional full history reads.
+Never overwrite drafts or weaken deletion checks when notifications fail.
 
 ## Revisit only with evidence
 

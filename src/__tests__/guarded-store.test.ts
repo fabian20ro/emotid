@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
+import { IDBDatabase, IDBFactory, IDBObjectStore } from 'fake-indexeddb'
 
 beforeEach(() => {
   vi.resetModules()
@@ -22,6 +22,59 @@ async function stored(name: string, store: string) {
 }
 
 for (const [database, records] of [['emot-id-sessions', 'sessions'], ['emot-id-chain-analysis', 'entries']]) {
+  it.each(['throw', 'request', 'metadata', 'transaction'] as const)(`${records}: shares a failed %s open and retries only on demand`, async failure => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const store = createGuardedStore(database, records)
+    const original = indexedDB.open.bind(indexedDB)
+    const open = vi.spyOn(indexedDB, 'open')
+    if (failure === 'throw') {
+      open.mockImplementationOnce(() => { throw new DOMException('Unavailable', 'UnknownError') })
+    } else if (failure === 'request') {
+      open.mockImplementationOnce((name, version) => {
+        const request = original(name, version)
+        request.addEventListener('upgradeneeded', () => request.transaction!.abort())
+        return request
+      })
+    } else if (failure === 'transaction') {
+      vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementationOnce(() => {
+        throw new DOMException('Unavailable', 'InvalidStateError')
+      })
+    } else {
+      const get = IDBObjectStore.prototype.get
+      vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementationOnce(function (key) {
+        const request = get.call(this, key)
+        request.addEventListener('success', () => this.transaction.abort())
+        return request
+      })
+    }
+    const attempts = await Promise.allSettled([store.values(), store.put('old', 1)])
+    expect(attempts.map(result => result.status)).toEqual(['rejected', 'rejected'])
+    for (const result of attempts) {
+      if (result.status === 'rejected') expect(result.reason).toBeTruthy()
+    }
+    expect(open).toHaveBeenCalledTimes(1)
+    await Promise.all([store.put('new', 2), store.values()])
+    expect(await store.values()).toEqual([2])
+    expect(open).toHaveBeenCalledTimes(2)
+  })
+
+  it(`${records}: a recovered connection still rejects stale writes after an unannounced clear`, async () => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const a = createGuardedStore(database, records)
+    const b = createGuardedStore(database, records)
+    await b.put('existing', 1)
+    const open = vi.spyOn(indexedDB, 'open').mockImplementationOnce(() => {
+      throw new DOMException('Unavailable', 'UnknownError')
+    })
+    await expect(a.values()).rejects.toMatchObject({ name: 'UnknownError' })
+    expect(await a.values()).toEqual([1])
+    await b.clear()
+    await expect(a.put('existing', 2)).rejects.toMatchObject({ name: 'StaleStorageError' })
+    await expect(a.put('existing', 3)).rejects.toMatchObject({ name: 'StaleStorageError' })
+    expect(open).toHaveBeenCalledTimes(2)
+    expect(await stored(database, records)).toEqual([])
+  })
+
   it(`${records}: old clients cannot write or export after clear without notifications`, async () => {
     const { createGuardedStore } = await import('../data/guarded-store')
     const a = createGuardedStore(database, records)
@@ -57,6 +110,22 @@ for (const [database, records] of [['emot-id-sessions', 'sessions'], ['emot-id-c
     expect(await b.values()).toEqual([4])
   })
 }
+
+it('does not retry a blocked upgrade or reuse its late connection', async () => {
+  const legacy = await new Promise<IDBDatabase>(resolve => {
+    const request = indexedDB.open('blocked', 1)
+    request.onsuccess = () => resolve(request.result)
+  })
+  const { createGuardedStore } = await import('../data/guarded-store')
+  const store = createGuardedStore('blocked', 'rows')
+  const open = vi.spyOn(indexedDB, 'open')
+  const close = vi.spyOn(IDBDatabase.prototype, 'close')
+  await expect(store.values()).rejects.toThrow('Close older app tabs')
+  legacy.close()
+  await vi.waitFor(() => expect(close).toHaveBeenCalledTimes(2))
+  await expect(store.put('stale', 1)).rejects.toThrow()
+  expect(open).toHaveBeenCalledTimes(1)
+})
 
 it('upgrades v1 in place without changing record keys or values', async () => {
   await new Promise<void>((resolve) => {
