@@ -76,6 +76,7 @@ function renderReflection(
   const onBack = vi.fn()
   const onReturn = vi.fn()
   const onRetryBaseSave = vi.fn()
+  const onFitChange = vi.fn<(detail: ReflectionDetail) => Promise<ReflectionSaveOutcome>>().mockResolvedValue('saved')
   render(
     <LanguageProvider>
       <ChangeLanguage />
@@ -87,14 +88,49 @@ function renderReflection(
         onBack={onBack}
         onRetryBaseSave={onRetryBaseSave}
         onSave={onSave}
+        onFitChange={onFitChange}
         onReturn={onReturn}
       />
     </LanguageProvider>,
   )
-  return { onSave, onBack, onReturn, onRetryBaseSave }
+  return { onSave, onBack, onReturn, onRetryBaseSave, onFitChange }
 }
 
 describe('ReflectionScreen word ownership', () => {
+  it.each(['yes', 'partly', 'no'] as const)('withdraws %s without dropping a checked word', async answer => {
+    const user = userEvent.setup()
+    const { onFitChange, onSave } = renderReflection([result('love'), result('gratitude')], { route: 'body' })
+    const t = en.reflectionScreen
+    const chosen = screen.getByRole('checkbox', { name: 'gratitude' })
+    await user.click(chosen)
+    const button = screen.getByRole('button', { name: t[answer] })
+    await user.click(button)
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    onFitChange.mockClear()
+    await user.keyboard('{Enter}')
+    expect(button).toHaveFocus()
+    expect(screen.queryByRole('button', { pressed: true })).not.toBeInTheDocument()
+    expect(screen.queryByText(t.mismatchTitle)).not.toBeInTheDocument()
+    expect(chosen).toBeChecked()
+    const detail = { reflectionAnswer: undefined, selectedResultIds: ['gratitude'] }
+    expect(onFitChange).toHaveBeenCalledExactlyOnceWith(detail)
+    await user.click(screen.getByRole('button', { name: t.done }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining(detail))
+  })
+
+  it('switches answers directly and removes the partial hint when withdrawn', async () => {
+    const user = userEvent.setup()
+    const { onFitChange } = renderReflection([result('love')])
+    const t = en.reflectionScreen
+    await user.click(screen.getByRole('button', { name: t.yes }))
+    const partly = screen.getByRole('button', { name: t.partly })
+    await user.click(partly)
+    expect(screen.getByText(t.partlyHint)).toBeVisible()
+    await user.click(partly)
+    expect(screen.queryByText(t.partlyHint)).not.toBeInTheDocument()
+    expect(onFitChange.mock.calls.map(([detail]) => detail.reflectionAnswer)).toEqual(['yes', 'partly', undefined])
+  })
+
   it('does not describe a rejected word as a suggested label', async () => {
     renderReflection([result('anxiety')], { route: 'words' })
     await userEvent.click(screen.getByRole('button', { name: en.reflectionScreen.no }))
@@ -156,7 +192,7 @@ describe('ReflectionScreen need selection', () => {
     })
   })
 
-  it('clears both chosen identities when the user rejects the result', async () => {
+  it.each([false, true])('keeps the need and step cleared after rejection (withdrawn: %s)', async withdrawn => {
     const { onSave } = renderReflection([result('anxiety', 'grounding')])
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: en.reflectionScreen.exploreMore }))
@@ -165,9 +201,11 @@ describe('ReflectionScreen need selection', () => {
     await user.click(screen.getByRole('button', { name: en.reflectionScreen.stepConnect }))
     await user.click(screen.getByRole('button', { name: en.navigation.back, exact: true }))
     await user.click(screen.getByRole('button', { name: en.navigation.back, exact: true }))
-    await user.click(screen.getByRole('button', { name: en.reflectionScreen.no, exact: true }))
-    await user.click(screen.getByRole('button', { name: en.reflectionScreen.finishWithoutLabel }))
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ reflectionAnswer: 'no',
+    const reject = screen.getByRole('button', { name: en.reflectionScreen.no, exact: true })
+    await user.click(reject)
+    if (withdrawn) await user.click(reject)
+    await user.click(screen.getByRole('button', { name: withdrawn ? en.reflectionScreen.done : en.reflectionScreen.finishWithoutLabel }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ reflectionAnswer: withdrawn ? undefined : 'no',
       selectedNeedId: undefined, selectedNeed: undefined, nextStepId: undefined, nextStep: undefined }))
   })
   it.each(['en', 'ro'] as const)('keeps a chosen need across a language change from %s', async (language) => {

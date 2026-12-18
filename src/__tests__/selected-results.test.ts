@@ -30,6 +30,22 @@ it.each([undefined, 'partly'] as const)('counts only explicitly chosen words wit
   expect(valence.total).toBe(1)
 })
 
+it.each([
+  { selected: undefined },
+  { selected: ['gratitude'] },
+  { selected: results.map(item => item.id) },
+])('withdrawal keeps only independently selected words for patterns: $selected', ({ selected }) => {
+  const confirmed = addReflectionDetail(base, { reflectionAnswer: 'yes', selectedResultIds: selected })
+  const [withdrawn] = decodeSessions([addReflectionDetail(confirmed, { selectedResultIds: selected })])
+  expect(withdrawn.reflectionAnswer).toBeUndefined()
+  expect(withdrawn.explicitFit).toBeUndefined()
+  expect(withdrawn.selectedResultIds).toEqual(selected)
+  expect(isSessionEligibleForPatterns(withdrawn)).toBe(!!selected)
+  const { valence } = getJournalSummary([withdrawn])
+  expect(valence.entries).toBe(selected ? 1 : 0)
+  expect(valence.total).toBe(selected?.length ?? 0)
+})
+
 it('distinguishes untouched, none, rejected and legacy global answers', () => {
   expect(isSessionEligibleForPatterns(base)).toBe(false)
   expect(isSessionEligibleForPatterns({ ...base, reflectionAnswer: 'partly' })).toBe(false)

@@ -4665,3 +4665,22 @@ the rejected-choice journey; final production run 820/820 without retries.
 Baseline #60 (faeef87): CodeQL, Pages smoke, 72 live regressions and 26
 Body Compass cases passed from the deployed revision. After merge repeat
 the matrix and Today privacy checks; keep chunk interception local.
+
+### [2026-12-18] Reversible fit answers (review G)
+
+Red: four component cases and both mobile engines kept the same answer
+pressed after a second activation. Derive the next answer once in chooseFit;
+the draft and immediate save use the same value. Withdrawing does not
+deselect words or restore a need or step discarded by rejection.
+
+Checked EN/RO, both themes, keyboard and touch, none/one/all words, Today
+after reveal, Journal after reload, patterns, Google gating and saving off.
+Delayed acknowledgment and failed-write retry tests reload before Done so
+a later write cannot mask a stale answer. Inspected RO dark 320px focus.
+No new persisted state, policy changes or query changes.
+
+Baseline #61 (58a2737): CodeQL, Pages smoke, 72 live regressions and 8
+Today privacy checks passed. Local gates passed, including strict checks
+of changed specs, 980 unit tests and 850/850 production Playwright cases
+without retries. After merge repeat the live matrix and withdraw-fit;
+keep delayed/failing write injection local.

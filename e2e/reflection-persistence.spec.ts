@@ -105,6 +105,44 @@ async function captureSessionWriteDiagnostics(page: Page) {
 }
 
 test.describe('Reflection persistence trust', () => {
+  for (const scenario of ['delayed', 'retry'] as const) {
+    test(`withdrawn fit survives reload after a ${scenario} write`, async ({ page }) => {
+      if (scenario === 'delayed') await holdTransactionCompletions(page)
+      else await failSessionWriteAttempts(page, [3])
+      await openApp(page)
+      await completeQuick(page)
+      const saved = () => expect(page.locator('.session-save-status')).toContainText('Reflection saved')
+      const release = async () => {
+        await expect.poll(() => page.evaluate(() => (window as InstrumentedWindow).__pendingSessionTransactions)).toBe(1)
+        await page.evaluate(() => (window as InstrumentedWindow).__releaseSessionTransactions())
+      }
+      if (scenario === 'delayed') await release()
+      await saved()
+      const yes = page.getByRole('button', { name: 'Yes', exact: true })
+      await yes.click()
+      await expect(yes).toHaveAttribute('aria-pressed', 'true')
+      if (scenario === 'retry') await saved()
+      await yes.click()
+      await expect(yes).toHaveAttribute('aria-pressed', 'false')
+      if (scenario === 'delayed') {
+        await release()
+        await release()
+      } else {
+        await page.getByRole('button', { name: 'Try saving again' }).click()
+      }
+      await saved()
+      await page.reload()
+      await page.getByRole('button', { name: 'Journal', exact: true }).click()
+      const row = page.locator('.journal-list button')
+      await expect(row).toHaveCount(1)
+      await expect(row).toContainText('Chosen word')
+      await row.click()
+      const detail = page.getByTestId('session-detail-screen')
+      await expect(detail).toContainText('What you named')
+      await expect(detail).not.toContainText('How it fit')
+    })
+  }
+
   test('keeps the one-tap exit visible on a compact mobile viewport', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
     await openApp(page)

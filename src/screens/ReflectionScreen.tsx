@@ -139,10 +139,11 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   }
 
   const chooseFit = (answer: ReflectionAnswer) => {
-    setFit(answer)
+    const nextFit = fit === answer ? undefined : answer
+    setFit(nextFit)
     setNextStepId(undefined)
-    if (answer === 'no') setSelectedNeedId(undefined)
-    void onFitChange?.({ reflectionAnswer: answer, selectedResultIds }).catch(() => {
+    if (nextFit === 'no') setSelectedNeedId(undefined)
+    void onFitChange?.({ reflectionAnswer: nextFit, selectedResultIds }).catch(() => {
       // The workflow's persistent save-status/retry controls own this failure.
     })
   }

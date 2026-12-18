@@ -1,0 +1,59 @@
+import { expect, test } from '@playwright/test'
+import { openChestWarmthSuggestions, recordCounts, revealRecent } from './helpers'
+import en from '../src/i18n/en.json' with { type: 'json' }
+import ro from '../src/i18n/ro.json' with { type: 'json' }
+
+test.use({ viewport: { width: 320, height: 568 }, serviceWorkers: 'block' })
+
+for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  const copy = language === 'en' ? en : ro
+  const t = copy.reflectionScreen
+  for (const answer of ['yes', 'partly', 'no'] as const) {
+    test(`withdraw ${answer} without changing words (${language}/${theme})`, async ({ page }) => {
+      await openChestWarmthSuggestions(page, language, theme)
+      const choices = page.getByRole('checkbox')
+      const words = await page.locator('.result-choice strong').allTextContents()
+      expect(words).toHaveLength(4)
+      const count = answer === 'yes' ? 0 : answer === 'partly' ? 1 : 4
+      for (let i = 0; i < count; i++) await choices.nth(i).check()
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      const fit = button(t[answer])
+      await fit.click()
+      await expect(fit).toHaveAttribute('aria-pressed', 'true')
+      if (theme === 'dark') await fit.press('Space')
+      else await fit.tap()
+      await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
+      await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(count)
+      await expect(page.getByText(t.mismatchTitle)).toHaveCount(0)
+      await button(t.exploreMore).click()
+      await expect(page.getByTestId('external-ai-link')).toHaveCount(count ? 1 : 0)
+      await button(t.done).click()
+      await revealRecent(page)
+      const relationship = count ? 'chosen' : 'suggested'
+      const label = copy.journalScreen.relationship[relationship]
+      await expect(page.locator('.recent-thread')).toContainText(label)
+      await page.reload()
+      await button(copy.navigation.journal).click()
+      const row = page.locator('.journal-list button')
+      await expect(row).toHaveCount(1)
+      await expect(row).toContainText(label)
+      await row.click()
+      const detail = page.getByTestId('session-detail-screen')
+      await expect(detail.getByText(copy.sessionDetail.relationship[relationship], { exact: true })).toBeVisible()
+      await expect(detail.getByText(copy.sessionDetail.fit, { exact: true })).toHaveCount(0)
+      await expect(detail.getByText(copy.sessionDetail.groupFit, { exact: true })).toHaveCount(0)
+      await expect(detail).toContainText(count === 1 ? words[0] : words.join(', '))
+    })
+  }
+}
+
+test('withdrawing while saving is off creates no records', async ({ page }) => {
+  await openChestWarmthSuggestions(page, 'ro', 'dark', false)
+  const fit = page.getByRole('button', { name: ro.reflectionScreen.yes, exact: true })
+  await fit.click()
+  await fit.click()
+  await expect(fit).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('button', { name: ro.reflectionScreen.done }).click()
+  await expect(page.getByTestId('today-screen')).toBeVisible()
+  expect(await recordCounts(page)).toEqual([0, 0])
+})
