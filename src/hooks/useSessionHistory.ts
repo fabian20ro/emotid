@@ -1,49 +1,23 @@
-import { useState, useCallback, useEffect, useRef } from 'react'
-import { saveSession, getAllSessions, deleteSession, clearAllSessions } from '../data/session-repo'
+import { useCallback } from 'react'
+import { sessionHistory, getAllSessions, saveSession, deleteSession, clearAllSessions } from '../data/session-repo'
 import type { Session } from '../data/types'
+import { useHistoryRecords } from './useHistoryRecords'
 
 export function useSessionHistory() {
-  const [sessions, setSessions] = useState<Session[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
-  const revision = useRef(0)
+  const { records, loading, error, save: commit, remove: forget, clear } = useHistoryRecords(getAllSessions, sessionHistory)
 
-  useEffect(() => {
-    const started = revision.current
-    let active = true
-    getAllSessions()
-      .then((loaded) => {
-        if (!active || started !== revision.current) return
-        setSessions(loaded)
-        setError(false)
-      })
-      .catch((err) => {
-        if (!active || started !== revision.current) return
-        console.warn('Failed to load sessions:', err)
-        setSessions([])
-        setError(true)
-      })
-      .finally(() => { if (active && started === revision.current) setLoading(false) })
-    return () => { active = false }
-  }, [])
-
-  const save = useCallback(async (session: Session, signal?: AbortSignal, mode?: 'create' | 'update') => {
-    await saveSession(session, signal, mode)
-    setSessions((prev) => [session, ...prev.filter((s) => s.id !== session.id)])
-  }, [])
+  const save = useCallback((record: Session, signal?: AbortSignal, mode?: 'create' | 'update') =>
+    commit(record, () => saveSession(record, signal, mode)), [commit])
 
   const remove = useCallback(async (id: string) => {
     await deleteSession(id)
-    setSessions((prev) => prev.filter((s) => s.id !== id))
-  }, [])
+    forget(id)
+  }, [forget])
 
   const clearAll = useCallback(async () => {
     await clearAllSessions()
-    revision.current += 1
-    setSessions([])
-    setError(false)
-    setLoading(false)
-  }, [])
+    clear()
+  }, [clear])
 
-  return { sessions, loading, error, save, remove, clearAll }
+  return { sessions: records, loading, error, save, remove, clearAll }
 }

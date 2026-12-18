@@ -2,11 +2,28 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { useSessionHistory } from '../hooks/useSessionHistory'
 import { useChainAnalysis } from '../hooks/useChainAnalysis'
+import { useHistoryRecords } from '../hooks/useHistoryRecords'
 
 const repos = vi.hoisted(() => ({ load: vi.fn(), clear: vi.fn(), save: vi.fn() }))
-vi.mock('../data/session-repo', () => ({ getAllSessions: repos.load, clearAllSessions: repos.clear }))
-vi.mock('../data/chain-analysis-repo', () => ({ getAllChainAnalyses: repos.load, clearAllChainAnalyses: repos.clear, saveChainAnalysis: repos.save }))
+vi.mock('../data/session-repo', () => ({ sessionHistory: { subscribe: () => () => {} }, getAllSessions: repos.load, clearAllSessions: repos.clear }))
+vi.mock('../data/chain-analysis-repo', () => ({ exerciseHistory: { subscribe: () => () => {} }, getAllChainAnalyses: repos.load, clearAllChainAnalyses: repos.clear, saveChainAnalysis: repos.save }))
 beforeEach(() => { vi.resetAllMocks(); repos.clear.mockResolvedValue(undefined) })
+
+it('filters late hydration without replacing a newer local save', async () => {
+  let reconcile!: (keys: Set<string>) => void
+  const history = {
+    subscribe: (listener: typeof reconcile) => { reconcile = listener; return () => {} },
+    check: vi.fn(),
+  }
+  let finish!: (rows: { id: string; value: string }[]) => void
+  const pending = new Promise<Parameters<typeof finish>[0]>(resolve => { finish = resolve })
+  const load = () => pending
+  const { result } = renderHook(() => useHistoryRecords(load, history))
+  act(() => reconcile(new Set(['keep'])))
+  await act(() => result.current.save({ id: 'keep', value: 'new' }, async () => {}))
+  await act(async () => { finish([{ id: 'keep', value: 'old' }, { id: 'deleted', value: 'private' }]) })
+  expect(result.current.records).toEqual([{ id: 'keep', value: 'new' }])
+})
 
 it('does not restore an erased exercise when its earlier save acknowledgment arrives late', async () => {
   repos.load.mockResolvedValue([])

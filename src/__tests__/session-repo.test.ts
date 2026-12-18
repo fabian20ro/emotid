@@ -15,6 +15,38 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('session repository with real IndexedDB transaction semantics', () => {
+  it('reconciles missed deletes once, without changing the full-clear epoch or reading texts', async () => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const a = createGuardedStore('shared', 'rows')
+    const b = createGuardedStore('shared', 'rows')
+    await a.put('keep', 1)
+    await a.put('remove', 2)
+    const changed = vi.fn()
+    const stop = a.history.subscribe(changed)
+    const reads = vi.spyOn(IDBObjectStore.prototype, 'getAll')
+    await b.delete('remove')
+    expect(await a.history.check('remove')).toBe(false)
+    expect(await a.history.check('keep')).toBe(true)
+    expect(changed).toHaveBeenCalledExactlyOnceWith(new Set(['keep']))
+    expect(reads).not.toHaveBeenCalled()
+    stop()
+  })
+
+  it('aborted deletion does not publish a revision', async () => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const store = createGuardedStore('rollback', 'rows')
+    await store.put('keep', 1)
+    const changed = vi.fn()
+    const stop = store.history.subscribe(changed)
+    vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementationOnce(function () {
+      throw new Error('injected')
+    })
+    await expect(store.delete('keep')).rejects.toThrow('injected')
+    expect(await store.history.check('keep')).toBe(true)
+    expect(changed).not.toHaveBeenCalled()
+    stop()
+  })
+
   it('honors opt-out while an edit is waiting for IndexedDB', async () => {
     const repo = await import('../data/session-repo')
     await repo.saveSession(session)

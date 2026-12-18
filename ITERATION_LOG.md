@@ -4489,6 +4489,18 @@ Green: npm run check (957 unit tests), strict TypeScript for changed specs,
 and themes, second tab without reseeding, IndexedDB before save and after
 reload, and two named words through the actual route.
 
+---
+
+### [2026-12-18] PR #53 local demo
+
+Recorded 312542e in Chromium. Verified the manual save notice and reopened the exercise with automatic saving off. Local draft only, pending approval.
+
+---
+
+### [2026-12-18] PR #53 demo publication
+
+After approval, attached the draft to GitHub comment 7824739112. Verified inline playback in Chromium.
+
 ### [2026-12-18] #54 Seed Playwright preferences once
 
 #53 3a1923a deployed; smoke and 72/72 pinned live regressions passed.
@@ -4500,3 +4512,35 @@ No product change.
 
 Green: npm run check (957 unit tests), strict TypeScript for changed specs,
 192 production Chromium/WebKit cases and 72/72 live cases with the new tests.
+
+### [2026-12-18] Post-restart dependency recheck
+
+#54 still draft, checks green; main still 3a1923a. Dependabot #26, #29
+and #33 remain dev-only under vite-plugin-pwa. Latest workbox-build
+7.4.1 requires glob ^11.0.1. No compatible fix in npm audit dry run;
+skipped forced plugin downgrade. npm audit --omit=dev: 0 findings.
+
+### [2026-12-18] #54 publication and maintenance review
+
+Main 50d3dca: [Pages and deployed smoke](https://github.com/fabian20ro/emotid/actions/runs/50190784089)
+and CodeQL passed. Public matrix 72/72 in 4.6 minutes, one worker, no retries.
+Local check: 957 tests passed; policy rechecked after documentation cleanup.
+Reviewed compact quick flow in Chromium/WebKit, EN/RO, both themes.
+
+Separate live probes in both engines: after single deletion in another tab,
+the original tab reopened a reflection and synthetic exercise text despite
+empty corresponding stores. Not a stale write. See [review](docs/audit-2026-12-18.md).
+Simplified plan, setup and recovery docs. No runtime fix in this iteration.
+
+### Single deletion across tabs after #54
+
+Red: four Chromium scenarios kept deleted details readable; two storage
+tests required revision reconciliation and rollback. Single deletes now
+commit a revision with the removal. Check keys before detail access and
+filter cached histories on revision changes without invalidating unrelated drafts.
+
+Green: npm run check (960 unit tests; initial JS 146,980 bytes gzip),
+10 hydration contracts, 108 targeted production Playwright cases and a
+separate final 12-case single-deletion run including focus and missed events
+(overlapping coverage, Chromium/WebKit, zero retries). Strict spec type check
+and lint passed. No changes to the hosted live matrix. Publication pending.

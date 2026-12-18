@@ -5,7 +5,7 @@
 ```bash
 git clone https://github.com/fabian20ro/emotid.git
 cd emotid
-npm install
+npm ci
 ```
 
 ## Commands
@@ -16,9 +16,9 @@ npm install
 | `npm run build` | TypeScript check + Vite production build |
 | `npm test` | Run all unit tests once (Vitest) |
 | `npm run test:watch` | Run unit tests in watch mode |
-| `npm run test:e2e` | Run Playwright E2E tests (mobile Safari + Chrome) |
+| `npm run test:e2e` | Run Playwright mobile profiles (WebKit + Chromium) |
 | `npm run lint` | Run ESLint |
-| `npm run check` | Run the complete local release gate |
+| `npm run check` | Run baseline checks; see [release gates](release-quality-gates.md) for additional suites |
 | `npm run test:pwa` | Verify the production service-worker lifecycle |
 | `npm run preview` | Preview production build locally |
 

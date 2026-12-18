@@ -87,6 +87,12 @@ Session Detail and journal-exercise deletion call injected repository operations
 persistence, presentation, and navigation separately testable without a repository framework or
 global journal store.
 
+Single deletion updates a per-collection revision in the existing metadata transaction.
+`useHistoryRecords` filters cached rows against remaining keys when that revision changes.
+Notifications and foreground events accelerate reconciliation. Navigation rechecks metadata;
+detail views verify the key before revealing cached content. Only a full clear rotates the
+write epoch. Neither mechanism synchronizes new entries across tabs.
+
 ### Browser History
 
 `useAppNavigation` remains the single navigation owner. Each same-document History entry stores a

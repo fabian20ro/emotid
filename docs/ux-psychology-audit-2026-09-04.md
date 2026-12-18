@@ -1,8 +1,8 @@
 # UX And Psychological Product Audit
 
 Date: 2026-09-04. Baseline: `v0.1.6`, commit `a8db1b0`.
-Direct review by the main agent; no subagents. Implementation order and acceptance criteria:
-[active maintenance plan](mobile-rehaul-remaining-plan.md#september-remediation).
+Historical review by the main agent; no subagents. For current priorities see the
+[active maintenance plan](mobile-rehaul-remaining-plan.md).
 
 ## Scope And Evidence
 
