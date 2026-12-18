@@ -32,7 +32,7 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
   const { vocab, valence, somatic, evidence } = useMemo(() => getJournalSummary(sessions, now), [sessions, now])
   const entryCount = (n: number) => `${n} ${countForm(n, language, historyT.vocabSessions)}`
   const hasSummaryEvidence = evidence.vocabulary || evidence.valence || evidence.somatic
-  const latestExercise = getLatestChainEntry(chainEntries)
+  const latestExercise = chainLoading || chainError ? undefined : getLatestChainEntry(chainEntries)
   const dateFormat = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' })
   const latestExerciseDate = latestExercise ? dateFormat.format(latestExercise.timestamp) : undefined
 
@@ -40,7 +40,7 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
     <div className="screen" data-testid="journal-screen">
       <ScreenHeader eyebrow={t.eyebrow} title={t.title} lede={t.lede} />
 
-      {sessions.length > 0 && (
+      {!loading && !error && sessions.length > 0 && (
         <section aria-labelledby="patterns-title">
           <h2 id="patterns-title" className="section-heading">{hasSummaryEvidence ? t.patterns : t.earlyTitle}</h2>
           {hasSummaryEvidence ? (
@@ -120,7 +120,7 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
         ) : sessions.length === 0 ? (
           <div className="soft-panel journal-empty">
             <LockKeyhole size={24} aria-hidden="true" />
-            <strong>{latestExercise ? t.emptyEmotionTitle : t.emptyTitle}</strong>
+            <strong>{chainLoading || chainError || latestExercise ? t.emptyEmotionTitle : t.emptyTitle}</strong>
             <p>{saveSessions ? t.emptyBody : section('privacyData').savingOff}</p>
           </div>
         ) : (

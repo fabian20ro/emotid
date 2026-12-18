@@ -4728,3 +4728,16 @@ reload, one row only, and updating an open list on delayed acknowledgment.
 Passed: npm run check (994 unit tests), strict spec type check, 10 hydration
 contracts and 180 targeted production Playwright cases across both engines
 without retries. Review B (missed deletion on journal entry) remains next.
+
+### [2026-12-18] Verify each history source before Journal disclosure (review B)
+
+Red in Chromium and WebKit: after missed peer deletion, a held read still
+exposed the reflection and, separately, the dated exercise button. Reused
+the existing checks per navigation and store. Hide pending summaries and
+rows without blocking the other source. No polling or database changes.
+
+Playwright controls read completion in two tabs, including missed events,
+late results across visits and a failed check. Existing notification and
+draft cases retained. Passed npm run check (994 unit tests), strict spec
+type check, 10 hydration contracts and 190 targeted production Playwright
+cases with zero retries. Next: review H and D, clarity at completion.
