@@ -48,6 +48,42 @@ const noExercises = {
 describe('Journal data display', () => {
   beforeEach(() => localStorage.clear())
 
+  const suggestions = ['first', 'second', 'third'].map(id => ({
+    id, label: { en: id, ro: id }, color: '#000',
+  }))
+
+  it.each(['en', 'ro'] as const)('attributes partial fit to the group, not each suggestion (%s)', language => {
+    const copy = language === 'en' ? en : ro
+    const t = copy.sessionDetail
+    const session = bodySession({ results: suggestions })
+    withLanguage(<SessionDetailScreen session={session} onBack={vi.fn()} onDelete={vi.fn()} />, language)
+    expect(screen.getByText(t.originalSuggestions).nextElementSibling).toHaveTextContent('first, second, third')
+    expect(screen.getByText(language === 'en' ? 'How the suggestions fit as a group' : 'Cum s-au potrivit sugestiile în ansamblu').nextElementSibling)
+      .toHaveTextContent(copy.reflectionScreen.partly)
+    expect(screen.queryByText(t.relationship.partial)).not.toBeInTheDocument()
+  })
+
+  it('keeps explicit partial fit scoped to the selected word', () => {
+    const session = bodySession({ results: suggestions, selectedResultIds: ['second'], explicitFit: true })
+    withLanguage(<SessionDetailScreen session={session} onBack={vi.fn()} onDelete={vi.fn()} />)
+    expect(screen.getByText(en.sessionDetail.relationship.partial).nextElementSibling).toHaveTextContent(/^second$/)
+    expect(screen.getByText(en.sessionDetail.originalSuggestions).nextElementSibling).toHaveTextContent('first, second, third')
+  })
+
+  it('does not turn a legacy checkbox count into an explicit group answer', () => {
+    const session = bodySession({ results: suggestions, selectedResultIds: ['first'] })
+    withLanguage(<SessionDetailScreen session={session} onBack={vi.fn()} onDelete={vi.fn()} />)
+    expect(screen.getByText(en.sessionDetail.relationship.chosen)).toBeVisible()
+    expect(screen.queryByText(en.reflectionScreen.partly)).not.toBeInTheDocument()
+  })
+
+  it.each(['words', 'quick', undefined] as const)('does not infer a suggestion group for route %s', entryRoute => {
+    const session = bodySession({ results: suggestions, entryRoute })
+    withLanguage(<SessionDetailScreen session={session} onBack={vi.fn()} onDelete={vi.fn()} />)
+    expect(screen.getByText(en.sessionDetail.relationship.partial)).toBeVisible()
+    expect(screen.queryByText(en.sessionDetail.originalSuggestions)).not.toBeInTheDocument()
+  })
+
   it('bounds the visible history without truncating aggregate evidence', () => {
     const sessions = Array.from({ length: 41 }, (_, index) => bodySession({
       id: `page-${index}`, reflectionAnswer: 'yes',
@@ -209,6 +245,8 @@ describe('Journal data display', () => {
     withLanguage(<SessionDetailScreen session={session} onBack={vi.fn()} onDelete={vi.fn()} />, 'ro')
 
     expect(screen.getByText('Semnale corporale')).toBeInTheDocument()
+    expect(screen.getByText(ro.sessionDetail.relationship.partial)).toBeVisible()
+    expect(screen.getByText(ro.sessionDetail.fit)).toBeVisible()
     expect(screen.getByText('Piept')).toBeInTheDocument()
     expect(screen.getByText('Tensiune · Moderată')).toBeInTheDocument()
     expect(screen.getByText('siguranță')).toBeInTheDocument()

@@ -125,5 +125,11 @@ describe('session mapping', () => {
     }
     expect(getSessionResultHeading(fourResults, 'en', 'Suggested result: {result}', 'Initial choice: {result}'))
       .toBe('Suggested result: one, two, three')
+    const group = { ...fourResults, reflectionAnswer: 'partly' as const }
+    expect(getSessionResultHeading(group, 'en', '', '')).toBe('one, two, three +1')
+    expect(getSessionResultHeading({ ...group, results: group.results.slice(0, 3) }, 'en', '', ''))
+      .toBe('one, two, three')
+    expect(getSessionResultHeading({ ...group, selectedResultIds: ['legacy-one'] }, 'en', '', ''))
+      .toBe('one')
   })
 })

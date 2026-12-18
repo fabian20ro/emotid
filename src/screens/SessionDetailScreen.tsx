@@ -6,8 +6,8 @@ import { ModalShell } from '../components/ModalShell'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { getIntensityLabel, getSensationLabel, getSomaticRegionLabel } from '../models/somatic/display'
 import type { Session } from '../data/types'
-import { getEmotionDisplayLabel } from '../data/session-presentation'
-import { getExplicitFit, getResultRelationship, getSessionResults, isNamedRoute } from '../data/session-policy'
+import { getDetailRelationship, getEmotionDisplayLabel } from '../data/session-presentation'
+import { getExplicitFit, getSessionResults, isNamedRoute } from '../data/session-policy'
 import { getReflectionChoiceLabels } from '../data/reflection-choices'
 
 interface SessionDetailScreenProps {
@@ -34,7 +34,10 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
   if (!session) return <div className="screen"><ScreenHeader title={t.title} onBack={onBack} /><p className="muted">{t.older}</p></div>
 
   const fitLabels = { yes: section('reflectionScreen').yes, partly: section('reflectionScreen').partly, no: section('reflectionScreen').no }
-  const relationship = getResultRelationship(session)
+  const relationship = getDetailRelationship(session)
+  const resultTitle = relationship === 'groupPartial' ? t.originalSuggestions
+    : relationship === 'rejected' && isNamedRoute(session.entryRoute) ? t.rejectedChoice
+    : t.relationship[relationship]
   const fit = getExplicitFit(session)
   const displayLabel = (result: Session['results'][number]) => getEmotionDisplayLabel(result, language, session.entryRoute)
   const choices = getReflectionChoiceLabels(session, language, section('reflectionScreen'))
@@ -68,7 +71,7 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
       <ScreenHeader title={t.title} onBack={onBack} lede={new Intl.DateTimeFormat(language, { dateStyle: 'long', timeStyle: 'short' }).format(session.timestamp)} />
       <dl className="detail-list">
         {session.results.length > 0 && <div>
-          <dt>{relationship === 'rejected' && isNamedRoute(session.entryRoute) ? t.rejectedChoice : t.relationship[relationship]}</dt>
+          <dt>{resultTitle}</dt>
           <dd>{(session.selectedResultIds?.length ? getSessionResults(session) : session.results).map(displayLabel).join(', ')}</dd>
         </div>}
         {!!session.selectedResultIds?.length && <div><dt>{t.originalSuggestions}</dt><dd>{session.results.map(displayLabel).join(', ')}</dd></div>}
@@ -87,7 +90,7 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
             </dd>
           </div>
         )}
-        {fit && <div><dt>{t.fit}</dt><dd>{fitLabels[fit]}</dd></div>}
+        {fit && <div><dt>{relationship === 'groupPartial' ? t.groupFit : t.fit}</dt><dd>{fitLabels[fit]}</dd></div>}
         {choices.need && <div><dt>{t.need}</dt><dd>{choices.need}</dd></div>}
         {choices.step && <div><dt>{t.step}</dt><dd>{choices.step}</dd></div>}
       </dl>
