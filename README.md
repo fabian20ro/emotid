@@ -43,37 +43,21 @@ Privacy-first PWA for exploring emotions through words, body sensations, and aff
 Requires Node.js 20.19+, 22.13+, or 24+.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-## Testing
+## Verification and maintenance
 
-```bash
-npm run check
-npm run test:e2e
-npm run test:pwa
-npm run test:performance
-npm run test:android:physical:preflight
-npm run test:safari:native:preflight
-npm run test:ios:simulator:preflight
-npm run test:ios:simulator:acceptance
-npm run test:ios:simulator:robustness
-```
+Start with `npm run check`. Browser and device checks are separate. Playwright
+emulates mobile profiles in Chromium and WebKit; it does not verify native
+screen-reader speech or hardware performance.
 
-`npm run check` covers lint, unit/integration tests, bilingual audits, TypeScript, and the production build. Playwright covers Mobile Safari and Mobile Chrome; the PWA suite exercises offline reopen, retained-tab lazy routes/drafts, activation after all app windows close, and saved-data survival. See the [update policy and evidence limits](docs/pwa-old-tab-update.md).
-It also rejects drift between the J1-J9 acceptance manifest, platform registrations, Playwright
-test anchors, result classes, and the normative release document.
-The production performance probe records cold startup, first feature opening, transfer size, and
-long tasks; deterministic manifest and precache budgets run in `npm run check`.
-The permission-free Safari preflight verifies the installed native tooling. The opt-in
-`npm run test:safari:native` audit requires one-time Safari Remote Automation authorization and is
-documented in `docs/macos-native-safari-testing.md`; it is supporting desktop evidence, not mobile
-VoiceOver acceptance.
-The opt-in Appium/XCUITest audit drives real Safari in the named iOS Simulator profiles and is
-documented in `docs/ios-simulator-testing.md`. Its complete J1-J9 EN/RO matrix is the project's
-Apple functional gate. It does not claim installed-PWA behavior or VoiceOver speech, rotor, and
-gesture coverage; physical iPhone testing is explicitly outside project scope.
+- [Contributing](docs/CONTRIB.md): development commands and conventions.
+- [Maintenance plan](docs/mobile-rehaul-remaining-plan.md): priorities and open decisions.
+- [Release gates](docs/release-quality-gates.md): browser, PWA, performance, native
+  and [live checks](docs/release-quality-gates.md#opt-in-live-regression-matrix).
+- [Runbook](docs/RUNBOOK.md): update and storage recovery without deleting journals.
 
 ## Method Context
 

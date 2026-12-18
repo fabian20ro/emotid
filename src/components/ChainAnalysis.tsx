@@ -25,6 +25,8 @@ interface ChainAnalysisProps {
   onClose: () => void
   entries: ChainAnalysisEntry[]
   loading: boolean
+  historyError?: boolean
+  verify?: (id?: string) => Promise<boolean>
   draft: ChainDraft
   onClearAll: () => Promise<void>
 }
@@ -34,6 +36,8 @@ export function ChainAnalysis({
   onClose,
   entries,
   loading,
+  historyError,
+  verify,
   draft,
   onClearAll,
   initialView,
@@ -47,9 +51,13 @@ export function ChainAnalysis({
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selectedEntry = selectedId ? entries.find((entry) => entry.id === selectedId) : undefined
   const selectEntry = useCallback((id: string) => {
-    setSelectedId(id)
-    setShowEntries(true)
-  }, [])
+    const open = (exists: boolean) => {
+      if (exists) setSelectedId(id)
+      setShowEntries(true)
+    }
+    if (verify) void verify(id).then(open)
+    else open(true)
+  }, [verify])
   const headingRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     focusDestination(headingRef.current?.querySelector<HTMLElement>('#screen-title') ?? null)
@@ -65,6 +73,13 @@ export function ChainAnalysis({
   const discardTriggerRef = useRef<HTMLButtonElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const focusAfterDelete = useRef(false)
+  useLayoutEffect(() => {
+    if (selectedId && !selectedEntry && !clearing) {
+      setSelectedId(null)
+      setConfirmOpen(null)
+      setClearError(false)
+    }
+  }, [selectedId, selectedEntry, clearing])
   const closeConfirm = useCallback(() => {
     if (clearing) return
     setConfirmOpen(null)
@@ -120,8 +135,13 @@ export function ChainAnalysis({
         </dl>
         {onDelete && <button ref={clearTriggerRef} type="button" className="danger-button" onClick={() => setConfirmOpen('delete')}><Trash2 size={18} aria-hidden="true" />{chainT.deleteOne}</button>}
       </section> : <>
-      {(entries.length > 0 || showEntries) && <button type="button" className="secondary-button" onClick={() => { if (showEntries && saved) draft.reset(); setShowEntries(!showEntries) }}>{showEntries ? (hasDraft ? chainT.resumeEntry : chainT.newEntry) : chainT.readEntries}</button>}
-      {showEntries && !loading && entries.length === 0 && <p className="muted">{chainT.emptyEntries}</p>}
+      {(entries.length > 0 || showEntries) && <button type="button" className="secondary-button" onClick={() => {
+        if (showEntries && saved) draft.reset()
+        if (!showEntries) void verify?.()
+        setShowEntries(!showEntries)
+      }}>{showEntries ? (hasDraft ? chainT.resumeEntry : chainT.newEntry) : chainT.readEntries}</button>}
+      {historyError && <p role="alert">{section('journalScreen').exerciseErrorTitle}</p>}
+      {showEntries && !loading && !historyError && entries.length === 0 && <p className="muted">{chainT.emptyEntries}</p>}
 
       {!showEntries && (!saved ? (
         <form className="chain-form" onSubmit={(event) => { event.preventDefault(); void draft.save() }}>

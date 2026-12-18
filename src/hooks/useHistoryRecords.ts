@@ -1,0 +1,70 @@
+import { useState, useCallback, useEffect, useRef } from 'react'
+import type { createGuardedStore } from '../data/guarded-store'
+
+type History = ReturnType<typeof createGuardedStore>['history']
+
+export function useHistoryRecords<T extends { id: string }>(load: () => Promise<T[]>, history: History) {
+  const [records, setRecords] = useState<T[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+  const generation = useRef(0)
+  const changes = useRef(0)
+
+  useEffect(() => {
+    let active = true
+    let hydrating = true
+    const started = generation.current
+    let retained: ReadonlySet<IDBValidKey> | undefined
+    const unsubscribe = history.subscribe(keys => {
+      changes.current++
+      if (!keys) {
+        generation.current++
+        setRecords([])
+        setError(true)
+        setLoading(false)
+        return
+      }
+      if (hydrating) retained = keys
+      setRecords(previous => previous.filter(record => keys.has(record.id)))
+    })
+    load().then(loaded => {
+      if (!active || started !== generation.current) return
+      const snapshot = retained
+      setRecords(previous => {
+        if (!snapshot && !previous.length) return loaded
+        const ids = new Set(previous.map(record => record.id))
+        return [...previous, ...loaded.filter(record => !ids.has(record.id) && (!snapshot || snapshot.has(record.id)))]
+      })
+    }).catch(() => {
+      if (active && started === generation.current) setError(true)
+    }).finally(() => {
+      if (active && started === generation.current) setLoading(false)
+      hydrating = false
+      retained = undefined
+    })
+    return () => { active = false; unsubscribe() }
+  }, [load, history])
+
+  const save = useCallback(async (record: T, write: () => Promise<void>) => {
+    const started = generation.current
+    const revision = changes.current
+    await write()
+    if (revision !== changes.current && !await history.check(record.id)) return
+    if (started === generation.current) {
+      setRecords(previous => [record, ...previous.filter(item => item.id !== record.id)])
+    }
+  }, [history])
+
+  const remove = useCallback((id: string) => {
+    setRecords(previous => previous.filter(record => record.id !== id))
+  }, [])
+
+  const clear = useCallback(() => {
+    generation.current++
+    setRecords([])
+    setError(false)
+    setLoading(false)
+  }, [])
+
+  return { records, loading, error, save, remove, clear }
+}

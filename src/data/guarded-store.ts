@@ -2,6 +2,8 @@ import { announceErasure, getStorageInvalidation, invalidateStorage, watchStorag
 
 const META = '_lifecycle'
 const EPOCH = 'epoch'
+const DELETION = 'lastDeletion'
+type HistoryListener = (keys: ReadonlySet<IDBValidKey> | null) => void
 
 export class StaleStorageError extends Error {
   constructor() { super('Local data changed in another tab'); this.name = 'StaleStorageError' }
@@ -11,6 +13,8 @@ export class StaleStorageError extends Error {
 export function createGuardedStore(database: string, records: string, canPut = () => true) {
   let opening: Promise<IDBDatabase> | undefined
   let epoch: string | undefined
+  let deletion: string | undefined
+  const listeners = new Set<HistoryListener>()
 
   const open = () => {
     opening ??= new Promise<IDBDatabase>((resolve, reject) => {
@@ -33,7 +37,12 @@ export function createGuardedStore(database: string, records: string, canPut = (
         db.onversionchange = () => { db.close(); invalidateStorage('upgrade') }
         const tx = db.transaction(META)
         const read = tx.objectStore(META).get(EPOCH)
-        tx.oncomplete = () => { epoch = read.result ?? '0'; resolve(db) }
+        const revision = tx.objectStore(META).get(DELETION)
+        tx.oncomplete = () => {
+          epoch = read.result ?? '0'
+          deletion = revision.result
+          resolve(db)
+        }
         tx.onabort = () => { db.close(); reject(tx.error) }
       }
     })
@@ -79,11 +88,45 @@ export function createGuardedStore(database: string, records: string, canPut = (
     await open()
     if (!watching) {
       watching = true
-      watchStorage(() => transact('readonly', (_store, meta) => meta.get(EPOCH)))
+      watchStorage(() => check())
+    }
+  }
+
+  // Read only keys on a revision change. Detail access also checks the key
+  // directly, including deletes from older clients without a revision.
+  async function check(id?: string): Promise<boolean> {
+    let keys: IDBRequest<IDBValidKey[]> | undefined
+    let lookup: IDBRequest<IDBValidKey | undefined> | undefined
+    try {
+      await initialize()
+      const current = await transact<string | undefined>('readonly', (store, meta) => {
+        if (id !== undefined) lookup = store.getKey(id)
+        const revision = meta.get(DELETION)
+        revision.onsuccess = () => {
+          if (revision.result !== deletion || (lookup && lookup.result === undefined)) keys = store.getAllKeys()
+        }
+        return revision
+      })
+      if (keys && (current !== deletion || (lookup && lookup.result === undefined))) {
+        deletion = current
+        const remaining = new Set(keys.result)
+        listeners.forEach(listener => listener(remaining))
+      }
+      return !lookup || lookup.result !== undefined
+    } catch {
+      listeners.forEach(listener => listener(null))
+      return false
     }
   }
 
   return {
+    history: {
+      check,
+      subscribe(listener: HistoryListener) {
+        listeners.add(listener)
+        return () => { listeners.delete(listener) }
+      },
+    },
     async values(): Promise<unknown[]> {
       await initialize()
       return transact('readonly', (store) => store.getAll())
@@ -116,7 +159,11 @@ export function createGuardedStore(database: string, records: string, canPut = (
     },
     async delete(key: string) {
       await initialize()
-      await transact('readwrite', (store) => store.delete(key))
+      await transact('readwrite', (store, meta) => {
+        meta.put(crypto.randomUUID(), DELETION)
+        return store.delete(key)
+      })
+      announceErasure()
     },
     async clear() {
       await initialize()
