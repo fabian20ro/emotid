@@ -24,7 +24,8 @@ Privacy-first PWA for exploring emotions through words, body sensations, and aff
 
 - English and Romanian interface.
 - Local-only IndexedDB journal; no account, telemetry, or cloud sync.
-- Versioned full-data JSON export and explicit local-data deletion.
+- JSON export of reflections, exercises and preferences. Deleting data in the app
+  does not remove previously downloaded files.
 - Deterministic support prompts with actionable resources and no diagnosis from selected words.
 - Optional Google Search AI Mode link using only selected emotion names; enabled by default with an explicit opt-out.
 - Light and dark themes, keyboard operation, route focus management, reduced-motion support, and mobile reflow.

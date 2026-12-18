@@ -348,10 +348,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .settings-list { border-block: 1px solid var(--line); }
 .settings-row, .settings-link { width: 100%; min-height: 62px; padding: 8px 4px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); text-align: left; }
 .settings-row:last-child, .settings-link:last-child { border-bottom: 0; }
-.settings-row small { display: block; color: var(--ink-muted); font-size: 11px; margin-top: 3px; line-height: 1.35; }
+.privacy-setting-copy small { display: block; color: var(--ink-muted); font-size: 0.875rem; margin-top: 3px; line-height: 1.45; }
 .privacy-setting-row { grid-template-columns: minmax(0, 1fr) auto; }
-.privacy-setting-copy { min-width: 0; display: flex; align-items: center; gap: 12px; }
-.privacy-setting-copy > span { min-width: 0; }
 .privacy-setting-row .switch { justify-self: end; }
 .segmented { display: flex; border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
 .segmented button { min-width: 44px; min-height: 44px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-muted); }

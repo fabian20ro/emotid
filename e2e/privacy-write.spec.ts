@@ -108,8 +108,11 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       await tab.getByRole('button', { name: copy.navigation.settings, exact: true }).click()
       await tab.getByRole('button', { name: t.title, exact: true }).click()
     }
-    for (const [label, key] of [[t.saving, 'emot-id-save-sessions'], [t.external, 'emot-id-allow-external-ai']]) {
+    for (const [label, key, hint] of [[t.saving, 'emot-id-save-sessions', t.savingHint], [t.external, 'emot-id-allow-external-ai', t.externalHint]]) {
       const toggle = page.getByRole('switch', { name: label })
+      await expect(toggle).toHaveAccessibleDescription(hint)
+      const hintSize = await page.getByText(hint, { exact: true }).evaluate(el => parseFloat(getComputedStyle(el).fontSize))
+      expect(hintSize).toBeGreaterThanOrEqual(14)
       const peer = other.getByRole('switch', { name: label })
       const alert = page.getByRole('alert')
       await denyNextWrite(page, key)
@@ -122,10 +125,12 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       await page.getByRole('button', { name: t.retryPreference }).click()
       await expect(alert).toHaveCount(0)
       await expect(toggle).toBeFocused()
+      await expect(toggle).toHaveAccessibleDescription(hint)
       await expect(peer).not.toBeChecked()
       await denyNextWrite(page, key)
       await toggle.click()
       await expect(alert).toHaveText(t.enableFailed)
+      await expect(toggle).toHaveAccessibleDescription(t.enableFailed)
       await expect(toggle).not.toBeChecked()
       await expect(peer).not.toBeChecked()
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -133,6 +138,21 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       await expect(alert).toHaveCount(0)
       await expect(peer).toBeChecked()
     }
+    const button = page.getByRole('button', { name: t.export, exact: true })
+    await button.scrollIntoViewIfNeeded()
+    await expect(button).toHaveAccessibleDescription(t.exportHint)
+    await expect(page.getByText(t.exportHint)).toBeInViewport({ ratio: 1 })
+    let downloads = 0
+    let requests = 0
+    page.on('download', () => { downloads++ })
+    page.on('request', request => { if (/^https?:/.test(request.url())) requests++ })
+    const pending = page.waitForEvent('download')
+    await button.click()
+    const file = await pending
+    expect(await file.failure()).toBeNull()
+    await expect(page.getByText(t.exportSuccess)).toBeVisible()
+    expect(downloads).toBe(1)
+    expect(requests).toBe(0)
   })
 
   test(`onboarding reports a temporary saving choice (${language}/${theme})`, async ({ page }) => {

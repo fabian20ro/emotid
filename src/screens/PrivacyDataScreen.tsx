@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { Download, ExternalLink, Trash2 } from 'lucide-react'
+import { Download, Trash2 } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ModalShell } from '../components/ModalShell'
@@ -73,15 +73,16 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
       <ScreenHeader title={t.title} lede={t.lede} onBack={onBack} />
       <div className="settings-list mt-6">
         <div className="settings-row privacy-setting-row">
-          <span className="privacy-setting-copy"><span>{t.saving}<small id="privacy-saving-hint">{t.savingHint}</small></span></span>
+          <span className="privacy-setting-copy">{t.saving}<small id="privacy-saving-hint">{t.savingHint}</small></span>
           <Toggle checked={saveSessions} label={t.saving} describedBy="privacy-saving-hint" onChange={onSaveSessionsChange} unconfirmed={unconfirmedSaving} />
         </div>
         <div className="settings-row privacy-setting-row">
-          <span className="privacy-setting-copy"><ExternalLink size={20} aria-hidden="true" /><span>{t.external}<small>{t.externalHint}</small></span></span>
-          <Toggle checked={allowExternalAI} label={t.external} onChange={onExternalAIChange} unconfirmed={unconfirmedAI} />
+          <span className="privacy-setting-copy">{t.external}<small id="privacy-external-hint">{t.externalHint}</small></span>
+          <Toggle checked={allowExternalAI} label={t.external} describedBy="privacy-external-hint" onChange={onExternalAIChange} unconfirmed={unconfirmedAI} />
         </div>
       </div>
-      <button type="button" className="secondary-button mt-6" disabled={pending !== null} onClick={() => { void exportData() }}><Download size={19} aria-hidden="true" />{pending === 'export' ? t.exporting : t.export}</button>
+      <p id="privacy-export-hint" className="muted text-sm mt-6 mb-2">{t.exportHint}</p>
+      <button type="button" className="secondary-button" aria-describedby="privacy-export-hint" disabled={pending !== null} onClick={() => { void exportData() }}><Download size={19} aria-hidden="true" />{pending === 'export' ? t.exporting : t.export}</button>
       <button ref={clearTriggerRef} type="button" className="danger-button mt-3" disabled={pending !== null} onClick={() => { setFeedback(null); setConfirmOpen(true) }}><Trash2 size={19} aria-hidden="true" />{t.clear}</button>
       {feedback && !confirmOpen && <p className="privacy-feedback" role={feedback.type}>{t[feedback.key]}</p>}
       {feedback?.key === 'resetError' && (
