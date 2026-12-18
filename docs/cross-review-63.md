@@ -71,16 +71,17 @@ aceasta nu primește niciun eveniment.
 
 ### 3. H și D: fă consecința încheierii vizibilă
 
-- **H**, `src/screens/ReflectionScreen.tsx:205`: cu salvarea oprită, am ales
-  scrierea unei observații și „Keep this step”. După reload, zero rânduri,
-  corect pentru preferință. Înlocuiește promisiunea „Păstrează acest pas” cu o
-  singură încheiere clară fără salvare când cele două acțiuni sunt echivalente.
-  În `reflection-localization.spec.ts` testează ambele moduri și limbile.
-- **D**, același fișier, liniile 126 și 292: am ales grounding, apoi un pas,
-  Înapoi de două ori și Gata. Pe ecran nu apărea nevoia; după reload apărea
-  în detaliu, fără pas. Arată nevoia lângă finalizare doar dacă urmează să fie
-  păstrată. Permite eliminarea fără dialog. Testează păstrare, eliminare și
-  „Nu prea”; nu transforma Înapoi în anulare implicită.
+Implementat în schimbarea pentru #66:
+
+- **H**: cu salvarea oprită, ecranul pasului oferă doar „Încheie fără salvare”,
+  indiferent dacă a fost ales un pas. Nu schimbă preferința de salvare.
+- **D**: după revenirea la rezultat, nevoia aleasă apare lângă finalizare
+  dacă salvarea este activă. Se poate elimina direct, fără dialog. Focusul
+  revine la finalizare. Înapoi nu anulează alegerea; un pas doar previzualizat
+  nu se salvează.
+
+`e2e/draft-navigation.spec.ts` verifică păstrarea și eliminarea după reload,
+inclusiv la 320 px, în română și engleză, pe ambele teme.
 
 ### 4. A: alternativă accesibilă pentru hartă
 
