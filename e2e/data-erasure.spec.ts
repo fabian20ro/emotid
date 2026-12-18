@@ -1,21 +1,21 @@
 import { expect, test, type Page } from '@playwright/test'
-import { completeQuick, openApp, openSettings, recordCounts, suppressNotifications } from './helpers'
+import { completeQuick, openApp, openSettings, recordCounts, startWithPreferences, suppressNotifications } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 import { expectAccessibleTextContrast } from './contrast'
 
-test.use({ serviceWorkers: 'block' })
+test.use({ serviceWorkers: 'block', locale: 'en-US' })
 
-async function openPrivacy(page: Page) {
+async function openPrivacy(page: Page, copy = en) {
   await openSettings(page)
-  await page.getByRole('button', { name: 'Privacy & data', exact: true }).click()
+  await page.getByRole('button', { name: copy.settingsScreen.privacy, exact: true }).click()
 }
 
-async function clearData(page: Page) {
-  await openPrivacy(page)
-  await page.getByRole('button', { name: 'Delete all local data', exact: true }).click()
-  await page.getByRole('button', { name: 'Delete everything', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText('Local data was deleted')
+async function clearData(page: Page, copy = en) {
+  await openPrivacy(page, copy)
+  await page.getByRole('button', { name: copy.privacyData.clear, exact: true }).click()
+  await page.getByRole('button', { name: copy.privacyData.confirmAction, exact: true }).click()
+  await expect(page.getByRole('status')).toHaveText(en.privacyData.clearSuccess)
 }
 
 for (const notifications of [true, false]) {
@@ -114,8 +114,9 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await completeQuick(page)
     await expect(page.getByText(copy.reflectionScreen.baseSaved, { exact: true })).toBeVisible()
     const other = await context.newPage()
-    await openApp(other)
-    await clearData(other)
+    await other.goto('./')
+    await expect(other.locator('html')).toHaveAttribute('data-theme', theme)
+    await clearData(other, copy)
     expect(await recordCounts(other)).toEqual([0, 0])
     if (!notifications) {
       await page.getByRole('button', { name: copy.reflectionScreen.yes, exact: true }).click()
@@ -132,8 +133,10 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await page.getByRole('button', { name: copy.supportScreen.continue, exact: true }).click()
     await page.getByRole('button', { name: copy.storageRecovery.reload, exact: true }).click()
     await expect(page.getByTestId('today-screen')).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     await completeQuick(page, 'joy')
-    await expect(page.getByText(copy.reflectionScreen.baseSaved, { exact: true })).toBeVisible()
+    await expect(page.getByText(en.reflectionScreen.baseSaved, { exact: true })).toBeVisible()
     expect(await recordCounts(other)).toEqual([1, 0])
     expect(errors).toEqual([])
   })
@@ -149,7 +152,7 @@ test('an exercise draft cannot be saved after another tab erases data without no
   await page.getByRole('button', { name: 'Unpack a moment', exact: true }).click()
   await page.getByLabel('What happened?', { exact: true }).fill('Draft before erasure')
   const other = await context.newPage()
-  await openApp(other)
+  await other.goto('./')
   await clearData(other)
   await page.getByRole('button', { name: 'Save reflection', exact: true }).click()
   await expect(page.getByTestId('storage-invalidated')).toBeVisible()
@@ -215,12 +218,8 @@ test('an old v1 tab blocks migration safely; closing it and reloading keeps its 
     request.onerror = () => reject(request.error)
   }))
   const next = await context.newPage()
-  await next.addInitScript(() => {
-    localStorage.setItem('emot-id-onboarded', 'true')
-    localStorage.setItem('emot-id-language', 'en')
-  })
   // Blocked storage may replace Today before the first paint; await recovery directly.
-  await next.goto('./', { waitUntil: 'domcontentloaded' })
+  await startWithPreferences(next, { saveSessions: true })
   await expect(next.getByRole('heading', { name: en.storageRecovery.upgradeTitle })).toBeVisible()
   await page.close()
   await next.getByRole('button', { name: en.storageRecovery.reload }).click()

@@ -1,22 +1,20 @@
 import { expect, test } from '@playwright/test'
+import { openApp } from './helpers'
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   test.describe(`Language bootstrap ${language}/${theme}`, () => {
     test.use({ locale: language === 'ro' ? 'en-US' : 'ro-RO' })
     test('applies stored language before content, switches synchronously and survives reload', async ({ page }) => {
       const ro = language === 'ro'
-      await page.addInitScript(({ language, theme }) => {
-        localStorage.setItem('emot-id-onboarded', 'true')
-        if (!localStorage.getItem('emot-id-language')) localStorage.setItem('emot-id-language', language)
-        localStorage.setItem('emot-id-theme', theme)
+      await page.addInitScript(() => {
         const state = window as typeof window & { languageCommits: Array<{ text: string; language: string }> }
         state.languageCommits = []
         new MutationObserver(() => {
           const heading = document.querySelector('h1')
           if (heading) state.languageCommits.push({ text: heading.textContent ?? '', language: document.documentElement.lang })
         }).observe(document, { subtree: true, childList: true, characterData: true })
-      }, { language, theme })
-      await page.goto('./')
+      })
+      await openApp(page, { language, theme })
       await expect(page.getByRole('heading', { name: ro ? 'Cum te simți?' : 'How are you feeling?', exact: true })).toBeVisible()
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.getByRole('button', { name: ro ? 'Setări' : 'Settings', exact: true }).click()

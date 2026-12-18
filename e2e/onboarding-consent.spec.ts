@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { startWithPreferences } from './helpers'
 
 const cases = [
   { language: 'en', theme: 'light', next: 'Next', heading: 'Privacy & data', saving: 'Automatically save reflections', hint: /stored only on this device/i },
@@ -10,12 +11,7 @@ const cases = [
 for (const scenario of cases) {
   test(`discloses default-on local saving in ${scenario.language} ${scenario.theme}`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
-    await page.addInitScript(({ language, theme }) => {
-      localStorage.clear()
-      localStorage.setItem('emot-id-language', language)
-      localStorage.setItem('emot-id-theme', theme)
-    }, scenario)
-    await page.goto('/')
+    await startWithPreferences(page, { language: scenario.language, theme: scenario.theme, onboarding: true })
 
     await page.getByRole('button', { name: scenario.next }).click()
     await page.getByRole('button', { name: scenario.next }).click()
@@ -32,5 +28,9 @@ for (const scenario of cases) {
     await saving.click()
     await expect(saving).not.toBeChecked()
     expect(await page.evaluate(() => localStorage.getItem('emot-id-save-sessions'))).toBe('false')
+    await page.reload()
+    await page.getByRole('button', { name: scenario.next }).click()
+    await page.getByRole('button', { name: scenario.next }).click()
+    await expect(saving).not.toBeChecked()
   })
 }

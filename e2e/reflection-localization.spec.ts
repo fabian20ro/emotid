@@ -1,23 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
-import { chooseWordOption, completeQuick, openArrival } from './helpers'
+import { chooseWordOption, completeQuick, openApp, openArrival } from './helpers'
 import { expectAccessibleTextContrast } from './contrast'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
 test.use({ serviceWorkers: 'block' })
-
-async function openOnce(page: Page, language: 'en' | 'ro', theme: 'light' | 'dark') {
-  await page.goto('manifest.webmanifest')
-  await page.evaluate(({ language, theme }) => {
-    localStorage.setItem('emot-id-onboarded', 'true')
-    localStorage.setItem('emot-id-language', language)
-    localStorage.setItem('emot-id-theme', theme)
-    localStorage.setItem('emot-id-save-sessions', 'true')
-  }, { language, theme })
-  await page.goto('./')
-  await expect(page.getByTestId('today-screen')).toBeVisible()
-}
 
 async function switchLanguage(page: Page, from: 'en' | 'ro', to: 'en' | 'ro') {
   await page.getByRole('button', { name: (from === 'en' ? en : ro).navigation.settings, exact: true }).click()
@@ -34,7 +22,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
   const translatedNeed = otherLanguage === 'en' ? 'grounding' : 'ancorare'
 
   test(`saved choice identity survives language switches, reload and export (${language}/${theme})`, async ({ page }, testInfo) => {
-    await openOnce(page, language, theme)
+    await openApp(page, { language, theme })
     await completeQuick(page)
     await page.getByRole('button', { name: copy.reflectionScreen.yes, exact: true }).click()
     await page.getByRole('button', { name: copy.reflectionScreen.exploreMore }).click()
@@ -73,7 +61,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
   })
 
   test(`legacy details and Romanian count grammar remain readable (${language}/${theme})`, async ({ page }, testInfo) => {
-    await openOnce(page, language, theme)
+    await openApp(page, { language, theme })
     await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
     await expect(page.locator('.journal-stats')).toHaveCount(0)
     await page.goto('manifest.webmanifest')
@@ -109,7 +97,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
   })
 
   test(`repelled is selectable and distinct from rejected (${language}/${theme})`, async ({ page }, testInfo) => {
-    await openOnce(page, language, theme)
+    await openApp(page, { language, theme })
     await openArrival(page)
     await page.getByTestId('arrival-words').click()
     await chooseWordOption(page, language === 'en' ? 'Disgusted' : 'Dezgustat', language)
