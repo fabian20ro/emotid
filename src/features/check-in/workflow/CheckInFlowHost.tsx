@@ -27,6 +27,7 @@ interface CheckInFlowHostProps {
   destination: CheckInDestination
   completion?: CheckInCompletion
   allowExternalAI: boolean
+  saveSessions: boolean
   saveState: SessionSaveState
   sessionCaptured: boolean
   onBack: () => void
@@ -48,6 +49,7 @@ export function CheckInFlowHost({
   destination,
   completion,
   allowExternalAI,
+  saveSessions,
   saveState,
   sessionCaptured,
   onBack,
@@ -66,6 +68,7 @@ export function CheckInFlowHost({
   if (destination.name === 'check-in') {
     return (
       <CheckInFeatureBoundary
+        saveSessions={saveSessions}
         route={destination.route}
         onBack={onBack}
         onComplete={(modelId, selections, results) => {

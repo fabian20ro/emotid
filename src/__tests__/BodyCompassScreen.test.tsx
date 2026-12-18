@@ -6,12 +6,12 @@ import { LanguageProvider } from '../context/LanguageContext'
 import type { AnalysisResult, BaseEmotion } from '../models/types'
 import { somaticModel } from '../models/somatic'
 
-function renderScreen() {
+function renderScreen(saveSessions = true) {
   const onBack = vi.fn()
   const onComplete = vi.fn<(modelId: string, selections: BaseEmotion[], results: AnalysisResult[]) => void>()
   render(
     <LanguageProvider>
-      <BodyCompassScreen model={somaticModel} onBack={onBack} onComplete={onComplete} />
+      <BodyCompassScreen model={somaticModel} saveSessions={saveSessions} onBack={onBack} onComplete={onComplete} />
     </LanguageProvider>
   )
   return { onBack, onComplete }
@@ -27,14 +27,31 @@ async function chooseChest(user: ReturnType<typeof userEvent.setup>) {
 describe('BodyCompassScreen', () => {
   beforeEach(() => window.localStorage.clear())
 
+  it.each([true, false])('distinguishes continuing from leaving (saving: %s)', async (saving) => {
+    const user = userEvent.setup()
+    const { onBack, onComplete } = renderScreen(saving)
+    await chooseChest(user)
+    await user.click(screen.getByRole('button', { name: 'Pressure' }))
+    await user.click(screen.getByRole('button', { name: /^Mild/ }))
+    await user.click(screen.getByRole('button', { name: 'See what might fit' }))
+    const panel = screen.getByTestId('body-no-suggestion')
+    if (!saving) expect(panel).not.toHaveTextContent(/keep/i)
+    await user.click(within(panel).getByRole('button', { name: saving ? 'Keep this body observation' : 'Continue without saving' }))
+    expect(onComplete).toHaveBeenCalledWith('somatic', [expect.objectContaining({ id: 'chest' })], [])
+    expect(onBack).not.toHaveBeenCalled()
+    await user.click(within(panel).getByRole('button', { name: 'Leave without saving' }))
+    expect(onBack).toHaveBeenCalledOnce()
+    expect(onComplete).toHaveBeenCalledOnce()
+  })
+
   it('collects a region, sensation, and intensity before completing', async () => {
     const user = userEvent.setup()
     const { onComplete } = renderScreen()
 
     await chooseChest(user)
-    expect(screen.getByRole('heading', { name: 'What do you feel here?' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'What do you feel here?' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: /tension/i }))
-    expect(screen.getByRole('heading', { name: 'How intense?' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'How intense?' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: /moderate/i }))
 
     const signal = screen.getByTestId('body-signal-chest')
@@ -85,7 +102,7 @@ describe('BodyCompassScreen', () => {
     await chooseChest(user)
     await user.click(screen.getByRole('button', { name: /tension/i }))
     await user.click(screen.getByRole('button', { name: 'Back' }))
-    expect(screen.getByRole('heading', { name: 'What do you feel here?' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'What do you feel here?' })).toHaveFocus()
 
     await user.click(screen.getByRole('button', { name: 'Choose another area' }))
     expect(screen.getByRole('heading', { name: 'Where do you notice a body sensation?' })).toBeInTheDocument()

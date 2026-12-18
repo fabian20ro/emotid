@@ -8,9 +8,10 @@ and release scope in `docs/releases/v0.1.6.md`. Maintenance does not move that t
 
 ## Maintenance
 
-Recommended next: clarify Body Compass continuation with saving off (H),
-then move focus to each new step heading without breaking edit return (A).
-Test both saving preferences after reload and keyboard navigation both ways.
+Recommended next: let explicit retry reopen IndexedDB after a transient
+open failure (C). Test synchronous and asynchronous failures, concurrent
+callers, blocked upgrades and invalidation during deletion. No automatic retry.
+Then address withdrawing a fit answer (G) and decide Today preview privacy (D).
 See the cross-review for the remaining priorities. Preserve opt-outs, support
 resources and the exact search contract.
 

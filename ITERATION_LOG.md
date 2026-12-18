@@ -4617,3 +4617,26 @@ Production Playwright: 284/284 targeted cases without retries, including
 eight confirmation cases (EN/RO, both themes, Chromium/WebKit, 320/393px)
 also run in isolation. After deployment repeat the confirmation cases on
 Pages in addition to the live matrix.
+
+### [2026-12-18] Body Compass observation and keyboard flow (review H, A)
+
+Red: Chest / Pressure / Mild offered to keep an observation with saving off.
+Both browser engines also lost focus after area selection; component tests
+covered losing focus on Back. Use the existing Continue without saving
+action label, neutral EN/RO guidance and the shared visible-focus helper.
+Continuing opens Reflection; leaving returns to the route chooser. Keyboard
+tests cover the next option, Back and returning to an edited signal.
+
+A second red case: enable saving in another tab after private completion,
+then go Back and review the same signals. The label incorrectly offered
+to keep a still-private observation. Use the effective reflection state on
+revision. Both engines verified zero records after finishing. No changes
+to scoring, persistence or crisis policy. RO dark at 320px exposed touching
+actions; separated them and rechecked the heading, controls and exit.
+
+Final local check: 972 unit tests, policy, build and performance passed.
+Strict type checks for both specs; 808/808 production Playwright cases
+without retries, including 26 new Chromium/WebKit cases. Baseline #59
+(329dfd0): CodeQL, Pages smoke, 72 live regressions and 8 separate Word
+Ladder confirmations passed. After deployment repeat the live matrix and
+the Body observation choices and private two-tab tests separately.

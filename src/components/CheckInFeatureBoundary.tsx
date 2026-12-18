@@ -15,6 +15,7 @@ interface CheckInFeatureBoundaryProps extends CheckInFeatureProps {
 
 export function CheckInFeatureBoundary({
   route,
+  saveSessions,
   onBack,
   onComplete,
 }: CheckInFeatureBoundaryProps) {
@@ -48,7 +49,7 @@ export function CheckInFeatureBoundary({
     }
   }, [attempt, route])
 
-  if (Screen) return <Screen onBack={onBack} onComplete={onComplete} />
+  if (Screen) return <Screen saveSessions={saveSessions} onBack={onBack} onComplete={onComplete} />
 
   if (failed) {
     return (
