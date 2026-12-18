@@ -36,7 +36,7 @@
     "aiDisclosure": "Opens Google AI Mode with a fixed question about:",
     "aiChooseWords": "To search in Google AI Mode, go back and select the words you want to explore.",
     "aiWarning": "This will search for general information online. Results are not a substitute for professional support.",
-    "aiNeedsFit": "Choose Yes or Partly before exploring these words in Google AI Mode.",
+    "aiNeedsFit": "The question on the previous screen is optional. The Google AI Mode link appears if you say the wording fits at least in part.",
     "externalAIDisabled": "Google AI Mode links are off. You can enable them in Settings."
   },
   "crisis": {
@@ -193,7 +193,7 @@
     "journal": "Journal",
     "settings": "Settings",
     "private": "Private on this device",
-    "offline": "Offline. Everything here still works on this device.",
+    "offline": "Offline. You can use content saved on this device. Web links need an internet connection.",
     "mainNavigation": "Main navigation",
     "back": "Back"
   },
