@@ -3,7 +3,7 @@ import {
   SESSION_WRITE_TIMEOUT_MS,
   type SessionWriteDiagnostic,
 } from '../src/features/check-in/workflow/session-write-coordinator'
-import { completeQuick, openApp, openArrival } from './helpers'
+import { completeQuick, openApp, openArrival, revealRecent } from './helpers'
 
 type InstrumentedWindow = typeof window & {
   __pendingSessionTransactions: number
@@ -48,9 +48,9 @@ async function failSessionWriteAttempts(page: Page, failedAttempts: number[]) {
   }, { attempts: failedAttempts })
 }
 
-async function holdTransactionCompletions(page: Page) {
+async function holdTransactionCompletions(page: Page, skipWrites = 0) {
   // Delay acknowledgment after physical commit; this is not a rollback simulation.
-  await page.addInitScript(() => {
+  await page.addInitScript((skip) => {
     const target = window as InstrumentedWindow
     const originalTransaction = IDBDatabase.prototype.transaction
     const handlers = new WeakMap<IDBTransaction, ((this: IDBTransaction, event: Event) => unknown) | null>()
@@ -69,6 +69,10 @@ async function holdTransactionCompletions(page: Page) {
       const current = Reflect.apply(originalTransaction, this, args) as IDBTransaction
       // Hold write acknowledgments only, not initial epoch/history reads.
       if (this.name !== 'emot-id-sessions' || current.mode !== 'readwrite' || !current.objectStoreNames.contains('sessions')) return current
+      if (skip > 0) {
+        skip--
+        return current
+      }
       Object.defineProperty(current, 'oncomplete', {
         configurable: true,
         get() {
@@ -87,7 +91,7 @@ async function holdTransactionCompletions(page: Page) {
       })
       return current
     } as IDBDatabase['transaction']
-  })
+  }, skipWrites)
 }
 
 async function putAttempts(page: Page) {
@@ -269,7 +273,7 @@ test.describe('Reflection persistence trust', () => {
     expect(await putAttempts(page)).toBe(0)
   })
 
-  test('revising a check-in updates one stable journal entry', async ({ page }) => {
+  async function reviseHappyToSad(page: Page) {
     await openApp(page)
     await openArrival(page)
     await page.getByTestId('arrival-words').click()
@@ -281,6 +285,62 @@ test.describe('Reflection persistence trust', () => {
     await page.getByRole('button', { name: 'Back one level' }).click()
     await page.getByRole('button', { name: 'Explore more specific words under Sad' }).click()
     await page.getByRole('button', { name: 'Continue with Sad' }).click()
+  }
+
+  async function leaveRevision(page: Page) {
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
+  }
+
+  async function expectHistory(page: Page, word: string) {
+    await page.getByRole('button', { name: 'Journal', exact: true }).click()
+    const row = page.locator('.journal-list button')
+    await expect(row).toHaveCount(1)
+    await expect(row.locator('strong')).toHaveText(word)
+    await row.click()
+    await expect(page.getByTestId('session-detail-screen').getByText(word, { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
+    await page.getByRole('button', { name: 'Today', exact: true }).click()
+    await revealRecent(page)
+    await expect(page.locator('.recent-thread')).toContainText(word)
+  }
+
+  test('failed revision leaves only confirmed history before and after reload', async ({ page }) => {
+    await failSessionWriteAttempts(page, [2])
+    await reviseHappyToSad(page)
+    await expect(page.locator('.session-save-status')).toContainText('latest changes have not been saved yet')
+    await leaveRevision(page)
+    await expectHistory(page, 'Happy')
+    await page.reload()
+    await expectHistory(page, 'Happy')
+  })
+
+  test('the open journal switches to the revision only after acknowledgment', async ({ page }) => {
+    await holdTransactionCompletions(page, 1)
+    await reviseHappyToSad(page)
+    await expect.poll(() => page.evaluate(() => (window as InstrumentedWindow).__pendingSessionTransactions)).toBe(1)
+    await leaveRevision(page)
+    await page.getByRole('button', { name: 'Journal', exact: true }).click()
+    const words = page.locator('.journal-list button strong')
+    await expect(words).toHaveText(['Happy'])
+    await page.evaluate(() => (window as InstrumentedWindow).__releaseSessionTransactions())
+    await expect(words).toHaveText(['Sad'])
+  })
+
+  test('retrying a failed revision updates one confirmed entry', async ({ page }) => {
+    await failSessionWriteAttempts(page, [2])
+    await reviseHappyToSad(page)
+    await page.getByRole('button', { name: 'Try saving again' }).click()
+    await expect(page.locator('.session-save-status')).toContainText('Reflection saved')
+    await expect.poll(() => putAttempts(page)).toBe(3)
+    await leaveRevision(page)
+    await expectHistory(page, 'Sad')
+    await page.reload()
+    await expectHistory(page, 'Sad')
+  })
+
+  test('revising a check-in updates one stable journal entry', async ({ page }) => {
+    await reviseHappyToSad(page)
     await expect(page.locator('.session-save-status')).toContainText('Reflection saved')
     await page.getByRole('button', { name: 'Done for now' }).click()
 
