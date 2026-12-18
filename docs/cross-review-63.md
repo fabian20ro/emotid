@@ -60,11 +60,14 @@ B șterge singura reflecție. La intrarea în Jurnal în A, cu finalizarea tranz
 întârziată artificial 1,6 s, „anxiety” apare, apoi dispare. Nu am măsurat durata
 naturală. Am observat lista; agregatele folosesc aceeași sursă.
 
-Extinde `e2e/single-deletion.spec.ts` cu tranzacție blocată și eliberată explicit,
-nu cu timeout. Verifică absența textului și a denumirilor accesibile inclusiv
-înainte de deblocare. Leagă rezultatul verificării de intrarea curentă, separat
-pentru reflecții și exerciții. Până atunci arată starea de încărcare, nu lista
-sau sumarul; la eroare, indisponibil, nu jurnal gol. Testează și reveniri rapide.
+Implementat în schimbarea pentru #65: fiecare intrare în Jurnal verifică
+separat reflecțiile și exercițiile. Până la confirmare, sumarul, lista și
+data ultimului exercițiu nu sunt afișate pentru sursa în curs de verificare.
+Un răspuns întârziat de la o vizită anterioară nu autorizează vizita curentă.
+`e2e/single-deletion.spec.ts` controlează livrarea rezultatelor IndexedDB în
+două file, fără temporizări fixe. Acoperă notificări pierdute, revenire rapidă
+și indisponibilitate. Nu sincronizează continuu o filă deja deschisă dacă
+aceasta nu primește niciun eveniment.
 
 ### 3. H și D: fă consecința încheierii vizibilă
 

@@ -17,7 +17,7 @@ import { exportStoredUserDataJSON } from './data/user-data'
 import { sessionHistory } from './data/session-repo'
 import { exerciseHistory } from './data/chain-analysis-repo'
 import type { AnalysisResult, BaseEmotion } from './models/types'
-import type { CheckInRoute, AppTab } from './navigation/types'
+import type { AppDestination, CheckInRoute, AppTab } from './navigation/types'
 import { preloadCheckInFeature } from './features/check-in/registry'
 import { useCheckInWorkflow } from './features/check-in/workflow/useCheckInWorkflow'
 import { CheckInDraftContext } from './features/check-in/workflow/draft'
@@ -62,6 +62,23 @@ const ChainAnalysis = lazy(async () => {
 
 export default function App() {
   return <StorageBoundary><AppContent /></StorageBoundary>
+}
+
+function useJournalCheckPending(destination: AppDestination, history: typeof sessionHistory) {
+  const [checked, setChecked] = useState<AppDestination | null>(null)
+  useEffect(() => {
+    if (destination.name !== 'journal') {
+      setChecked(null)
+      return
+    }
+    let active = true
+    // The history subscription removes stale rows or reports failure before check resolves.
+    void history.check().then(() => {
+      if (active) setChecked(destination)
+    })
+    return () => { active = false }
+  }, [destination, history])
+  return checked !== destination
 }
 
 function AppContent() {
@@ -178,6 +195,8 @@ function AppContent() {
   }, [navigation, removeSession])
 
   const destination = navigation.destination
+  const journalLoading = useJournalCheckPending(destination, sessionHistory)
+  const exercisesLoading = useJournalCheckPending(destination, exerciseHistory)
   const [verified, setVerified] = useState<typeof destination | null>(null)
   const { replace } = navigation
   useEffect(() => {
@@ -190,8 +209,8 @@ function AppContent() {
       })
     } else {
       setVerified(null)
-      if (destination.name === 'journal' || destination.name === 'today') void sessionHistory.check()
-      if (destination.name === 'journal' || destination.name === 'chain') void exerciseHistory.check()
+      if (destination.name === 'today') void sessionHistory.check()
+      if (destination.name === 'chain') void exerciseHistory.check()
     }
     return () => { active = false }
   }, [destination, replace])
@@ -225,10 +244,21 @@ function AppContent() {
       case 'explore':
         return <ExploreScreen onChoose={startRoute} onPractice={() => navigation.navigate({ name: 'granularity' })} />
       case 'journal':
-        return <JournalScreen pagination={journalPagination} sessions={sessions} loading={sessionsLoading} chainEntries={chainEntries} chainLoading={chainLoading} chainError={chainError} error={sessionsError} saveSessions={saveSessions} onOpenSession={(sessionId) => navigation.navigate({ name: 'session', sessionId })} onOpenChain={(view) => {
-          if (!view && chainDraft.status === 'saved') chainDraft.reset()
-          navigation.navigate({ name: 'chain', view })
-        }} />
+        return <JournalScreen
+          pagination={journalPagination}
+          sessions={sessions}
+          loading={sessionsLoading || journalLoading}
+          error={sessionsError}
+          chainEntries={chainEntries}
+          chainLoading={chainLoading || exercisesLoading}
+          chainError={chainError}
+          saveSessions={saveSessions}
+          onOpenSession={(sessionId) => navigation.navigate({ name: 'session', sessionId })}
+          onOpenChain={(view) => {
+            if (!view && chainDraft.status === 'saved') chainDraft.reset()
+            navigation.navigate({ name: 'chain', view })
+          }}
+        />
       case 'session':
         return verified === destination && selectedSession
           ? <SessionDetailScreen session={selectedSession} onBack={navigation.back} onDelete={deleteJournalSession} />
@@ -251,7 +281,7 @@ function AppContent() {
       default:
         return null
     }
-  }, [allowExternalAI, canSaveCheckIn, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, deleteJournalSession, destination, exportData, finishCheckIn, journalPagination, navigation, retryBaseSave, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
+  }, [allowExternalAI, canSaveCheckIn, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, deleteJournalSession, destination, exercisesLoading, exportData, finishCheckIn, journalPagination, journalLoading, navigation, retryBaseSave, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
 
   if (onboardingMode === 'initial') {
     return (
