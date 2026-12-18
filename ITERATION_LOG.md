@@ -4558,3 +4558,19 @@ and increase switch explanations to 0.875rem. No export or search logic change.
 Local check: 962 unit tests, strict privacy spec type check, release consistency
 and 82 production Chromium/WebKit cases without retries. Verified one download
 and no HTTP requests during export. Browser semantics, not native speech.
+
+### [2026-12-18] Optional fit and offline guidance
+
+Main #56 3d5df56: [Pages and deployed smoke](https://github.com/fabian20ro/emotid/actions/runs/50294633589)
+and CodeQL passed. Public matrix 72/72 in 4.7 min, no retries. Separately
+verified Google and export description associations in eight live browser,
+language and theme combinations at 320px.
+
+Red: Chromium RO/dark reproduced the universal offline promise and the
+instruction to choose a positive fit. Revised EN/RO text only; no changes
+to support, fit eligibility, consent, query templates or navigation.
+Green: npm run check (962 unit tests), strict TypeScript for the new spec,
+132 local production browser cases and 24 PWA cases without retries.
+Checked compact RO/dark rendering. New EN/RO x theme tests cover connection
+changes on Support and Back focus with all three answers still unselected.
+After publication run optional-guidance separately from the live matrix.
