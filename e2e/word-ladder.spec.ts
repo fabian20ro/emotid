@@ -1,6 +1,50 @@
 import { test, expect } from '@playwright/test'
 import { expectAccessibleTextContrast } from './contrast'
 import { openApp, openArrival } from './helpers'
+import en from '../src/i18n/en.json' with { type: 'json' }
+import ro from '../src/i18n/ro.json' with { type: 'json' }
+
+test.describe('Word Ladder confirmation', () => {
+  test.use({ serviceWorkers: 'block' })
+  for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+    const copy = language === 'en' ? en : ro
+    const t = copy.wordLadder
+    const chosen = language === 'en' ? ['Happy', 'Surprised', 'Disgusted'] : ['Fericit', 'Surprins', 'Dezgustat']
+    const branch = language === 'en' ? ['Sad', 'Vulnerable'] : ['Trist', 'Vulnerabil']
+    test(`previews exactly what reaches the journal (${language}/${theme})`, async ({ page }) => {
+      await openApp(page, { language, theme })
+      await openArrival(page)
+      await page.getByTestId('arrival-words').click()
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      const explore = (word: string) => button(t.exploreWord.replace('{word}', word)).click()
+      for (const word of chosen) {
+        await explore(word)
+        await button(t.useWord.replace('{word}', word)).click()
+      }
+      for (const word of branch) await explore(word)
+      const expected = [...chosen, branch[1]].join(', ')
+      const action = page.locator('.word-stop-choice button')
+      const label = t.continueWith.replace('{word}', expected)
+      await expect(action).toHaveAccessibleName(label)
+      await expect(action).toHaveText(label)
+      for (const width of theme === 'dark' ? [393, 320] : [320, 393]) {
+        await page.setViewportSize({ width, height: 640 })
+        expect(await action.evaluate(el => {
+          const box = el.getBoundingClientRect()
+          return box.left >= 0 && box.right <= innerWidth && el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight
+        })).toBe(true)
+      }
+      await action.click()
+      await expect(page.locator('.session-save-status')).toContainText(copy.reflectionScreen.baseSaved)
+      await page.reload()
+      await button(copy.navigation.journal).click()
+      const row = page.locator('.journal-list button')
+      await expect(row.locator('strong')).toHaveText(chosen.join(', ') + ' +1')
+      await row.click()
+      await expect(page.getByTestId('session-detail-screen').getByText(expected, { exact: true })).toBeVisible()
+    })
+  }
+})
 
 test.describe('Word Ladder route', () => {
   test('protects the draft and returns one hierarchy level at a time', async ({ page }) => {

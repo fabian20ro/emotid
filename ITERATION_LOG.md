@@ -4598,3 +4598,22 @@ type check passed. Inspected Today, Journal and detail at 320px in RO dark.
 Final local production Playwright: 126/126 Chromium and WebKit cases without
 retries, including 16 group-fit cases (zero/one selection, EN/RO, both themes).
 After deployment run group-fit separately from the standard live matrix.
+
+### [2026-12-18] Word Ladder confirmation (review E)
+
+#58 deployed at 5a6e42e. CodeQL, Pages smoke, 72 live regressions and
+16 separate live group-fit cases passed.
+Red: Chromium and WebKit announced only Sad for four answers. Revisiting
+Happy also hid Sad in the component test. Both actions now derive their
+label and completion from the same ordered selection, preserving the
+traversed path and replacing a repeated ID once. The journal preview
+silently omitted the fourth word; a failing heading test led to reusing
+the +N convention for non-rejected Word Ladder summaries. No storage change.
+
+Local check: 970 unit tests, policy, build and performance gates passed.
+Strict spec type check passed. Inspected RO dark Chromium at 320px with
+four words and separately with two long phrases plus Vulnerabil.
+Production Playwright: 284/284 targeted cases without retries, including
+eight confirmation cases (EN/RO, both themes, Chromium/WebKit, 320/393px)
+also run in isolation. After deployment repeat the confirmation cases on
+Pages in addition to the live matrix.

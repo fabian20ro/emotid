@@ -8,8 +8,9 @@ and release scope in `docs/releases/v0.1.6.md`. Maintenance does not move that t
 
 ## Maintenance
 
-Recommended next: derive the Word Ladder action label from the full selection
-it will commit (E). Then address Body Compass saving and focus (H, A).
+Recommended next: clarify Body Compass continuation with saving off (H),
+then move focus to each new step heading without breaking edit return (A).
+Test both saving preferences after reload and keyboard navigation both ways.
 See the cross-review for the remaining priorities. Preserve opt-outs, support
 resources and the exact search contract.
 

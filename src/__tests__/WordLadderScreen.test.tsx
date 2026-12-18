@@ -18,6 +18,22 @@ function renderScreen() {
 }
 
 describe('WordLadderScreen', () => {
+  it('previews the ordered answers, replacing a revisited word only once', async () => {
+    const user = userEvent.setup()
+    const { onComplete } = renderScreen()
+    const button = (name: string) => screen.getByRole('button', { name })
+    for (const word of ['Happy', 'Sad']) {
+      await user.click(button('Explore more specific words under ' + word))
+      await user.click(button('Choose ' + word + ' as the answer'))
+    }
+    await user.click(button('Explore more specific words under Happy'))
+    const action = button('Continue with Sad, Happy')
+    expect(action).toHaveTextContent('Continue with Sad, Happy')
+    await user.click(action)
+    expect(onComplete).toHaveBeenCalledTimes(1)
+    expect(onComplete.mock.calls[0][1].map(item => item.id)).toEqual(['sad', 'happy'])
+  })
+
   it('retains the traversed branch when committing a multi-parent leaf', async () => {
     const user = userEvent.setup()
     const { onComplete } = renderScreen()
@@ -49,7 +65,7 @@ describe('WordLadderScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Explore more specific words under Happy' }))
     await user.click(screen.getByRole('button', { name: 'Choose Happy as the answer' }))
     await user.click(screen.getByRole('button', { name: 'Explore more specific words under Sad' }))
-    await user.click(screen.getByRole('button', { name: 'Continue with Sad' }))
+    await user.click(screen.getByRole('button', { name: 'Continue with Happy, Sad' }))
     expect(onComplete.mock.calls[0][1].map((emotion) => emotion.id)).toEqual(['happy', 'sad'])
   })
   beforeEach(() => window.localStorage.clear())

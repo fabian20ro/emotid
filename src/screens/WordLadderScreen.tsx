@@ -107,16 +107,13 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
     }
   }
 
-  const finish = () => {
-    const results = model.analyze()
-    if (model.selections.length > 0 && results.length > 0) {
-      onComplete(MODEL_IDS.WHEEL, model.selections, results)
-    }
-  }
+  const currentWord = path.at(-1)
+  const selections = currentWord
+    ? [...model.selections.filter(item => item.id !== currentWord.id), withNavigationPath(currentWord, path)]
+    : model.selections
+  const continueLabel = t.continueWith.replace('{word}', selections.map(item => item.label[language]).join(', '))
 
-  const finishWithPathEmotion = (emotion: BaseEmotion) => {
-    const selection = withNavigationPath(emotion, path)
-    const selections = [...model.selections.filter((item) => item.id !== selection.id), selection]
+  const finish = () => {
     const results = model.analyzeSelections(selections)
     if (results.length > 0) onComplete(MODEL_IDS.WHEEL, selections, results)
   }
@@ -137,7 +134,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
       </div>
 
       <div className="word-ladder">
-        {path.length > 0 && (
+        {currentWord && (
           <>
             <section className="word-path" aria-label={t.path}>
               <div className="word-path-levels">
@@ -158,7 +155,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
             </section>
             <section
               className="word-stop-choice"
-              aria-label={`${t.stopHere}: ${path[path.length - 1].label[language]}`}
+              aria-label={`${t.stopHere}: ${currentWord.label[language]}`}
             >
               <span className="sr-only">{t.stopHere}</span>
               <button
@@ -166,13 +163,13 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
                 type="button"
                 className="primary-button"
                 aria-describedby="word-more-specific"
-                onClick={() => finishWithPathEmotion(path[path.length - 1])}
+                onClick={finish}
               >
-                {t.continueWith.replace('{word}', path[path.length - 1].label[language])}
+                {continueLabel}
                 <ChevronRight size={19} aria-hidden="true" />
               </button>
               <p id="word-more-specific">{t.moreSpecific}</p>
-              {path.at(-1)?.description?.[language] && <details className="word-meaning"><summary>{t.meaning}</summary><p>{path.at(-1)!.description![language]}</p></details>}
+              {currentWord.description?.[language] && <details className="word-meaning"><summary>{t.meaning}</summary><p>{currentWord.description[language]}</p></details>}
             </section>
           </>
         )}
@@ -253,7 +250,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
         {model.selections.length > 0 && path.length === 0 && (
           <div className="route-action">
             <button type="button" className="primary-button" disabled={!model.modelReady} onClick={finish}>
-              {t.continueWith.replace('{word}', model.selections.map((emotion) => emotion.label[language]).join(', '))}
+              {continueLabel}
               <ChevronRight size={19} aria-hidden="true" />
             </button>
           </div>
