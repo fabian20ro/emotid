@@ -1,17 +1,17 @@
 # Product Maintenance Plan
 
 Updated 2026-12-18. Mobile migration complete. This is the active queue.
-See the [current review](audit-2026-12-18.md) for reproduction and acceptance,
+See the [cross-review after #57](cross-review-57.md) for reproduction and acceptance,
 [iteration log](../ITERATION_LOG.md) for completed work, [release gates](release-quality-gates.md)
 for verification, [device ledger](physical-release-evidence.md) for platform evidence,
 and release scope in `docs/releases/v0.1.6.md`. Maintenance does not move that tag.
 
 ## Maintenance
 
-No further product changes scheduled from the December review. After the
-guidance update is published, verify offline and online states, return focus
-and unanswered fit choices separately from the live matrix. Keep the existing
-opt-outs, support resources, link preview and exact search contract.
+Recommended next: derive the Word Ladder action label from the full selection
+it will commit (E). Then address Body Compass saving and focus (H, A).
+See the cross-review for the remaining priorities. Preserve opt-outs, support
+resources and the exact search contract.
 
 One bounded change per PR. Start with a failing regression, verify the affected
 EN/RO and theme combinations, then use the release gates. After publication

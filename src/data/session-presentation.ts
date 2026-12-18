@@ -15,8 +15,16 @@ export function getEmotionDisplayLabel(
   return formatResultLabel(label, language, context)
 }
 
-export function getJournalRelationship(session: Session) {
+export function getDetailRelationship(session: Session) {
   const relationship = getResultRelationship(session)
+  // An answer about the set does not establish which individual suggestions fit.
+  if (relationship === 'partial' && session.entryRoute && !isNamedRoute(session.entryRoute)
+    && session.results.length > 1 && session.selectedResultIds === undefined) return 'groupPartial'
+  return relationship
+}
+
+export function getJournalRelationship(session: Session) {
+  const relationship = getDetailRelationship(session)
   return relationship === 'named' && session.results.length > 1 ? 'chosen' : relationship
 }
 
@@ -27,11 +35,16 @@ export function getSessionResultHeading(
   initialChoice: string,
 ): string {
   if (session.outcome === 'body-observation') return session.selections.map((item) => item.label[language]).join(', ')
-  const result = (session.selectedResultIds?.length === 0 ? session.results : getSessionResults(session))
-    .slice(0, 3)
+  const results = session.selectedResultIds?.length === 0 ? session.results : getSessionResults(session)
+  const visible = results.slice(0, 3)
+  const result = visible
     .map((item) => getEmotionDisplayLabel(item, language, session.entryRoute))
     .join(', ')
-  return getResultRelationship(session) === 'rejected'
+  const relationship = getDetailRelationship(session)
+  if (relationship === 'groupPartial' && results.length > visible.length) {
+    return `${result} +${results.length - visible.length}`
+  }
+  return relationship === 'rejected'
     ? (isNamedRoute(session.entryRoute) ? initialChoice : rejectedTemplate).replace('{result}', result)
     : result
 }

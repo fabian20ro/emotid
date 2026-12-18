@@ -4574,3 +4574,27 @@ Green: npm run check (962 unit tests), strict TypeScript for the new spec,
 Checked compact RO/dark rendering. New EN/RO x theme tests cover connection
 changes on Support and Back focus with all three answers still unselected.
 After publication run optional-guidance separately from the live matrix.
+
+### [2026-12-18] #57 publication and four-role review
+
+Main bb238d1: [Pages and deployed smoke](https://github.com/fabian20ro/emotid/actions/runs/50329546329)
+and CodeQL passed. Public matrix 72/72 in 4.7 min plus optional-guidance
+16/16 without retries. Four agents independently proposed two changes each,
+then rated all eight. Verified the 32 scores and [review](docs/cross-review-57.md)
+against live and loopback probes. No product changes.
+
+### [2026-12-18] Group-level partial fit (review B)
+
+Red: EN/RO detail tests and RO dark Chromium showed partial fit applied to
+unselected suggestions. Compact review also exposed silent three-word
+truncation; a failing heading test captured the missing remainder count.
+Presentation now separates the original suggestions from the group answer
+and marks omitted words in Today and Journal. Named routes, single results,
+selected IDs and unknown legacy routes keep their previous meaning.
+No data rewrite, analytics, Google or safety policy change.
+
+Local check: 969 unit tests and 147,182 initial gzip JS bytes. Strict spec
+type check passed. Inspected Today, Journal and detail at 320px in RO dark.
+Final local production Playwright: 126/126 Chromium and WebKit cases without
+retries, including 16 group-fit cases (zero/one selection, EN/RO, both themes).
+After deployment run group-fit separately from the standard live matrix.

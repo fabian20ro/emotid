@@ -414,6 +414,7 @@
       "suggested": "Possible words",
       "fit": "Confirmed fit",
       "partial": "Partial fit",
+      "groupPartial": "Partial fit as a group",
       "rejected": "Did not fit",
       "legacy": "Saved result",
       "observation": "Body observation"
@@ -426,6 +427,7 @@
     "felt": "What you named",
     "bodySignals": "Body signals",
     "fit": "How it fit",
+    "groupFit": "How the suggestions fit as a group",
     "need": "Possible need",
     "step": "Next step",
     "older": "This reflection was saved before these details were available.",

@@ -414,6 +414,7 @@
       "suggested": "Cuvinte posibile",
       "fit": "Potrivire confirmată",
       "partial": "Potrivire parțială",
+      "groupPartial": "Potrivire parțială în ansamblu",
       "rejected": "Nu s-a potrivit",
       "legacy": "Rezultat salvat",
       "observation": "Observație corporală"
@@ -426,6 +427,7 @@
     "felt": "Ce ai numit",
     "bodySignals": "Semnale corporale",
     "fit": "Cum s-a potrivit",
+    "groupFit": "Cum s-au potrivit sugestiile în ansamblu",
     "need": "Nevoie posibilă",
     "step": "Pasul următor",
     "older": "Această reflecție a fost salvată înainte ca aceste detalii să fie disponibile.",
