@@ -6,13 +6,12 @@ See the [current review](audit-2026-12-18.md) for reproduction and acceptance,
 for verification, [device ledger](physical-release-evidence.md) for platform evidence,
 and release scope in `docs/releases/v0.1.6.md`. Maintenance does not move that tag.
 
-## Next changes, in order
+## Next change
 
-1. **P2: informed choices.** Associate the Google toggle with its disclosure.
-   Make the export's contents and persistence clear before download. Keep
-   the existing opt-outs, link preview and exact search contract.
-2. **P2: honest guidance.** Correct offline scope and point to the actual
-   screen for optional fit choices without pressuring a particular answer.
+**P2: honest guidance.** Distinguish cached features from links that need
+a connection. Point to the previous screen for optional fit choices without
+pressuring a particular answer. Keep support resources visible and preserve
+the existing opt-outs, link preview and exact search contract.
 
 One bounded change per PR. Start with a failing regression, verify the affected
 EN/RO and theme combinations, then use the release gates. After publication

@@ -478,6 +478,7 @@
     "external": "Allow Google AI Mode links",
     "externalHint": "Opening one of these links sends the selected emotion names to Google Search.",
     "export": "Export my data",
+    "exportHint": "The file includes your reflections, journal exercises and preferences. Deleting data in the app does not delete the file.",
     "exporting": "Preparing export…",
     "exportSuccess": "Your data export is ready.",
     "clear": "Delete all local data",

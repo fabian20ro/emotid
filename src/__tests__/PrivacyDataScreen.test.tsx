@@ -22,6 +22,21 @@ function renderPrivacy(overrides: Partial<React.ComponentProps<typeof PrivacyDat
 describe('PrivacyDataScreen', () => {
   beforeEach(() => localStorage.clear())
 
+  it('describes the Google handoff on the switch itself', () => {
+    renderPrivacy()
+    expect(screen.getByRole('switch', { name: 'Allow Google AI Mode links' }))
+      .toHaveAccessibleDescription(/sends the selected emotion names to Google Search/)
+  })
+
+  it('explains the separate copy before exporting once', async () => {
+    const { props } = renderPrivacy()
+    const button = screen.getByRole('button', { name: 'Export my data' })
+    expect(button).toHaveAccessibleDescription(/reflections.*exercises.*preferences.*deleting.*does not delete/i)
+    expect(props.onExport).not.toHaveBeenCalled()
+    await userEvent.click(button)
+    expect(props.onExport).toHaveBeenCalledOnce()
+  })
+
   it('retries only preferences after confirmed journal deletion', async () => {
     const onResetPreferences = vi.fn().mockReturnValueOnce(false).mockReturnValue(true)
     const { props } = renderPrivacy({ onResetPreferences })

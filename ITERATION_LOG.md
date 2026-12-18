@@ -4544,3 +4544,17 @@ Green: npm run check (960 unit tests; initial JS 146,980 bytes gzip),
 separate final 12-case single-deletion run including focus and missed events
 (overlapping coverage, Chromium/WebKit, zero retries). Strict spec type check
 and lint passed. No changes to the hosted live matrix. Publication pending.
+
+### [2026-12-18] #55 publication and privacy disclosures
+
+Main 8c6e547: [Pages and deployed smoke](https://github.com/fabian20ro/emotid/actions/runs/50262984816)
+and CodeQL passed. Live matrix 72/72 (4.7 min); separately 10/10 single
+deletion cases on Pages, excluding injected read failure. No retries.
+
+Red: missing Google and export descriptions in component tests; Chromium
+RO/dark reproduced the missing switch description and 11px helper copy.
+Associate both controls with visible EN/RO explanations, keep error priority,
+and increase switch explanations to 0.875rem. No export or search logic change.
+Local check: 962 unit tests, strict privacy spec type check, release consistency
+and 82 production Chromium/WebKit cases without retries. Verified one download
+and no HTTP requests during export. Browser semantics, not native speech.
