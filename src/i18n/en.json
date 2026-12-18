@@ -244,7 +244,7 @@
   },
   "bodyCompass": {
     "noSuggestionTitle": "No suggested word this time",
-    "noSuggestionBody": "The map did not find a word for these sensations. You can keep what you noticed without naming an emotion.",
+    "noSuggestionBody": "You can notice these sensations without naming an emotion.",
     "keepObservation": "Keep this body observation",
     "reviseSignals": "Change the sensations",
     "leaveWithoutSaving": "Leave without saving",

@@ -1,5 +1,77 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openApp, openArrival } from './helpers'
+import { openApp, openArrival, pressTab } from './helpers'
+import en from '../src/i18n/en.json' with { type: 'json' }
+import ro from '../src/i18n/ro.json' with { type: 'json' }
+
+test.describe('Body observation choices', () => {
+  test.use({ viewport: { width: 320, height: 568 }, serviceWorkers: 'block' })
+  for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+    const copy = language === 'en' ? en : ro
+    const t = copy.bodyCompass
+    const chest = language === 'en' ? 'Chest' : 'Piept'
+    const pressure = language === 'en' ? 'Pressure' : 'Presiune'
+    const mild = language === 'en' ? /^Mild/ : /^Ușoară/
+    const variant = language + '/' + theme
+
+    for (const saveSessions of [false, true]) {
+      test(`observation matches saving=${saveSessions} after reload (${variant})`, async ({ page }) => {
+        await openApp(page, { language, theme, saveSessions })
+        await openBodyCompass(page)
+        const button = (name: string) => page.getByRole('button', { name, exact: true })
+        await button(chest).press('Enter')
+        await button(pressure).click()
+        await page.getByRole('button', { name: mild }).click()
+        await button(t.continue).click()
+        const panel = page.getByTestId('body-no-suggestion')
+        await expect(panel.getByRole('button', { name: t.leaveWithoutSaving })).toBeVisible()
+        if (!saveSessions) await expect(panel).not.toContainText(/keep|păstr/i)
+        const r = copy.reflectionScreen
+        await button(saveSessions ? t.keepObservation : r.continueWithoutSaving).click()
+        await expect(page.locator('.session-save-status')).toContainText(saveSessions ? r.baseSaved : r.baseNotSaved)
+        await button(r.done).click()
+        await page.reload()
+        await button(copy.navigation.journal).click()
+        const row = page.locator('.journal-list button')
+        if (saveSessions) {
+          await expect(row.locator('strong')).toHaveText(chest)
+          await row.click()
+          await expect(page.getByTestId('session-detail-screen')).toContainText(pressure)
+        } else {
+          await expect(page.getByText(copy.journalScreen.emptyTitle)).toBeVisible()
+          await expect(row).toHaveCount(0)
+        }
+      })
+    }
+
+    test(`keyboard follows step headings and returns to the edited signal (${variant})`, async ({ page }) => {
+      await openApp(page, { language, theme })
+      await openBodyCompass(page)
+      const step = async (name: string) => {
+        const heading = page.getByRole('heading', { name, exact: true })
+        await expect(heading).toBeFocused()
+        await expect(heading).toBeInViewport({ ratio: 1 })
+        await pressTab(page)
+        await expect(page.getByRole('group', { name }).getByRole('button').first()).toBeFocused()
+      }
+      await page.getByRole('button', { name: t.list, exact: true }).click()
+      await page.getByRole('button', { name: chest, exact: true }).press('Enter')
+      await step(copy.somatic.pickSensation)
+      await page.getByRole('button', { name: pressure }).press('Enter')
+      await step(copy.somatic.pickIntensity)
+      await page.locator('.screen-back').press('Enter')
+      await step(copy.somatic.pickSensation)
+      await page.getByRole('button', { name: pressure }).press('Enter')
+      await page.getByRole('button', { name: mild }).press('Enter')
+      const signal = page.getByTestId('body-signal-chest')
+      await expect(signal).toBeFocused()
+      await signal.getByRole('button', { name: t.edit + ' ' + chest }).press('Enter')
+      await step(copy.somatic.pickSensation)
+      await page.getByRole('button', { name: pressure }).press('Enter')
+      await page.locator('.body-intensity-list button').nth(1).press('Enter')
+      await expect(signal).toBeFocused()
+    })
+  }
+})
 
 test('keeps gratitude alone from four body suggestions and hands off only that word', async ({ page }) => {
   await openApp(page)

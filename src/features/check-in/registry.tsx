@@ -7,6 +7,7 @@ import type { CheckInRoute } from '../../navigation/types'
 export type FeatureRoute = Exclude<CheckInRoute, 'quick'>
 
 export interface CheckInFeatureProps {
+  saveSessions: boolean
   onBack: () => void
   onComplete: (modelId: string, selections: BaseEmotion[], results: AnalysisResult[]) => void
 }

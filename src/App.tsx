@@ -110,6 +110,8 @@ function AppContent() {
   const sessionSaveState = saveSessions && checkInState.phase === 'reflecting'
     ? checkInState.saveState
     : 'disabled'
+  // A private reflection stays private on Back, even if another tab enables saving.
+  const canSaveCheckIn = checkInState.phase === 'reflecting' ? sessionSaveState !== 'disabled' : saveSessions
   const sessions = useMemo(() => sessionSaveState === 'disabled' ? storedSessions : storedSessions.map((session) => (
     currentSession?.id === session.id ? currentSession : session
   )), [currentSession, sessionSaveState, storedSessions])
@@ -221,7 +223,7 @@ function AppContent() {
           return <TodayScreen sessions={sessions} sessionsLoading={sessionsLoading} sessionsError={sessionsError} saveSessions={saveSessions} onPlaceFeeling={() => startRoute('affect')} onHelpChoose={() => navigation.navigate({ name: 'arrival' })} onQuickComplete={completeQuick} onOpenJournal={() => navigation.reset({ name: 'journal' })} />
         }
         return (
-          <CheckInFlowHost destination={destination} completion={completion} allowExternalAI={allowExternalAI} saveState={sessionSaveState} sessionCaptured={sessionCaptured} onBack={navigation.back} onReflectionViewChange={(view) => { if (destination.name === 'reflection') navigation.navigate({ ...destination, view }) }} onGuideStepChange={(guideStep) => navigation.replace({ name: 'arrival', guideStep })} onChoose={startRoute} onComplete={completeCheckIn} onRetryBaseSave={retryBaseSave} onSaveReflection={saveReflection} onFinish={finishCheckIn} />
+          <CheckInFlowHost destination={destination} completion={completion} allowExternalAI={allowExternalAI} saveSessions={canSaveCheckIn} saveState={sessionSaveState} sessionCaptured={sessionCaptured} onBack={navigation.back} onReflectionViewChange={(view) => { if (destination.name === 'reflection') navigation.navigate({ ...destination, view }) }} onGuideStepChange={(guideStep) => navigation.replace({ name: 'arrival', guideStep })} onChoose={startRoute} onComplete={completeCheckIn} onRetryBaseSave={retryBaseSave} onSaveReflection={saveReflection} onFinish={finishCheckIn} />
         )
       case 'explore':
         return <ExploreScreen onChoose={startRoute} onPractice={() => navigation.navigate({ name: 'granularity' })} />
@@ -252,7 +254,7 @@ function AppContent() {
       default:
         return null
     }
-  }, [allowExternalAI, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, deleteJournalSession, destination, exportData, finishCheckIn, journalPagination, navigation, retryBaseSave, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
+  }, [allowExternalAI, canSaveCheckIn, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, deleteJournalSession, destination, exportData, finishCheckIn, journalPagination, navigation, retryBaseSave, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
 
   if (onboardingMode === 'initial') {
     return (

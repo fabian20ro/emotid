@@ -244,7 +244,7 @@
   },
   "bodyCompass": {
     "noSuggestionTitle": "De data aceasta, fără un cuvânt sugerat",
-    "noSuggestionBody": "Harta nu a găsit un cuvânt pentru aceste senzații. Poți păstra ce ai observat fără să numești o emoție.",
+    "noSuggestionBody": "Poți observa aceste senzații fără să numești o emoție.",
     "keepObservation": "Păstrează observația corporală",
     "reviseSignals": "Schimbă senzațiile",
     "leaveWithoutSaving": "Ieși fără să salvezi",

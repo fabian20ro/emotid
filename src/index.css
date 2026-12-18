@@ -473,7 +473,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .body-intensity-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
 .body-intensity-dots i.is-on { background: var(--mustard); }
 .body-signal-section { margin-top: 20px; }
-.body-signal-section > h2 { margin: 0; font-size: 18px; }
+.body-signal-section > h2, .body-no-suggestion h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.body-no-suggestion { display: grid; gap: 10px; }
 .body-signal-section .body-evidence-note { margin-top: 12px; }
 .body-signal-section .route-action { position: static; background: none; }
 .body-signal-list { margin-top: 10px; display: grid; gap: 9px; }

@@ -8,7 +8,9 @@ import { INTENSITY_LABELS, SENSATION_CONFIG } from '../models/somatic/display'
 import { isCompleteSomaticSelection } from '../models/somatic/scoring'
 import type { BodyGroup, SomaticRegion, SomaticSelection, SensationType } from '../models/somatic/types'
 import type { BodySide } from '../components/BodyRegionMap'
-import type { AnalysisResult, BaseEmotion, EmotionModel } from '../models/types'
+import type { BaseEmotion, EmotionModel } from '../models/types'
+import type { CheckInFeatureProps } from '../features/check-in/registry'
+import { focusDestination } from '../utils/focusDestination'
 
 type BodyStep = 'region' | 'sensation' | 'intensity'
 type BodyPickerMode = BodySide | 'list'
@@ -21,13 +23,11 @@ const BodyRegionMap = lazy(async () => {
   return { default: module.BodyRegionMap }
 })
 
-interface BodyCompassScreenProps {
+interface BodyCompassScreenProps extends CheckInFeatureProps {
   model: EmotionModel<BaseEmotion>
-  onBack: () => void
-  onComplete: (modelId: string, selections: BaseEmotion[], results: AnalysisResult[]) => void
 }
 
-export function BodyCompassScreen({ model: emotionModel, onBack, onComplete }: BodyCompassScreenProps) {
+export function BodyCompassScreen({ model: emotionModel, saveSessions, onBack, onComplete }: BodyCompassScreenProps) {
   const { language, section } = useLanguage()
   const t = section('bodyCompass')
   const somaticT = section('somatic')
@@ -38,6 +38,7 @@ export function BodyCompassScreen({ model: emotionModel, onBack, onComplete }: B
   const [pickerMode, setPickerMode] = useState<BodyPickerMode>('front')
   const [focusTarget, setFocusTarget] = useState<FocusTarget>(null)
   const [noSuggestion, setNoSuggestion] = useState(false)
+  const screenRef = useRef<HTMLDivElement>(null)
   const pickerRef = useRef<HTMLDivElement>(null)
   const signalRefs = useRef(new Map<string, HTMLDivElement>())
   const selections = model.selections.filter(isCompleteSomaticSelection)
@@ -48,6 +49,10 @@ export function BodyCompassScreen({ model: emotionModel, onBack, onComplete }: B
     arms: t.groupArms,
     legs: t.groupLegs,
   }
+
+  useLayoutEffect(() => {
+    if (step !== 'region') focusDestination(screenRef.current?.querySelector<HTMLElement>('#screen-title') ?? null)
+  }, [step])
 
   useLayoutEffect(() => {
     if (step !== 'region' || !focusTarget) return
@@ -126,7 +131,7 @@ export function BodyCompassScreen({ model: emotionModel, onBack, onComplete }: B
   const stepNumber = step === 'region' ? 1 : step === 'sensation' ? 2 : 3
 
   return (
-    <div className="screen checkin-screen body-compass-screen" data-testid="body-screen">
+    <div ref={screenRef} className="screen checkin-screen body-compass-screen" data-testid="body-screen">
       <ScreenHeader onBack={handleBack} eyebrow={t.eyebrow} title={titles[step]} lede={ledes[step]} />
 
       <ol className="body-progress" aria-label={t.progress}>
@@ -232,10 +237,12 @@ export function BodyCompassScreen({ model: emotionModel, onBack, onComplete }: B
               </div>
               <p className="body-stage-hint body-evidence-note" data-testid="body-evidence-note">{t.evidenceNote}</p>
               <div className="route-action">
-                {noSuggestion ? <div data-testid="body-no-suggestion">
+                {noSuggestion ? <div className="body-no-suggestion" data-testid="body-no-suggestion">
                   <h2>{t.noSuggestionTitle}</h2>
                   <p role="status">{t.noSuggestionBody}</p>
-                  <button type="button" className="primary-button" onClick={() => onComplete(MODEL_IDS.SOMATIC, selections, [])}>{t.keepObservation}</button>
+                  <button type="button" className="primary-button" onClick={() => onComplete(MODEL_IDS.SOMATIC, selections, [])}>
+                    {saveSessions ? t.keepObservation : section('reflectionScreen').continueWithoutSaving}
+                  </button>
                   <button type="button" className="secondary-button" onClick={() => setNoSuggestion(false)}>{t.reviseSignals}</button>
                   <button type="button" className="text-button" onClick={onBack}>{t.leaveWithoutSaving}</button>
                 </div> :
