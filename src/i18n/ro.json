@@ -207,6 +207,8 @@
     "quickPrompt": "Una dintre acestea poate fi suficient de apropiată pentru acum.",
     "quickContinue": "Continuă cu {emotion}",
     "recentTitle": "Firul tău recent",
+    "showRecent": "Arată ultima reflecție",
+    "hideRecent": "Ascunde ultima reflecție",
     "recentEmpty": "Reflecțiile pot rămâne aici când alegi să le salvezi.",
     "recentLoading": "Se încarcă ultima ta reflecție…",
     "historyUnavailable": "Reflecțiile salvate nu s-au putut încărca. Asta nu înseamnă că au fost șterse. Redeschide aplicația pentru a reîncerca.",

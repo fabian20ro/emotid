@@ -4640,3 +4640,28 @@ without retries, including 26 new Chromium/WebKit cases. Baseline #59
 (329dfd0): CodeQL, Pages smoke, 72 live regressions and 8 separate Word
 Ladder confirmations passed. After deployment repeat the live matrix and
 the Body observation choices and private two-tab tests separately.
+
+### [2026-12-18] Private Today preview (review D)
+
+Red: the latest reflection was displayed without a choice even with saving
+off. Today now waits for an explicit keyboard or pointer action. No date,
+word or relationship in the collapsed DOM. Hide on page exit, background,
+remount and a different latest ID. Journal access remains independent.
+
+Red in Chromium and WebKit: with notifications suppressed, deleting from
+another tab during a held presentation import still exposed the cached word
+when the import resolved. Check the durable key after the import, not in
+parallel. Also covered closing while pending, failed key lookup and a failed
+chunk. No schema, account, preference, analytics or network service added.
+
+The hydration marker now waits for the collapsed control, not disclosure.
+Inspected RO dark 320px and EN light WebKit. Prepared G (#62) in the active
+plan; its answer semantics are unchanged in this PR.
+
+Local: 972 unit tests and project gates, strict spec checks, 10 hydration
+contracts and 8 Google preview cases in live configuration on loopback.
+First full run exposed four stale implicit-preview expectations. Updated
+the rejected-choice journey; final production run 820/820 without retries.
+Baseline #60 (faeef87): CodeQL, Pages smoke, 72 live regressions and 26
+Body Compass cases passed from the deployed revision. After merge repeat
+the matrix and Today privacy checks; keep chunk interception local.

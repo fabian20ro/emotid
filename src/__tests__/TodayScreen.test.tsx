@@ -6,6 +6,8 @@ import { storage } from '../data/storage'
 import { TodayScreen } from '../screens/TodayScreen'
 import { ACCEPTANCE_HOOKS } from '../../scripts/acceptance/selectors.mjs'
 
+vi.mock('../data/session-repo', () => ({ sessionHistory: { check: vi.fn().mockResolvedValue(true) } }))
+
 function renderToday(language: 'en' | 'ro' = 'en', sessions: React.ComponentProps<typeof TodayScreen>['sessions'] = [], saveSessions = true) {
   storage.set('language', language)
   const onPlaceFeeling = vi.fn()
@@ -132,7 +134,16 @@ describe('TodayScreen quick commitment', () => {
 
     expect(screen.getByText(saveSessions ? 'Reflections are saved only on this device.' : 'Automatic saving is off.')).toBeVisible()
     const recent = document.querySelector('.recent-thread')!
+    const user = userEvent.setup()
+    const toggle = within(recent).getByRole('button', { name: 'Show latest reflection', expanded: false })
+    expect(recent.querySelector('.recent-thread-main')).toBeNull()
+    await user.click(toggle)
     expect(await within(recent).findByText('Initial choice: anxiety')).toBeInTheDocument()
     expect(within(recent).queryByText('anxiety', { exact: true })).not.toBeInTheDocument()
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await user.keyboard('{Enter}')
+    expect(toggle).toHaveFocus()
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(recent).not.toHaveTextContent('anxiety')
   })
 })

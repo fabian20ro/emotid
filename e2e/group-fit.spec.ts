@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { openChestWarmthSuggestions } from './helpers'
+import { openChestWarmthSuggestions, revealRecent } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
@@ -16,6 +16,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await page.getByRole('checkbox').last().check()
     await page.getByRole('button', { name: t.partly, exact: true }).click()
     await page.getByRole('button', { name: t.done, exact: true }).click()
+    await revealRecent(page)
     await expect(page.locator('.recent-thread strong')).toHaveText(words[3])
     await page.reload()
     await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
@@ -39,8 +40,10 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await click(t.exploreMore)
     await expect(page.getByTestId('external-ai-link')).toHaveCount(0)
     await click(t.done)
+    await revealRecent(page)
     await expect(page.locator('.recent-thread')).toContainText(summary)
     await page.reload()
+    await revealRecent(page)
     await expect(page.locator('.recent-thread')).toContainText(summary)
     const preview = words.slice(0, 3).join(', ') + ' +1'
     await expect(page.locator('.recent-thread strong')).toHaveText(preview)

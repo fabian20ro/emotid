@@ -104,7 +104,7 @@ export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSess
           ) : sessionsError ? (
             <p className="muted text-sm m-0" role="status">{t.historyUnavailable}</p>
           ) : recent ? (
-            <RecentThread session={recent} onOpenJournal={onOpenJournal} />
+            <RecentThread key={recent.id} session={recent} onOpenJournal={onOpenJournal} />
           ) : (
             <p className="muted text-sm m-0">{t.recentEmpty}</p>
           )}

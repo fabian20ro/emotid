@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { completeQuick, finishReflection, openApp, recordCounts, suppressNotifications } from './helpers'
+import { completeQuick, finishReflection, openApp, recordCounts, suppressNotifications, revealRecent } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 
 test.use({ serviceWorkers: 'block', locale: 'en-US' })
@@ -13,6 +13,7 @@ test('returning to Journal reconciles missed deletes before another detail is re
   await openApp(page)
   await completeQuick(page)
   await finishReflection(page)
+  await revealRecent(page)
   await expect(page.locator('.recent-thread')).toContainText(/anxiety/i)
   const other = await peer(page)
   await click(other, anxiety)
@@ -23,6 +24,19 @@ test('returning to Journal reconciles missed deletes before another detail is re
   await expect(page.getByText(en.journalScreen.emptyTitle)).toBeVisible()
   await click(page, 'Today')
   await expect(page.getByText(en.today.recentEmpty)).toBeVisible()
+})
+
+test('a failed preview key check never exposes cached words', async ({ page }) => {
+  await openApp(page)
+  await completeQuick(page)
+  await finishReflection(page)
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.getKey = () => { throw new DOMException('Unavailable', 'UnknownError') }
+  })
+  await revealRecent(page)
+  const recent = page.locator('.recent-thread')
+  await expect(recent).toContainText(en.today.historyUnavailable)
+  await expect(recent).not.toContainText(/anxiety/i)
 })
 
 test('a failed detail check hides the text and reports unavailable history', async ({ page }) => {
@@ -68,6 +82,7 @@ for (const notifications of [true, false]) {
     await expect(page.getByRole('button', { name: anxiety })).toHaveCount(0)
     if (notifications) await expect(page.locator('#screen-title')).toBeFocused()
     await click(page, 'Today')
+    await revealRecent(page)
     await expect(page.locator('.recent-thread')).toContainText(/joy/i)
   })
 

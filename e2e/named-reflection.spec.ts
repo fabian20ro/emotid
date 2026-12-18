@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { completeQuick, openApp, openArrival, pressTab } from './helpers'
+import { completeQuick, openApp, openArrival, pressTab, revealRecent } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
@@ -16,6 +16,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await page.locator('.route-action button').click()
     await expect(page.locator('.emotion-heading span')).toHaveCount(2)
     await page.getByRole('button', { name: copy.reflectionScreen.done }).click()
+    await revealRecent(page)
     await expect(page.locator('.recent-thread')).toContainText(copy.journalScreen.relationship.chosen)
     await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
     await expect(page.locator('.journal-list button')).toHaveAccessibleName(new RegExp(copy.journalScreen.relationship.chosen))
