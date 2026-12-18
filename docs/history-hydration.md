@@ -17,9 +17,10 @@ The post-validation interval includes sorting **and Promise continuation**, not 
 Guarded read includes database opening, epoch checks and the transaction, not just disk I/O.
 The two repositories overlap: do not sum their durations to estimate total startup time.
 
-Independent document observations record first Today DOM and the recent-session summary after two
-animation frames. Today presence is not full hydration. A held exercise read can coexist with an
-already rendered recent-session summary; both-store readiness requires both hook commits. Held and
+Independent observations record first Today DOM and the recent-session area after two
+animation frames. Since #61 the ready marker for nonempty history is the collapsed
+disclosure, not the rendered summary used for the November baseline. Do not compare
+those timings directly. Both-store readiness requires both hook commits. Held and
 failed reads are deliberate browser controls; incomplete, duplicate, failed, miscounted or temporally
 inconsistent measurements cannot become valid hydration summaries.
 

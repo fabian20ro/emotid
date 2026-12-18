@@ -15,7 +15,7 @@ export async function observeStartup(page: Page, count: number) {
     const ready = () => {
       const recent = document.querySelector('.recent-thread')
       return recent && !recent.querySelector('[role="status"]')
-        && (count === 0 || recent.querySelector('.recent-thread-main strong'))
+        && (count === 0 || recent.querySelector('button[aria-expanded="false"]'))
     }
     const observe = () => {
       if (state.mountedAtMs === null && document.querySelector('[data-testid="today-screen"]')) state.mountedAtMs = performance.now()

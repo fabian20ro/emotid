@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { completeQuick, openApp } from './helpers'
+import { completeQuick, openApp, revealRecent } from './helpers'
 
 async function expectCompactActions(page: Page, doneName: string, exploreName: string) {
   const done = page.getByRole('button', { name: doneName })
@@ -232,6 +232,8 @@ test.describe('Reflection trust boundary', () => {
       await expect(finish).toBeInViewport()
       await finish.click()
 
+      await expect(page.getByText(scenario.heading)).toHaveCount(0)
+      await revealRecent(page)
       await expect(page.getByText(scenario.heading)).toBeVisible()
       await page.getByRole('button', { name: scenario.journal, exact: true }).click()
       await expect(page.getByText(scenario.heading)).toBeVisible()

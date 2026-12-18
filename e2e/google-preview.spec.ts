@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { openChestWarmthSuggestions } from './helpers'
+import { openChestWarmthSuggestions, revealRecent } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
@@ -60,6 +60,7 @@ for (const language of ['en', 'ro'] as const) {
       await checkPreview([words[0], words[3]])
       await click(t.done)
       const selected = [labels[0], labels[3]].join(', ')
+      await revealRecent(page)
       await expect(page.locator('.recent-thread strong')).toContainText(selected)
       await page.reload()
       await click(copy.navigation.journal)

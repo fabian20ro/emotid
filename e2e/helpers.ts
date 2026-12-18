@@ -24,6 +24,10 @@ export async function recordCounts(page: Page) {
   }))))
 }
 
+export async function revealRecent(page: Page) {
+  await page.locator('.recent-thread').getByRole('button', { expanded: false }).click()
+}
+
 export async function pressTab(page: Page) {
   // macOS WebKit uses Option+Tab to include native buttons in keyboard traversal.
   const key = process.platform === 'darwin' && page.context().browser()?.browserType().name() === 'webkit'

@@ -207,6 +207,8 @@
     "quickPrompt": "One of these may be close enough for now.",
     "quickContinue": "Continue with {emotion}",
     "recentTitle": "Your recent thread",
+    "showRecent": "Show latest reflection",
+    "hideRecent": "Hide latest reflection",
     "recentEmpty": "Your reflections can stay here when you choose to save them.",
     "recentLoading": "Loading your latest reflection…",
     "historyUnavailable": "Saved reflections could not be loaded. This does not mean they were deleted. Reopen the app to try again.",

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { completeQuick, finishReflection, openApp } from './helpers'
+import { completeQuick, finishReflection, openApp, revealRecent } from './helpers'
 import { expectAccessibleTextContrast } from './contrast'
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
@@ -17,6 +17,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await openApp(page, { language, theme })
     await completeQuick(page)
     await finishReflection(page)
+    await revealRecent(page)
     await expect(page.locator('.recent-thread strong')).toContainText(ro ? 'anxietate' : 'anxiety')
     await page.evaluate(() => sessionStorage.setItem('fail-history', 'true'))
     await page.reload()
@@ -31,6 +32,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await page.screenshot({ path: testInfo.outputPath('history-failure.png') })
     await page.evaluate(() => sessionStorage.removeItem('fail-history'))
     await page.reload()
+    await revealRecent(page)
     await expect(page.locator('.recent-thread strong')).toContainText(ro ? 'anxietate' : 'anxiety')
   })
 }
