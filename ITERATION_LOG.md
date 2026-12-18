@@ -4704,3 +4704,27 @@ Verification: project gates, strict spec type check, 994 unit tests,
 retries. Both engines also preserved a previous reflection alongside the
 new one before reload. Baseline #62 (414991a): CodeQL, Pages smoke,
 72 live regressions and 26 withdrawal checks passed.
+
+### [2026-12-18] Post-#63 live verification and independent review
+
+Pages deployment 8674564717 matched 3cce62d. CodeQL, Pages and deployed
+smoke passed. Live Playwright: 72/72 in 4.7 min, Chromium and WebKit,
+no retries. Production build and 10 local storage-open recovery cases passed.
+
+Four AI roles proposed eight changes and independently scored all eight.
+See [cross-review-63](docs/cross-review-63.md) for scores, scope and test plans.
+Separate local probes in both engines reproduced an unsaved revision in
+Journal and stale text during delayed deletion reconciliation. Start with
+confirmed history, then gate disclosure on reconciliation. No runtime changes.
+
+### [2026-12-18] Keep pending and failed revisions out of history (review E)
+
+Red: Chromium and WebKit showed Sad instead of Happy after the second
+write failed and the user backed out. Removed the active-session overlay
+from App. Journal, details and Today now read the same confirmed records.
+The editor still owns its retry. Tests cover failure and retry across
+reload, one row only, and updating an open list on delayed acknowledgment.
+
+Passed: npm run check (994 unit tests), strict spec type check, 10 hydration
+contracts and 180 targeted production Playwright cases across both engines
+without retries. Review B (missed deletion on journal entry) remains next.

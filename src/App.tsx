@@ -71,8 +71,8 @@ function AppContent() {
   const [isOffline, setIsOffline] = useState(() => typeof navigator !== 'undefined' && !navigator.onLine)
   const onboardingReturnFocusRef = useRef<HTMLElement | null>(null)
 
-  const { sessions: storedSessions, loading: sessionsLoading, error: sessionsError, save: saveSession, remove: removeSession, clearAll: clearAllSessions } = useSessionHistory()
-  const journalPagination = useHistoryPage(storedSessions.length)
+  const { sessions, loading: sessionsLoading, error: sessionsError, save: saveSession, remove: removeSession, clearAll: clearAllSessions } = useSessionHistory()
+  const journalPagination = useHistoryPage(sessions.length)
   const { entries: chainEntries, loading: chainLoading, error: chainError, save: saveChainEntry, clearAll: clearAllChains, remove: removeChainEntry } = useChainAnalysis()
   const chainDraft = useChainDraft(saveChainEntry)
   const [saveSessions, setSaving, unconfirmedSaving] = usePrivacyPreference('saveSessions')
@@ -112,9 +112,6 @@ function AppContent() {
     : 'disabled'
   // A private reflection stays private on Back, even if another tab enables saving.
   const canSaveCheckIn = checkInState.phase === 'reflecting' ? sessionSaveState !== 'disabled' : saveSessions
-  const sessions = useMemo(() => sessionSaveState === 'disabled' ? storedSessions : storedSessions.map((session) => (
-    currentSession?.id === session.id ? currentSession : session
-  )), [currentSession, sessionSaveState, storedSessions])
   const sessionCaptured = checkInState.phase === 'reflecting'
     ? checkInState.sessionCaptured
     : false

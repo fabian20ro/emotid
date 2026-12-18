@@ -1,0 +1,116 @@
+# Evaluare încrucișată după #63
+
+18 decembrie 2026 · `3cce62d` · evaluare euristică AI, nu studiu clinic sau cu participanți.
+
+## Decizie
+
+Ordine recomandată: E, apoi B. Ambele au apărut în Chromium și WebKit. Prima confundă o
+încercare de salvare cu rezultatul ei. A doua afișează date înainte să verifice
+dacă mai există. Nu este necesară sincronizarea completă între file pentru
+niciuna. Nu am constatat pierdere definitivă în aceste probe.
+
+## Clasament
+
+Patru agenți au propus independent câte două schimbări după inspecția codului.
+Apoi fiecare a notat aceeași listă A–H, fără autori sau notele celorlalți.
+Autoevaluarea este inclusă; autorii își pot recunoaște ideile. Scorul exprimă
+prioritatea acum (impact, dovezi, cost, risc), nu frecvența sau probabilitatea.
+1 = evită, 5 = amânabil, 8 = mare, 10 = urgent. Medie simplă, ponderi egale.
+
+| Loc | Propunere | Autor | Psihologie | UX | Comportament | Arhitectură | Medie |
+|---:|---|---|---:|---:|---:|---:|---:|
+| 1 | E. Istoric numai din salvări confirmate | Arhitectură | 10 | 10 | 10 | 9 | 9,75 |
+| 2 | B. Verificarea ștergerilor înainte de afișare | Arhitectură | 9 | 9 | 9 | 9 | 9,00 |
+| 3 | H. Încheiere clară când salvarea e oprită | Comportament | 8 | 9 | 9 | 8 | 8,50 |
+| 4 | A. Două axe ajustabile ca alternativă la hartă | UX | 8 | 8 | 8 | 8 | 8,00 |
+| 4 | D. Nevoia vizibilă și retractabilă la final | Comportament | 8 | 8 | 8 | 8 | 8,00 |
+| 6 | G. Sensuri prezentate egal pentru mai multe emoții | Psihologie | 9 | 8 | 8 | 6 | 7,75 |
+| 7 | F. Înapoi din exercițiu la lista de exerciții | UX | 6 | 7 | 7 | 7 | 6,75 |
+| 8 | C. Întrebare Google ipotetică la „Parțial” | Psihologie | 4 | 3 | 4 | 2 | 3,25 |
+
+**Diferențe de perspectivă.** Psihologia pune G la egalitate cu B: prima
+explicație ar putea părea un verdict. Arhitectura scade G pentru riscul de
+aglomerare și descrierile absente. UX și comportamentul apreciază H pentru
+claritatea obținută cu efort mic. Toți amână C: nu schimbăm întrebarea fără acord.
+
+## Verificare și ordine de implementare
+
+Probe exploratorii locale pe build de producție, Chromium și WebKit, 393 × 742,
+profiluri temporare, în engleză, date sintetice. Textele românești verificate în
+resurse. Aceste probe nu sunt teste permanente sau dovezi de utilizare asistivă
+pe telefon. Fiecare PR începe cu testul care reproduce problema.
+
+### 1. E: separă editarea de istoric
+
+`src/App.tsx:115` suprascrie în memorie versiunea confirmată cu `currentSession`.
+Am salvat Happy, am schimbat în Sad și am provocat eșecul celei de-a doua scrieri.
+După două reveniri și deschiderea Jurnalului: Sad. După reload: Happy.
+
+Implementat în schimbarea pentru #64: istoricul citește direct din
+`useSessionHistory`; revizia rămâne în fluxul activ pentru reîncercare.
+`e2e/reflection-persistence.spec.ts` reproduce eșecul inițial în ambele motoare
+și verifică lista, detaliul și Astăzi înainte și după reload. La confirmare
+întârziată se actualizează lista deschisă; după reîncercare rămâne un singur
+rând. Fără al doilea cache sau schimbare de schemă. B rămâne separat.
+
+### 2. B: verifică înainte de afișare
+
+`src/App.tsx:196,231`, `src/data/guarded-store.ts:110`. A ratează notificările,
+B șterge singura reflecție. La intrarea în Jurnal în A, cu finalizarea tranzacției
+întârziată artificial 1,6 s, „anxiety” apare, apoi dispare. Nu am măsurat durata
+naturală. Am observat lista; agregatele folosesc aceeași sursă.
+
+Extinde `e2e/single-deletion.spec.ts` cu tranzacție blocată și eliberată explicit,
+nu cu timeout. Verifică absența textului și a denumirilor accesibile inclusiv
+înainte de deblocare. Leagă rezultatul verificării de intrarea curentă, separat
+pentru reflecții și exerciții. Până atunci arată starea de încărcare, nu lista
+sau sumarul; la eroare, indisponibil, nu jurnal gol. Testează și reveniri rapide.
+
+### 3. H și D: fă consecința încheierii vizibilă
+
+- **H**, `src/screens/ReflectionScreen.tsx:205`: cu salvarea oprită, am ales
+  scrierea unei observații și „Keep this step”. După reload, zero rânduri,
+  corect pentru preferință. Înlocuiește promisiunea „Păstrează acest pas” cu o
+  singură încheiere clară fără salvare când cele două acțiuni sunt echivalente.
+  În `reflection-localization.spec.ts` testează ambele moduri și limbile.
+- **D**, același fișier, liniile 126 și 292: am ales grounding, apoi un pas,
+  Înapoi de două ori și Gata. Pe ecran nu apărea nevoia; după reload apărea
+  în detaliu, fără pas. Arată nevoia lângă finalizare doar dacă urmează să fie
+  păstrată. Permite eliminarea fără dialog. Testează păstrare, eliminare și
+  „Nu prea”; nu transforma Înapoi în anulare implicită.
+
+### 4. A: alternativă accesibilă pentru hartă
+
+`src/components/DimensionalField.tsx:171`: SVG expus ca grup, fără slider;
+există suport pentru săgeți. Nu am demonstrat imposibilitatea folosirii cu
+TalkBack. Oferă la cerere două controale native, energie și plăcut/neplăcut,
+cu descrieri în loc de precizie numerică aparentă. Refolosește `placeAt`.
+Testează paritatea coordonatelor, tastatura, focusul și sugestiile în RO/EN.
+Separă validarea gesturilor și pronunției pe dispozitiv de testele automate.
+
+### 5. G: evită privilegierea primei interpretări
+
+`src/screens/ReflectionScreen.tsx:218,254`: Happy + Sad, „Parțial”, explorare.
+Inversarea ordinii inversează singura descriere vizibilă; a doua rămâne în
+„More context”. Nu se reproduce cu piept, căldură moderată: acolo lipsește
+descrierea inițială. Efectul psihologic de ancorare e o ipoteză.
+
+Folosește aceeași prezentare etichetată pentru fiecare descriere disponibilă,
+fără texte inventate. Păstrează cazul unic. Testează permutări, descrieri
+lipsă, ecran îngust și ambele limbi.
+
+### 6. F: revenire dintr-un exercițiu
+
+`src/components/ChainAnalysis.tsx:50`: dintr-un exercițiu salvat, Back în
+browser a sărit peste listă direct în Jurnal. Reprezintă detaliul în navigarea
+existentă, fără text personal în URL. Extinde `exercise-readback.spec.ts` cu
+pagina 2, focus pe rând, Back/Forward și ștergere înainte de Forward.
+
+### Amânat: C și sincronizarea completă
+
+`src/screens/ReflectionScreen.tsx:266`, `src/i18n/{en,ro}.json:34`: după
+„Parțial”, parametrul local q începe cu „I feel anxiety”, nu cu o ipoteză.
+Am inspectat linkul fără a-l accesa. Propunerea include previzualizarea
+întrebării integrale și formulare ipotetică. Nu modifica interogarea existentă
+fără acord explicit. Sincronizarea tuturor adăugărilor și editărilor între file
+(5/10 după #57) rămâne separată; nu este o condiție pentru E sau B.
