@@ -369,6 +369,9 @@
     "stepWrite": "Notează o observație fără să încerci să rezolvi situația.",
     "stepConnect": "Contactează o persoană de încredere, dacă acest lucru te-ar ajuta.",
     "keepStep": "Păstrează acest pas",
+    "finishWithoutSaving": "Încheie fără salvare",
+    "journalNeed": "Pentru jurnal: {need}",
+    "removeNeed": "Elimină nevoia: {need}",
     "finishWithoutStep": "Încheie fără să păstrezi pasul"
   },
   "exploreScreen": {

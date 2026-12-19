@@ -1,30 +1,43 @@
 import { expect, test } from '@playwright/test'
 import { completeQuick, openApp, recordCounts } from './helpers'
+import { expectAccessibleTextContrast } from './contrast'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
-
-for (const exit of ['keepStep', 'finishWithoutStep'] as const) {
-  test(`saving off: ${exit} creates no journal entry`, async ({ page }) => {
-    await openApp(page, { saveSessions: false })
-    await completeQuick(page, 'anxiety')
-    const t = en.reflectionScreen
-    for (const name of [t.exploreMore, t.nextStep, t.stepWrite, t[exit]]) {
-      await page.getByRole('button', { name, exact: true }).click()
-    }
-    await expect(page.getByTestId('today-screen')).toBeVisible()
-    await page.reload()
-    await expect(page.getByTestId('today-screen')).toBeVisible()
-    expect(await recordCounts(page)).toEqual([0, 0])
-  })
-}
 
 for (const language of ['en', 'ro'] as const) {
   for (const theme of ['light', 'dark'] as const) {
     const copy = language === 'en' ? en : ro
     const t = copy.reflectionScreen
     const chain = copy.chainAnalysis
-    for (const exit of ['skip', 'back'] as const) {
-      test(`previewed step stays out of the Journal after ${exit}: ${language} ${theme}`, async ({ page }) => {
+    test(`saving off: one exit with or without a step: ${language} ${theme}`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await openApp(page, { language, theme, saveSessions: false })
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      const finish = button(language === 'ro' ? 'Încheie fără salvare' : 'Finish without saving')
+      for (const select of [false, true]) {
+        await completeQuick(page)
+        await button(t.exploreMore).click()
+        await button(t.nextStep).click()
+        await expect(page.getByTestId('next-step-screen')).toBeVisible()
+        if (select) await button(t.stepWrite).click()
+        await expect(button(t.keepStep)).toHaveCount(0)
+        await expect(button(t.finishWithoutStep)).toHaveCount(0)
+        await expect(button(t.done)).toHaveCount(0)
+        if (select) {
+          await finish.scrollIntoViewIfNeeded()
+          await expectAccessibleTextContrast(page, 'private step')
+          await page.screenshot({ path: testInfo.outputPath('private-step.png') })
+        }
+        await finish.click()
+        await expect(page.getByTestId('today-screen')).toBeVisible()
+      }
+      await page.reload()
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      expect(await recordCounts(page)).toEqual([0, 0])
+    })
+
+    for (const exit of ['skip', 'back', 'keepNeed', 'removeNeed'] as const) {
+      test(`previewed step stays out of the Journal after ${exit}: ${language} ${theme}`, async ({ page }, testInfo) => {
         await page.setViewportSize({ width: 320, height: 568 })
         await openApp(page, { language, theme })
         await completeQuick(page, 'anxiety')
@@ -35,10 +48,27 @@ for (const language of ['en', 'ro'] as const) {
         await page.getByRole('button', { name: t.nextStep }).click()
         await page.getByRole('button', { name: t.stepWrite }).click()
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
-        if (exit === 'back') {
+        if (exit !== 'skip') {
           await page.goBack()
           await expect(page.getByTestId('reflection-exploration-screen')).toBeVisible()
-          await page.getByRole('button', { name: t.done }).click()
+          const done = page.getByRole('button', { name: t.done, exact: true })
+          if (exit !== 'back') {
+            await page.goBack()
+            const summary = t.journalNeed.replace('{need}', chosenNeed)
+            await expect(page.getByText(summary, { exact: true })).toBeVisible()
+            await expect(done).toHaveAccessibleDescription(summary)
+            const remove = page.getByRole('button', { name: t.removeNeed.replace('{need}', chosenNeed) })
+            await expect(remove).toBeVisible()
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+            if (exit === 'removeNeed') {
+              await expectAccessibleTextContrast(page, 'pending need')
+              await page.screenshot({ path: testInfo.outputPath('pending-need.png') })
+              await remove.press('Enter')
+              await expect(done).toBeFocused()
+              await expect(page.getByText(summary)).toHaveCount(0)
+            }
+          }
+          await done.click()
         } else {
           await page.getByRole('button', { name: t.finishWithoutStep }).click()
         }
@@ -47,7 +77,9 @@ for (const language of ['en', 'ro'] as const) {
         await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
         await page.locator('.journal-list button').click()
         const detail = page.getByTestId('session-detail-screen')
-        await expect(detail).toContainText(chosenNeed)
+        await expect(detail).toBeVisible()
+        if (exit === 'removeNeed') await expect(detail).not.toContainText(chosenNeed)
+        else await expect(detail).toContainText(chosenNeed)
         await expect(detail).not.toContainText(t.stepWrite)
       })
     }

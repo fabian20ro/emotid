@@ -52,6 +52,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   const [nextStepId, setNextStepId] = useDraftState('nextStepId', undefined)
   const screenRef = useRef<HTMLDivElement>(null)
   const stepButtonRef = useRef<HTMLButtonElement>(null)
+  const doneRef = useRef<HTMLButtonElement>(null)
   const savingRef = useRef(false)
   const pendingDetailRef = useRef<ReflectionDetail | null>(null)
   const named = isNamedRoute(completion.route)
@@ -203,13 +204,19 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
             </button>
           ))}
         </div>
-        <button type="button" className="primary-button mt-5" disabled={!nextStepId || finishState === 'saving'} onClick={() => finish(nextStepId)}>
-          {finishState === 'saving' ? <LoaderCircle size={19} aria-hidden="true" /> : <Check size={19} aria-hidden="true" />}
-          {finishState === 'saving' ? t.finishing : t.keepStep}
-        </button>
-        <button type="button" className="text-button w-full mt-2" disabled={finishState === 'saving'} onClick={() => finish()}>
-          {nextStepId ? t.finishWithoutStep : t.done}
-        </button>
+        {saveState === 'disabled' ? (
+          <button type="button" className="primary-button mt-5" disabled={finishState === 'saving'} onClick={onReturn}>
+            {t.finishWithoutSaving}
+          </button>
+        ) : <>
+          <button type="button" className="primary-button mt-5" disabled={!nextStepId || finishState === 'saving'} onClick={() => finish(nextStepId)}>
+            {finishState === 'saving' ? <LoaderCircle size={19} aria-hidden="true" /> : <Check size={19} aria-hidden="true" />}
+            {finishState === 'saving' ? t.finishing : t.keepStep}
+          </button>
+          <button type="button" className="text-button w-full mt-2" disabled={finishState === 'saving'} onClick={() => finish()}>
+            {nextStepId ? t.finishWithoutStep : t.done}
+          </button>
+        </>}
       </div>
     )
   }
@@ -287,9 +294,25 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     )
   }
 
+  const journalNeed = selectedNeedId && saveState !== 'disabled' ? needOptions[selectedNeedId][language] : undefined
+  const removeNeedLabel = journalNeed && t.removeNeed.replace('{need}', journalNeed)
   const actions = (
     <div className="reflection-actions">
-      <button type="button" className="primary-button" disabled={finishState === 'saving'} onClick={() => finish()}>
+      {journalNeed && (
+        <div className="journal-need">
+          <span id="journal-need">{t.journalNeed.replace('{need}', journalNeed)}</span>
+          <button type="button" className="text-button" disabled={finishState === 'saving'}
+            aria-label={removeNeedLabel} title={removeNeedLabel}
+            onClick={() => {
+              setSelectedNeedId(undefined)
+              focusDestination(doneRef.current)
+            }}>
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      <button ref={doneRef} type="button" className="primary-button" aria-describedby={journalNeed ? 'journal-need' : undefined}
+        disabled={finishState === 'saving'} onClick={() => finish()}>
         {finishState === 'saving' && <LoaderCircle size={18} aria-hidden="true" />}
         {finishState === 'saving' ? t.finishing : t.done}
       </button>

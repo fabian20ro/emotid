@@ -161,6 +161,31 @@ describe('ReflectionScreen word ownership', () => {
 })
 
 describe('ReflectionScreen need selection', () => {
+  it.each(['quick', 'affect'] as const)('can remove a pending need from the %s result without losing fit', async route => {
+    const user = userEvent.setup()
+    const { onSave } = renderReflection([result('anxiety', 'grounding')], { route })
+    const button = (name: string) => screen.getByRole('button', { name, exact: true })
+    const t = en.reflectionScreen
+    for (const name of [t.partly, t.exploreMore, 'grounding', en.navigation.back]) await user.click(button(name))
+    expect(button(t.done)).toHaveAccessibleDescription('For your journal: grounding')
+    await user.click(button('Remove need: grounding'))
+    expect(button(t.done)).toHaveFocus()
+    expect(button(t.done)).not.toHaveAccessibleDescription()
+    await user.click(button(t.done))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      reflectionAnswer: 'partly', selectedNeedId: undefined, selectedNeed: undefined,
+    }))
+  })
+
+  it('does not offer to journal a need when saving is off', async () => {
+    const user = userEvent.setup()
+    renderReflection([result('anxiety', 'grounding')], { saveSessions: false })
+    for (const name of [en.reflectionScreen.exploreMore, 'grounding', en.navigation.back]) {
+      await user.click(screen.getByRole('button', { name, exact: true }))
+    }
+    expect(screen.queryByText(/grounding/)).not.toBeInTheDocument()
+  })
+
   it.each([0, 1, 2])('omits a previewed step after %i back actions but keeps the chosen need', async (backs) => {
     const user = userEvent.setup()
     const { onSave } = renderReflection([result('anxiety', 'grounding')])

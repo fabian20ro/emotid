@@ -369,6 +369,9 @@
     "stepWrite": "Write down one observation without trying to solve it.",
     "stepConnect": "Contact someone you trust, if that would feel supportive.",
     "keepStep": "Keep this step",
+    "finishWithoutSaving": "Finish without saving",
+    "journalNeed": "For your journal: {need}",
+    "removeNeed": "Remove need: {need}",
     "finishWithoutStep": "Finish without a step"
   },
   "exploreScreen": {

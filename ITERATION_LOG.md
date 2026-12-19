@@ -4741,3 +4741,16 @@ late results across visits and a failed check. Existing notification and
 draft cases retained. Passed npm run check (994 unit tests), strict spec
 type check, 10 hydration contracts and 190 targeted production Playwright
 cases with zero retries. Next: review H and D, clarity at completion.
+
+### [2026-12-19] Clarify private completion and pending needs (review H and D)
+
+Red: Chromium still offered Keep this step with saving off in all four
+language/theme combinations. Quick and map tests found no accessible
+description of the need on return. Private steps now have one exit without
+saving. When saving is enabled, the chosen need is visible and removable
+beside Done, which regains focus. No new state or storage format.
+
+Passed npm run check (997 unit tests), strict draft-navigation type check,
+242 targeted production Playwright cases without retries, including RO/EN
+light/dark in Chromium and WebKit, keyboard removal, contrast and reload.
+Inspected 320px RO dark and EN light captures. Next: accessible map axes.
