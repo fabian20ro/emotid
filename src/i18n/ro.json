@@ -323,9 +323,10 @@
     "lede": "Alege două emoții de pornire din acest model. Relația este o posibilitate, nu un diagnostic.",
     "step": "Alege două emoții",
     "instructions": "Alege cele două emoții care ți se par cele mai apropiate.",
-    "fieldLabel": "Opt emoții de pornire din modelul Plutchik, dispuse într-o roată",
+    "fieldLabel": "Opt emoții de pornire din modelul Plutchik",
     "selected": "selectate",
-    "combination": "Combinație posibilă",
+    "combination": "Un sens posibil",
+    "combinations": "Sensuri posibile",
     "continue": "Reflectează la această combinație"
   },
   "reflectionScreen": {

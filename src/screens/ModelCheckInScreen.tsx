@@ -32,7 +32,6 @@ export function ModelCheckInScreen({ route, model: emotionModel, onBack, onCompl
       : { eyebrow: plutchikT.eyebrow, title: plutchikT.title, lede: plutchikT.lede, step: plutchikT.step, action: plutchikT.continue }
 
   const requiredSelections = route === 'plutchik' ? 2 : 1
-  const plutchikCombo = route === 'plutchik' ? model.combos[0] : undefined
   const completionRef = useRef<HTMLDivElement>(null)
   const readyToComplete = model.modelReady && model.selections.length >= requiredSelections
 
@@ -81,12 +80,13 @@ export function ModelCheckInScreen({ route, model: emotionModel, onBack, onCompl
       )}
 
       <div ref={completionRef} className="route-completion">
-        {plutchikCombo && (
+        {route === 'plutchik' && model.combos.length > 0 && (
           <div className="plutchik-combination" aria-live="polite" data-testid="plutchik-combination">
-            <span>{plutchikT.combination}</span>
-            <strong>{model.selections.slice(0, 2).map((selection) => selection.label[language]).join(' + ')}</strong>
-            <span aria-hidden="true">&#8594;</span>
-            <strong style={{ color: plutchikCombo.color }}>{plutchikCombo.label[language]}</strong>
+            <span>{model.selections.map(selection => selection.label[language]).join(' + ')}</span>
+            <span>{model.combos.length === 1 ? plutchikT.combination : plutchikT.combinations}</span>
+            <ul role="list">
+              {model.combos.map(combo => <li key={combo.id}>{combo.label[language]}</li>)}
+            </ul>
           </div>
         )}
 

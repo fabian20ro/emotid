@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { ModelCheckInScreen } from '../screens/ModelCheckInScreen'
 import { PlutchikWheel } from '../components/PlutchikWheel'
 import { LanguageProvider } from '../context/LanguageContext'
 import { plutchikModel } from '../models/plutchik'
@@ -27,10 +28,28 @@ function renderWheel(selections = primaryEmotions.slice(0, 0)) {
 }
 
 describe('PlutchikWheel', () => {
+  it('previews every interpretation and removes stale ones when the pair changes', async () => {
+    render(
+      <LanguageProvider>
+        <ModelCheckInScreen route="plutchik" model={plutchikModel} onBack={vi.fn()} onComplete={vi.fn()} />
+      </LanguageProvider>,
+    )
+    fireEvent.click(await screen.findByTestId('plutchik-emotion-trust'))
+    const sadness = screen.getByTestId('plutchik-emotion-sadness')
+    fireEvent.click(sadness)
+    const preview = () => within(screen.getByTestId('plutchik-combination'))
+      .getAllByRole('listitem').map(item => item.textContent)
+    expect(preview()).toEqual(['compassion', 'sentimentality'])
+    fireEvent.click(sadness)
+    expect(screen.queryByTestId('plutchik-combination')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('plutchik-emotion-joy'))
+    expect(preview()).toEqual(['love'])
+  })
+
   it('renders the eight primary emotions in a stable wheel', () => {
     renderWheel()
     expect(screen.getAllByTestId(/^plutchik-emotion-/)).toHaveLength(8)
-    expect(screen.getByRole('group', { name: 'Eight starting emotions from the Plutchik model, arranged as a wheel' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Eight starting emotions from the Plutchik model' })).toBeInTheDocument()
   })
 
   it('selects an available primary emotion', () => {

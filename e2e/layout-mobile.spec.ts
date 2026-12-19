@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
 import { openApp, openArrival } from './helpers'
 import { expectAccessibleTextContrast } from './contrast'
+import en from '../src/i18n/en.json' with { type: 'json' }
+import ro from '../src/i18n/ro.json' with { type: 'json' }
 
 const viewports = [
   { width: 320, height: 568 },
@@ -18,6 +20,44 @@ async function expectNoHorizontalOverflow(page: Page) {
   expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1)
   expect(metrics.height).toBe(page.viewportSize()!.height)
 }
+
+async function expectPlutchikTargets(page: Page) {
+  const stage = page.locator('.model-stage-plutchik')
+  await expect(stage.locator('.plutchik-emotion')).toHaveCount(8)
+  // Capture the container and all targets in the same frame during resize.
+  const { bounds, buttons } = await stage.evaluate(element => {
+    const bounds = element.getBoundingClientRect().toJSON()
+    const buttons = Array.from(element.querySelectorAll('.plutchik-emotion'), button => ({
+      name: button.textContent, ...button.getBoundingClientRect().toJSON(),
+    }))
+    return { bounds, buttons }
+  })
+  for (const [index, a] of buttons.entries()) {
+    expect(a.left).toBeGreaterThanOrEqual(bounds.left)
+    expect(a.right).toBeLessThanOrEqual(bounds.right)
+    expect(a.height).toBeGreaterThanOrEqual(44)
+    for (const b of buttons.slice(index + 1)) {
+      expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+        `${a.name} overlaps ${b.name}`).toBe(true)
+    }
+  }
+}
+
+test('Plutchik keeps both selections and distinct targets when resizing with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 320, height: 568 })
+  await openApp(page)
+  await page.getByRole('button', { name: 'Explore' }).click()
+  await page.getByTestId('explore-plutchik').click()
+  await page.getByTestId('plutchik-emotion-trust').press('Enter')
+  await page.getByTestId('plutchik-emotion-sadness').press('Space')
+  for (const width of [389, 390, 820, 320]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expectPlutchikTargets(page)
+    await expect(page.locator('.plutchik-emotion[aria-pressed=true]')).toHaveCount(2)
+    await expect(page.getByTestId('plutchik-combination').getByRole('listitem')).toHaveCount(2)
+  }
+})
 
 for (const viewport of viewports) {
   test.describe(`mobile ${viewport.width}x${viewport.height}`, () => {
@@ -103,29 +143,33 @@ for (const viewport of viewports) {
       await expectNoHorizontalOverflow(page)
     })
 
-    test('Plutchik wheel keeps all primary emotions in bounds', async ({ page }) => {
-      await openApp(page)
-      await page.getByRole('button', { name: 'Explore' }).click()
-      await page.getByTestId('explore-plutchik').click()
+    for (const language of ['en', 'ro'] as const) {
+      const theme = viewport.width === 320 || viewport.width === 430 ? 'dark' : 'light'
+      test(`Plutchik separates touch targets and previews every meaning (${language}/${theme})`, async ({ page }, testInfo) => {
+        const copy = language === 'en' ? en : ro
+        await openApp(page, { language, theme })
+        await page.getByRole('button', { name: copy.navigation.explore }).click()
+        await page.getByTestId('explore-plutchik').click()
 
-      const stage = page.locator('.model-stage-plutchik')
-      const stageBox = await stage.boundingBox()
-      const emotions = page.locator('.plutchik-emotion')
-      await expect(emotions).toHaveCount(8)
-      for (let index = 0; index < await emotions.count(); index++) {
-        const box = await emotions.nth(index).boundingBox()
-        expect(box!.x).toBeGreaterThanOrEqual(stageBox!.x - 1)
-        expect(box!.x + box!.width).toBeLessThanOrEqual(stageBox!.x + stageBox!.width + 1)
-        expect(box!.height).toBeGreaterThanOrEqual(44)
-      }
+        await expectPlutchikTargets(page)
 
-      await page.getByTestId('plutchik-emotion-joy').click()
-      await page.getByTestId('plutchik-emotion-trust').click()
-      await expect(page.getByTestId('plutchik-combination')).toBeVisible()
-      await expect(page.getByTestId('plutchik-combination')).toBeInViewport()
-      await expect(page.locator('.route-action button')).toBeInViewport()
-      await expectNoHorizontalOverflow(page)
-    })
+        const trust = page.getByTestId('plutchik-emotion-trust')
+        await trust.tap({ position: { x: 8, y: 8 } })
+        await expect(trust).toHaveAttribute('aria-pressed', 'true')
+        await page.getByTestId('plutchik-emotion-sadness').tap()
+        const preview = page.getByTestId('plutchik-combination')
+        const meanings = language === 'en' ? ['compassion', 'sentimentality'] : ['compasiune', 'sentimentalism']
+        await expect(preview.getByRole('listitem')).toHaveText(meanings)
+        await expect(preview).toBeInViewport({ ratio: 1 })
+        const proceed = page.locator('.route-action button')
+        await expect(proceed).toBeInViewport({ ratio: 1 })
+        await expectAccessibleTextContrast(page, 'Plutchik preview')
+        await expectNoHorizontalOverflow(page)
+        await page.screenshot({ path: testInfo.outputPath('plutchik.png') })
+        await proceed.tap()
+        await expect(page.locator('.result-choice strong')).toHaveText(meanings)
+      })
+    }
 
     test('Body Compass map and side controls stay within the staged surface', async ({ page }) => {
       await openApp(page)

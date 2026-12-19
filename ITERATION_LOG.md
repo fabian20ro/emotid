@@ -4833,3 +4833,20 @@ Next: Plutchik target overlap and interpretation parity (H and A).
 
 Release process: #70 was pushed directly by mistake; user accepted that
 exception only. #71 uses a no-track branch and explicit destination refspec.
+
+### [2026-12-19] Separate Plutchik targets and preview all meanings (review H and A)
+
+PR #70 merged at 62649d4. Pages run 50511134871 and its smoke passed;
+72/72 live regressions passed from an isolated checkout of that SHA.
+
+Red: Chromium and WebKit overlapped four button pairs at 320/360px.
+Trust + sadness preview omitted sentimentality. Switch to a two-column
+grid below 336px of available content, space the wheel positions, keep
+the same buttons and order. List all meanings equally in both languages.
+Contrast and full visibility checks caught muted preview text and edge
+clipping. Reduced-motion resizing exposed transient target overlap.
+
+Passed npm run check (1009 tests), strict TypeScript for changed specs,
+204 targeted production Playwright cases without retries, 10 repeated
+resize cases and a keyboard probe of all 28 pairs per engine.
+Next: optional private quick reflection (review D).

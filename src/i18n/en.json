@@ -323,9 +323,10 @@
     "lede": "Choose two starting emotions from this model. The relationship is a possibility, not a diagnosis.",
     "step": "Choose two emotions",
     "instructions": "Choose the two emotions that feel closest.",
-    "fieldLabel": "Eight starting emotions from the Plutchik model, arranged as a wheel",
+    "fieldLabel": "Eight starting emotions from the Plutchik model",
     "selected": "selected",
-    "combination": "Possible combination",
+    "combination": "One possible meaning",
+    "combinations": "Possible meanings",
     "continue": "Reflect on this combination"
   },
   "reflectionScreen": {

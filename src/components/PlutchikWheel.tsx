@@ -16,13 +16,13 @@ const PRIMARY_ORDER = [
 
 const POSITIONS = [
   { left: 50, top: 7 },
-  { left: 78, top: 20 },
+  { left: 78, top: 24 },
   { left: 84, top: 50 },
-  { left: 78, top: 80 },
+  { left: 78, top: 76 },
   { left: 50, top: 93 },
-  { left: 22, top: 80 },
+  { left: 22, top: 76 },
   { left: 16, top: 50 },
-  { left: 22, top: 20 },
+  { left: 22, top: 24 },
 ] as const
 
 function PlutchikWheelBase({ emotions, selections = [], onSelect, onDeselect }: VisualizationProps) {
