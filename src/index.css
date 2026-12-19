@@ -37,7 +37,7 @@
   --blue: #426a9e;
   --blue-soft: #e2eaf4;
   --disabled-bg: #cbd3cf;
-  --disabled-ink: #596660;
+  --disabled-ink: #4b5852;
   --danger-bg: #fff5f3;
   --danger-ink: #8d332b;
   --danger-line: #d9aaa4;
@@ -397,6 +397,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .dimensional-field { width: 100%; padding: 8px; }
 .dimensional-instructions { display: none; }
 .dimensional-content { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.placement-mode { width: min(100%, 340px); margin-bottom: 8px; }
+.placement-mode button { flex: 1; font-weight: 650; }
+.placement-sliders { width: min(100%, 340px); padding: 6px; text-align: center; }
+.placement-sliders label { display: block; font-weight: 680; }
+.placement-sliders input { display: block; width: 100%; height: 48px; margin: 0; accent-color: var(--teal); }
+.placement-sliders input:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+.placement-sliders > div { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-muted); font-size: 13px; }
+.placement-sliders > div + label { margin-top: 20px; }
+.placement-sliders span { text-align: left; }
+.placement-sliders span + span { text-align: right; }
 .dimensional-plot { width: min(100%, 340px); aspect-ratio: 1; flex: 0 0 auto; }
 .dimensional-plot-svg { width: 100%; height: 100%; display: block; }
 .dimensional-plot-svg:focus-visible {

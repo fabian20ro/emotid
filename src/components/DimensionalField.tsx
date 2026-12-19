@@ -82,6 +82,8 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
 
   const svgRef = useRef<SVGSVGElement>(null)
   const [placement, setPlacement] = useDraftState('placement', null)
+  const [sliders, setSliders] = useDraftState('useSliders', false)
+  const energyRef = useRef<HTMLInputElement>(null)
   const crosshair = placement ? { x: toPixel(placement.valence), y: toPixel(-placement.arousal) } : null
   const suggestions = useMemo(() => placement
     ? findNearest(placement.valence, placement.arousal, emotionMap, 3)
@@ -90,10 +92,10 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
   const suggestedIds = useMemo(() => new Set(suggestions.map((suggestion) => suggestion.id)), [suggestions])
 
   useEffect(() => {
-    if (suggestions.length === 0) return
+    if (sliders || suggestions.length === 0) return
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
     suggestionTrayRef.current?.scrollIntoView?.({ block: 'nearest', behavior })
-  }, [suggestions])
+  }, [sliders, suggestions])
 
   const placeAt = useCallback(
     (valence: number, arousal: number) => {
@@ -154,6 +156,16 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
     [onSelect, onDeselect, selectedIds]
   )
 
+  const { valence, arousal } = placement ?? { valence: 0, arousal: 0 }
+  const energyText = Math.abs(arousal) <= AXIS_NEUTRAL_THRESHOLD ? dimensionalT.readoutNeutralEnergy
+    : arousal > 0 ? dimensionalT.readoutMoreEnergy : dimensionalT.readoutLessEnergy
+  const pleasantnessText = Math.abs(valence) <= AXIS_NEUTRAL_THRESHOLD ? dimensionalT.readoutNeutralPleasantness
+    : valence > 0 ? dimensionalT.readoutPleasant : dimensionalT.readoutUnpleasant
+  const position = (value: number, description: string) => dimensionalT.position
+    .replace('{value}', description)
+    .replace('{index}', String(Math.round((value + 1) / KEYBOARD_STEP) + 1))
+    .replace('{total}', String(2 / KEYBOARD_STEP + 1))
+
   return (
     <div className="dimensional-field">
       <p id="dimensional-instructions" className="dimensional-instructions">
@@ -163,7 +175,28 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
         {dimensionalT.keyboardInstructions}
       </p>
       <div className="dimensional-content">
-        <div data-testid="dimensional-plot-container" className="dimensional-plot">
+        <div className="segmented placement-mode">
+          <button type="button" className={!sliders ? 'is-active' : ''} aria-pressed={!sliders} onClick={() => setSliders(false)}>{dimensionalT.map}</button>
+          <button type="button" className={sliders ? 'is-active' : ''} aria-pressed={sliders} onClick={() => setSliders(true)}>{dimensionalT.sliders}</button>
+        </div>
+        {sliders ? (
+          <div className="placement-sliders">
+            <label htmlFor="placement-energy">{dimensionalT.energy}</label>
+            <input id="placement-energy" ref={energyRef} type="range" min={-1} max={1} step={KEYBOARD_STEP}
+              value={arousal} aria-valuetext={position(arousal, energyText)}
+              onChange={event => placeAt(valence, event.currentTarget.valueAsNumber)} />
+            <div aria-hidden="true"><span>{dimensionalT.lessEnergy}</span><span>{dimensionalT.moreEnergy}</span></div>
+            <label htmlFor="placement-pleasantness">{dimensionalT.pleasantness}</label>
+            <input id="placement-pleasantness" type="range" min={-1} max={1} step={KEYBOARD_STEP}
+              value={valence} aria-valuetext={position(valence, pleasantnessText)}
+              onChange={event => placeAt(event.currentTarget.valueAsNumber, arousal)} />
+            <div aria-hidden="true"><span>{dimensionalT.unpleasant}</span><span>{dimensionalT.pleasant}</span></div>
+            {!placement && <button type="button" className="text-button" onClick={() => {
+              placeAt(0, 0)
+              energyRef.current?.focus()
+            }}>{dimensionalT.useCenter}</button>}
+          </div>
+        ) : <div data-testid="dimensional-plot-container" className="dimensional-plot">
           <svg
             ref={svgRef}
             viewBox={`0 0 ${FIELD_SIZE} ${FIELD_SIZE}`}
@@ -324,11 +357,11 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
             </>
           )}
           </svg>
-        </div>
+        </div>}
 
         {placement && (
           <p data-testid="affect-readout" className="affect-readout" role="status">
-            {`${Math.abs(placement.arousal) <= AXIS_NEUTRAL_THRESHOLD ? dimensionalT.readoutNeutralEnergy : placement.arousal > 0 ? dimensionalT.readoutMoreEnergy : dimensionalT.readoutLessEnergy}, ${Math.abs(placement.valence) <= AXIS_NEUTRAL_THRESHOLD ? dimensionalT.readoutNeutralPleasantness : placement.valence > 0 ? dimensionalT.readoutPleasant : dimensionalT.readoutUnpleasant}`}
+            {`${energyText}, ${pleasantnessText}`}
           </p>
         )}
 
@@ -358,7 +391,10 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
               <button
                 type="button"
                 aria-label={dimensionalT.clearPlacement}
-                onClick={() => setPlacement(null)}
+                onClick={() => {
+                  setPlacement(null)
+                  energyRef.current?.focus()
+                }}
                 className="dimensional-clear min-h-[48px]"
               >
                 <X size={19} aria-hidden="true" />
