@@ -177,7 +177,7 @@ test.describe('Primary check-in routes', () => {
   test('Plutchik combines two primary emotions in a stable wheel', async ({ page }) => {
     await page.getByRole('button', { name: 'Explore' }).click()
     await page.getByTestId('explore-plutchik').click()
-    const wheel = page.getByRole('group', { name: 'Eight starting emotions from the Plutchik model, arranged as a wheel' })
+    const wheel = page.getByRole('group', { name: 'Eight starting emotions from the Plutchik model' })
     await expect(wheel).toBeVisible()
     await expect(page.getByTestId(/^plutchik-emotion-/)).toHaveCount(8)
     await page.getByTestId('plutchik-emotion-joy').click()
