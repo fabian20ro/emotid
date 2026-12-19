@@ -198,7 +198,10 @@ function AppContent() {
   const journalLoading = useJournalCheckPending(destination, sessionHistory)
   const exercisesLoading = useJournalCheckPending(destination, exerciseHistory)
   const [verified, setVerified] = useState<typeof destination | null>(null)
-  const { replace } = navigation
+  const { replace, back, navigate } = navigation
+  const openExercise = useCallback((entryId: string) => {
+    navigate({ name: 'chain', view: 'entries', entryId })
+  }, [navigate])
   useEffect(() => {
     let active = true
     if (destination.name === 'session') {
@@ -207,20 +210,28 @@ function AppContent() {
         if (exists) setVerified(destination)
         else replace({ name: 'journal' })
       })
+    } else if (destination.name === 'chain' && destination.entryId) {
+      void exerciseHistory.check(destination.entryId).then(exists => {
+        if (!active) return
+        if (exists) setVerified(destination)
+        else back()
+      })
     } else {
       setVerified(null)
       if (destination.name === 'today') void sessionHistory.check()
       if (destination.name === 'chain') void exerciseHistory.check()
     }
     return () => { active = false }
-  }, [destination, replace])
+  }, [destination, replace, back])
   const selectedSession = destination.name === 'session'
     ? sessions.find(session => session.id === destination.sessionId) : undefined
   useEffect(() => {
     if (destination.name === 'session' && verified === destination && !sessionsLoading && !selectedSession) {
       replace({ name: 'journal' })
     }
-  }, [destination, verified, selectedSession, sessionsLoading, replace])
+    if (destination.name === 'chain' && destination.entryId && verified === destination && !chainLoading
+      && !chainEntries.some(entry => entry.id === destination.entryId)) back()
+  }, [destination, verified, selectedSession, sessionsLoading, replace, chainEntries, chainLoading, back])
   const staleReflection = destination.name === 'reflection' && (!completion || destination.sessionId !== currentSession?.id)
   useEffect(() => {
     if (staleReflection) navigation.replace({ name: 'today' })
@@ -277,11 +288,14 @@ function AppContent() {
       case 'granularity':
         return <GranularityTraining isOpen onClose={navigation.back} />
       case 'chain':
-        return <ChainAnalysis isOpen initialView={destination.view} onClose={navigation.back} entries={chainEntries} loading={chainLoading} historyError={chainError} verify={exerciseHistory.check} draft={chainDraft} onClearAll={() => chainDraft.clearSaved(clearAllChains)} onDelete={removeChainEntry} />
+        return <ChainAnalysis isOpen initialView={destination.view} onClose={navigation.back}
+          selectedId={destination.entryId} verified={verified === destination} onSelect={openExercise}
+          entries={chainEntries} loading={chainLoading} historyError={chainError} verify={exerciseHistory.check}
+          draft={chainDraft} onClearAll={() => chainDraft.clearSaved(clearAllChains)} onDelete={removeChainEntry} />
       default:
         return null
     }
-  }, [allowExternalAI, canSaveCheckIn, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, deleteJournalSession, destination, exercisesLoading, exportData, finishCheckIn, journalPagination, journalLoading, navigation, retryBaseSave, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
+  }, [allowExternalAI, canSaveCheckIn, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, deleteJournalSession, destination, exercisesLoading, exportData, finishCheckIn, journalPagination, journalLoading, navigation, openExercise, retryBaseSave, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
 
   if (onboardingMode === 'initial') {
     return (

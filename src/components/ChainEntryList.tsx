@@ -15,7 +15,7 @@ export const ChainEntryList = memo(function ChainEntryList({ entries, onSelect, 
 
   return <div className="guided-recent-list">
     {entries.map((entry, index) => (
-      <button type="button" key={entry.id} onClick={() => onSelect(entry.id)}>
+      <button type="button" key={entry.id} data-entry-id={entry.id} onClick={() => onSelect(entry.id)}>
         <strong>{readEntry} {start + index + 1}</strong>{' '}
         <small>{format.format(entry.timestamp)}</small>
       </button>

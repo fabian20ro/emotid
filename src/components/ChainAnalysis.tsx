@@ -20,6 +20,9 @@ const FIELDS: { id: ChainField; required: boolean }[] = [
 
 interface ChainAnalysisProps {
   initialView?: 'entries'
+  selectedId?: string
+  verified: boolean
+  onSelect: (id: string) => void
   onDelete?: (id: string) => Promise<void>
   isOpen: boolean
   onClose: () => void
@@ -41,27 +44,38 @@ export function ChainAnalysis({
   draft,
   onClearAll,
   initialView,
+  selectedId,
+  verified,
+  onSelect,
   onDelete,
 }: ChainAnalysisProps) {
   const { section, language } = useLanguage()
   const chainT = section('chainAnalysis')
-  const pagination = useHistoryPage(entries.length)
+  // Forward may reopen a detail after the user paged elsewhere on the list.
+  const selectedIndex = selectedId && verified ? entries.findIndex(entry => entry.id === selectedId) : -1
+  const pagination = useHistoryPage(entries.length, selectedIndex)
   const visibleEntries = useMemo(() => entries.slice(pagination.start, pagination.end), [entries, pagination.start, pagination.end])
   const [showEntries, setShowEntries] = useState(initialView === 'entries')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const selectedEntry = selectedId ? entries.find((entry) => entry.id === selectedId) : undefined
+  const selectedEntry = entries[selectedIndex]
   const selectEntry = useCallback((id: string) => {
-    const open = (exists: boolean) => {
-      if (exists) setSelectedId(id)
-      setShowEntries(true)
-    }
-    if (verify) void verify(id).then(open)
-    else open(true)
-  }, [verify])
+    setShowEntries(true)
+    onSelect(id)
+  }, [onSelect])
   const headingRef = useRef<HTMLDivElement>(null)
+  const previousId = useRef<string | undefined>(undefined)
   useLayoutEffect(() => {
+    const returning = previousId.current
+    previousId.current = selectedId
+    if (!selectedId && returning) {
+      const rows = headingRef.current?.querySelectorAll<HTMLButtonElement>('[data-entry-id]') ?? []
+      const row = Array.from(rows).find(button => button.dataset.entryId === returning)
+      if (row) {
+        row.focus()
+        return
+      }
+    }
     focusDestination(headingRef.current?.querySelector<HTMLElement>('#screen-title') ?? null)
-  }, [selectedId, showEntries])
+  }, [selectedId, selectedEntry, showEntries])
   const { fields, error } = draft
   const saved = draft.status === 'saved'
   const saving = draft.status === 'saving'
@@ -74,12 +88,9 @@ export function ChainAnalysis({
   const cancelRef = useRef<HTMLButtonElement>(null)
   const focusAfterDelete = useRef(false)
   useLayoutEffect(() => {
-    if (selectedId && !selectedEntry && !clearing) {
-      setSelectedId(null)
-      setConfirmOpen(null)
-      setClearError(false)
-    }
-  }, [selectedId, selectedEntry, clearing])
+    setConfirmOpen(null)
+    setClearError(false)
+  }, [selectedId])
   const closeConfirm = useCallback(() => {
     if (clearing) return
     setConfirmOpen(null)
@@ -108,10 +119,9 @@ export function ChainAnalysis({
     setClearing(true)
     setClearError(false)
     try {
-      if (selectedId && onDelete) await onDelete(selectedId)
+      if (selectedId) await onDelete?.(selectedId)
       else await onClearAll()
       focusAfterDelete.current = true
-      setSelectedId(null)
       setConfirmOpen(null)
     } catch {
       setClearError(true)
@@ -124,9 +134,9 @@ export function ChainAnalysis({
 
   return (
     <div ref={headingRef} className="screen guided-screen" data-testid="chain-screen">
-      <ScreenHeader onBack={selectedId ? () => setSelectedId(null) : onClose} eyebrow={chainT.eyebrow} title={selectedEntry ? chainT.detailTitle : showEntries ? chainT.recent : chainT.title} lede={selectedEntry ? new Date(selectedEntry.timestamp).toLocaleString(language) : showEntries ? undefined : chainT.prompt} />
+      <ScreenHeader onBack={onClose} eyebrow={chainT.eyebrow} title={selectedId ? chainT.detailTitle : showEntries ? chainT.recent : chainT.title} lede={selectedEntry ? new Date(selectedEntry.timestamp).toLocaleString(language) : showEntries ? undefined : chainT.prompt} />
 
-      {selectedEntry ? <section data-testid="chain-entry-detail">
+      {selectedId && !selectedEntry ? <p role="status">{section('journalScreen').loadingExercises}</p> : selectedEntry ? <section data-testid="chain-entry-detail">
         <dl className="detail-list">
           {('version' in selectedEntry
             ? FIELDS.map(({ id }) => ({ label: chainT[id], value: selectedEntry[id] }))
