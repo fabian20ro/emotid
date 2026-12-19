@@ -412,3 +412,7 @@ peer and Node-engine requirements.
 when the full-catalog audit found that presence was not evidence of review. Regeneration now
 preserves only descriptions explicitly marked `reviewed`, retains translated labels and needs,
 and rejects somatic context claims without provenance.
+
+**[2026-12-19]** Check new persisted shapes with the deployed decoder, not just
+the new one. An older PWA tab can reject the entire history for one unknown
+discriminator. Prefer additive fields when the previous decoder tolerates them.

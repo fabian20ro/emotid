@@ -3,6 +3,7 @@ import type { AnalysisResult, BaseEmotion } from '../../../models/types'
 import type { CheckInCompletion, CheckInRoute } from '../../../navigation/types'
 
 export interface CheckInCompletionInput {
+  placement?: CheckInCompletion['placement']
   route: CheckInRoute
   modelId: string
   selections: BaseEmotion[]

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { findNearest } from '../models/dimensional'
+import { describePlacement } from '../models/dimensional/placement'
 import type { VisualizationProps } from '../models/types'
 import type { DimensionalEmotion } from '../models/dimensional/types'
 import { useDraftState } from '../features/check-in/workflow/draft'
@@ -11,7 +12,6 @@ const FIELD_SIZE = 500
 const PADDING = 30
 const INNER = FIELD_SIZE - PADDING * 2
 const KEYBOARD_STEP = 0.2
-const AXIS_NEUTRAL_THRESHOLD = 0.1
 
 function toPixel(value: number): number {
   // Map -1..+1 to PADDING..FIELD_SIZE-PADDING
@@ -31,7 +31,7 @@ function readableEmotionInk(color: string): '#000000' | '#ffffff' {
   return whiteContrast > blackContrast ? '#ffffff' : '#000000'
 }
 
-function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [], progressive = false }: VisualizationProps) {
+function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [], progressive = false, onPlacementChange }: VisualizationProps) {
   const { language, section } = useLanguage()
   const dimensionalT = section('dimensional')
   const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches
@@ -82,6 +82,7 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
 
   const svgRef = useRef<SVGSVGElement>(null)
   const [placement, setPlacement] = useDraftState('placement', null)
+  useEffect(() => onPlacementChange?.(placement !== null), [onPlacementChange, placement])
   const [sliders, setSliders] = useDraftState('useSliders', false)
   const energyRef = useRef<HTMLInputElement>(null)
   const crosshair = placement ? { x: toPixel(placement.valence), y: toPixel(-placement.arousal) } : null
@@ -157,10 +158,7 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
   )
 
   const { valence, arousal } = placement ?? { valence: 0, arousal: 0 }
-  const energyText = Math.abs(arousal) <= AXIS_NEUTRAL_THRESHOLD ? dimensionalT.readoutNeutralEnergy
-    : arousal > 0 ? dimensionalT.readoutMoreEnergy : dimensionalT.readoutLessEnergy
-  const pleasantnessText = Math.abs(valence) <= AXIS_NEUTRAL_THRESHOLD ? dimensionalT.readoutNeutralPleasantness
-    : valence > 0 ? dimensionalT.readoutPleasant : dimensionalT.readoutUnpleasant
+  const { energyText, pleasantnessText, summary } = describePlacement({ valence, arousal }, dimensionalT)
   const position = (value: number, description: string) => dimensionalT.position
     .replace('{value}', description)
     .replace('{index}', String(Math.round((value + 1) / KEYBOARD_STEP) + 1))
@@ -361,7 +359,7 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
 
         {placement && (
           <p data-testid="affect-readout" className="affect-readout" role="status">
-            {`${energyText}, ${pleasantnessText}`}
+            {summary}
           </p>
         )}
 

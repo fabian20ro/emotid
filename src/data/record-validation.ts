@@ -3,6 +3,7 @@ import type { ChainAnalysisEntry, SerializedSelection, Session } from './types'
 import { SENSATION_TYPES } from '../models/somatic/types'
 import { isNeedOptionId } from '../models/catalog/guidance/need-options'
 import { isNextStepId } from './reflection-choices'
+import { isAffectPlacement } from '../models/dimensional/placement'
 
 type UnknownRecord = Record<string, unknown>
 
@@ -66,16 +67,25 @@ function isSession(value: unknown): value is Session {
       && new Set(value.selectedResultIds).size === value.selectedResultIds.length
       && value.selectedResultIds.every((id) => isString(id) && results.some((result: AnalysisResult) => result.id === id))
     ))
-    && (value.outcome === undefined || (
-      value.outcome === 'body-observation' && value.entryRoute === 'body'
-      && value.modelId === 'somatic'
-      && value.crisisTier === 'none' && value.reflectionAnswer === undefined
-      && value.selectedNeed === undefined && value.nextStep === undefined
-      && value.selectedNeedId === undefined && value.nextStepId === undefined
-      && results.length === 0 && value.selections.length > 0
-      && value.selections.every((selection) => SENSATION_TYPES.some((type) => type === selection.extras?.sensationType)
-        && typeof selection.extras?.intensity === 'number' && [1, 2, 3].includes(selection.extras.intensity))
-    ))
+    && validObservation(value, value.selections, results)
+}
+
+function validObservation(value: UnknownRecord, selections: SerializedSelection[], results: AnalysisResult[]) {
+  if (value.outcome === undefined && value.placement === undefined) return true
+  if (results.length || value.crisisTier !== 'none' || value.reflectionAnswer !== undefined
+    || value.selectedNeed !== undefined || value.nextStep !== undefined
+    || value.selectedNeedId !== undefined || value.nextStepId !== undefined) return false
+
+  // Keep the new field additive: older readers reject unfamiliar outcome values.
+  if (value.placement !== undefined) {
+    return value.outcome === undefined && value.entryRoute === 'affect' && value.modelId === 'dimensional'
+      && isAffectPlacement(value.placement) && !selections.length
+      && value.selectedResultIds === undefined && value.interventionResponse === undefined
+  }
+  return value.outcome === 'body-observation' && value.entryRoute === 'body' && value.modelId === 'somatic'
+    && selections.length > 0
+    && selections.every((selection) => SENSATION_TYPES.some((type) => type === selection.extras?.sensationType)
+      && typeof selection.extras?.intensity === 'number' && [1, 2, 3].includes(selection.extras.intensity))
 }
 
 function isChainEntry(value: unknown): value is ChainAnalysisEntry {

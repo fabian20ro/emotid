@@ -4864,3 +4864,16 @@ and 978 production Playwright tests without retries. RO/EN light/dark at
 session writes through feedback and need selection, unchanged second-tab
 preference and one write on the next ordinary check-in. Next: review F,
 finishing an explicit map placement without choosing a label.
+
+### [2026-12-19] Keep an explicit map placement without a word (review F)
+
+#72 at 0c8333b: Pages 50531355949, deployed smoke and 72/72 live cases passed.
+Red: workflow refused explicit center; mobile action absent. Reuse the primary
+action for a placement until a word is selected. No inferred results, fit or
+pattern contribution. The deployed decoder rejected a new outcome discriminator
+but accepted the additive coordinates. Older tabs need a refresh for the summary.
+
+Passed npm run check (1013 tests), strict TypeScript for the spec, and 206/206
+targeted production Playwright cases without retries. Both engines, EN/RO,
+light/dark: keyboard, touch, private mode, disclosure, journal detail and export.
+Next: review G, explain what happens to unsaved exercise text during deletion.

@@ -27,6 +27,7 @@ export function createSession(input: CheckInCompletion, identity?: SessionIdenti
     modelId: input.modelId,
     entryRoute: input.route,
     ...(input.outcome ? { outcome: input.outcome } : {}),
+    ...(input.placement ? { placement: input.placement } : {}),
     selections: serializeSelections(input.selections),
     results: input.results,
     crisisTier: input.crisisTier,

@@ -65,7 +65,11 @@ leaving focus on a temporary loading status.
 
 `buildCheckInCompletion` is the pure current-session safety boundary. It derives support visibility
 only from the current result IDs; saved history is not an input and cannot raise urgency.
-It also owns the observation-only outcome. `createSession` accepts that completed value and copies
+It derives the body-observation outcome. An explicit Affect Map position without words
+uses only optional `placement` (valence and arousal in [-1, 1]), empty selections and
+empty results. #72 tabs reject unknown outcome values for the whole history; they
+can load the additive field but need a refresh to display its localized summary.
+Neither observation contributes words to patterns. `createSession` copies
 its metadata, adding identity and serialized selections; it does not reclassify results.
 `checkInWorkflowReducer` exposes idle, reflecting, saving, saved, disabled, and
 failed states without a global state library. `useCheckInWorkflow` owns the

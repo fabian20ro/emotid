@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Check, ChevronDown, ExternalLink, HeartHandshake, Lightbulb, LoaderCircle, RotateCcw, TriangleAlert, X } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
+import { describePlacement } from '../models/dimensional/placement'
 import { CrisisBanner } from '../components/CrisisBanner'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { buildGoogleAiSearchUrl } from '../utils/google-ai-search'
@@ -62,7 +63,8 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     : selectedResultIds?.length ? t.selectedFit : t.allFit
   const requiresAcknowledge = completion.crisisTier === 'tier4' && !tier4Acknowledged
   const rejected = fit === 'no'
-  const view = requiresAcknowledge || rejected || completion.outcome ? 'result' : requestedView
+  const observation = completion.outcome || completion.placement
+  const view = requiresAcknowledge || rejected || observation ? 'result' : requestedView
   const previousViewRef = useRef(view)
   const canExploreWords = !rejected && (!!selectedResultIds?.length || fit === 'yes' || (fit === 'partly' && !multipleSuggestions))
   const aiLink = allowExternalAI && canExploreWords && results.length > 0
@@ -336,11 +338,12 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
       </button>
     </div>
   )
-  const title = completion.outcome === 'body-observation' ? bodyT.observationTitle : named ? t.namedTitle : t.title
+  const title = completion.placement ? section('sessionDetail').relationship.affectObservation
+    : completion.outcome === 'body-observation' ? bodyT.observationTitle : named ? t.namedTitle : t.title
 
   return (
     <div ref={screenRef} className="screen reflection-screen" data-testid="reflection-screen" aria-busy={finishState === 'saving'}>
-      <ScreenHeader onBack={onBack} eyebrow={named ? undefined : t.eyebrow} title={title} />
+      <ScreenHeader onBack={onBack} eyebrow={named || completion.placement ? undefined : t.eyebrow} title={title} />
 
       {support}
 
@@ -370,9 +373,11 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
           )}
       </div>
 
-      {completion.outcome === 'body-observation' ? <>
-        <p>{bodyT.noSuggestionBody}</p>
-        <ul>{completion.selections.map((selection) => <li key={selection.id}>{selection.label[language]}</li>)}</ul>
+      {observation ? <>
+        {completion.placement ? <p>{describePlacement(completion.placement, section('dimensional')).summary}</p> : <>
+          <p>{bodyT.noSuggestionBody}</p>
+          <ul>{completion.selections.map((selection) => <li key={selection.id}>{selection.label[language]}</li>)}</ul>
+        </>}
         <button type="button" className="primary-button" onClick={() => finish()}>{t.done}</button>
       </> : requiresAcknowledge ? (
         <button type="button" className="crisis-ack" onClick={() => setTier4Acknowledged(true)}>{t.acknowledge}</button>

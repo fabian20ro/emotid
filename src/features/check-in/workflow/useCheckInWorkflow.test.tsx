@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Session } from '../../../data/types'
+import { decodeSessions } from '../../../data/record-validation'
 import { isSessionEligibleForPatterns } from '../../../data/session-policy'
 import type { AnalysisResult, BaseEmotion } from '../../../models/types'
 import { somaticRegions } from '../../../models/somatic'
@@ -34,6 +35,37 @@ function renderWorkflow(
 }
 
 describe('useCheckInWorkflow', () => {
+  it('accepts only explicit affect observations, without inferred emotions or patterns', async () => {
+    const save = vi.fn().mockResolvedValue(undefined)
+    const { result } = renderWorkflow(save)
+    const observe = () => result.current.complete('affect', 'dimensional', [], [])
+    for (const placement of [null, { valence: NaN, arousal: 0 }, { valence: 0, arousal: -2 }]) {
+      result.current.draft.set('placement', placement)
+      expect(observe()).toBe(false)
+    }
+    const placement = { valence: 0, arousal: 0 }
+    result.current.draft.set('placement', placement)
+    expect(result.current.complete('affect', 'wheel', [], [])).toBe(false)
+    act(() => { expect(observe()).toBe(true) })
+    await waitFor(() => expect(save).toHaveBeenCalledOnce())
+    const [session] = decodeSessions([save.mock.calls[0][0]])
+    expect(session).toMatchObject({ placement, selections: [], results: [], crisisTier: 'none' })
+    // Older tabs reject the entire history for any unknown outcome discriminator.
+    expect(session.outcome).toBeUndefined()
+    expect(isSessionEligibleForPatterns(session)).toBe(false)
+    for (const invalid of [{ placement: null }, { placement: { valence: 1.1, arousal: 0 } },
+      { entryRoute: 'body' }, { results: [analysis] }, { selections: [selection] }, { reflectionAnswer: 'yes' },
+      { outcome: 'body-observation' }, { selectedResultIds: [] }, { crisisTier: 'tier4' }]) {
+      expect(() => decodeSessions([{ ...session, ...invalid }])).toThrow()
+    }
+    act(() => { result.current.complete('affect', 'dimensional', [selection], [analysis]) })
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
+    const [revision] = decodeSessions([save.mock.calls[1][0]])
+    expect(revision.id).toBe(session.id)
+    expect(revision.placement).toBeUndefined()
+    expect(revision.outcome).toBeUndefined()
+  })
+
   it('keeps a draft private if saving resumes before its first completion', async () => {
     const save = vi.fn().mockResolvedValue(undefined)
     const { result } = renderWorkflow(save)
