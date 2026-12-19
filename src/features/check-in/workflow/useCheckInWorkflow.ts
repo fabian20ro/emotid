@@ -67,19 +67,23 @@ export function useCheckInWorkflow({
     saveSessionRef.current = saveSession
   }, [saveSession])
 
-  const reset = useCallback(() => {
-    persistence.current = { committed: false, private: false }
+  const reset = useCallback((startedPrivate = false) => {
+    persistence.current = { committed: false, private: startedPrivate }
     // A new draft must not cancel an already committed observation/correction.
     // Destructive resets still pause, cancel and drain the coordinator below.
     activeSessionRef.current = null
     activeCompletionRef.current = null
     setCurrentSession(null)
-    setDraft(createCheckInDraft())
+    setDraft(createCheckInDraft(startedPrivate))
     latestWriteRef.current = null
     latestBaseWriteRef.current = null
     completionInFlightRef.current = false
     dispatch({ type: 'reset' })
   }, [])
+
+  const begin = useCallback(() => {
+    reset(!saveSessions || !storage.enabled('saveSessions'))
+  }, [reset, saveSessions])
 
   const queueSessionSave = useCallback((kind: 'base' | 'detail', session: Session) => {
     // Queued revisions share the first physical commit, even if a new draft starts meanwhile.
@@ -131,14 +135,14 @@ export function useCheckInWorkflow({
     modelId: string,
     selections: BaseEmotion[],
     results: AnalysisResult[],
-    intent: 'new' | 'revision' = 'revision',
+    intent: 'new' | 'new-private' | 'revision' = 'revision',
   ) => {
     const observationOnly = route === 'body' && modelId === MODEL_IDS.SOMATIC && selections.every(isCompleteSomaticSelection)
     if (selections.length === 0 || (results.length === 0 && !observationOnly) || completionInFlightRef.current) {
       return false
     }
 
-    if (intent === 'new') reset()
+    if (intent !== 'revision') reset(intent === 'new-private')
     completionInFlightRef.current = true
     draft.set('selectedNeedId', undefined)
     draft.set('nextStepId', undefined)
@@ -167,7 +171,7 @@ export function useCheckInWorkflow({
     }
     activeSessionRef.current = session
     setCurrentSession(session)
-    dispatch({ type: 'completed', completion, saveEnabled: saveSessions })
+    dispatch({ type: 'completed', completion, saveEnabled: saveSessions && !persistence.current.private })
     persistBaseSession(session)
     onShowReflection(session.id)
     window.setTimeout(() => {
@@ -229,24 +233,16 @@ export function useCheckInWorkflow({
     } finally {
       // A failed multi-store clear may already have erased sessions. Never retain
       // a draft that could reinsert them when the coordinator resumes.
-      persistence.current = { committed: false, private: false }
-      activeSessionRef.current = null
-      activeCompletionRef.current = null
-      setCurrentSession(null)
-      setDraft(createCheckInDraft())
-      latestWriteRef.current = null
-      latestBaseWriteRef.current = null
-      dispatch({ type: 'reset' })
+      reset()
       coordinator.resume()
-      completionInFlightRef.current = false
     }
-  }, [])
+  }, [reset])
 
   return {
     state,
     draft,
     currentSession,
-    begin: reset,
+    begin,
     complete,
     saveReflection,
     retryBaseSave,

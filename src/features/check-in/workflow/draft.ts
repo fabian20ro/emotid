@@ -19,9 +19,10 @@ interface DraftFields {
   tier4Acknowledged: boolean
 }
 
-export function createCheckInDraft() {
+export function createCheckInDraft(startedPrivate = false) {
   const fields: Partial<DraftFields> = {}
   return {
+    startedPrivate,
     has: (key: keyof DraftFields) => key in fields,
     get: <K extends keyof DraftFields>(key: K) => fields[key],
     set: <K extends keyof DraftFields>(key: K, value: DraftFields[K]) => { fields[key] = value },

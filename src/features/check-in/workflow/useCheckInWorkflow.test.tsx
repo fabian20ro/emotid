@@ -34,6 +34,27 @@ function renderWorkflow(
 }
 
 describe('useCheckInWorkflow', () => {
+  it('keeps a draft private if saving resumes before its first completion', async () => {
+    const save = vi.fn().mockResolvedValue(undefined)
+    const { result } = renderWorkflow(save)
+    localStorage.setItem('emot-id-save-sessions', 'false')
+    try {
+      act(() => result.current.begin())
+    } finally {
+      localStorage.removeItem('emot-id-save-sessions')
+    }
+    act(() => { result.current.complete('words', 'wheel', [selection], [analysis]) })
+    expect(result.current.state).toMatchObject({ saveState: 'disabled', sessionCaptured: false })
+    await act(async () => { await result.current.saveReflection({ reflectionAnswer: 'yes' }) })
+    act(() => result.current.retryBaseSave())
+    expect(save).not.toHaveBeenCalled()
+
+    act(() => result.current.begin())
+    act(() => { result.current.complete('words', 'wheel', [selection], [analysis]) })
+    await waitFor(() => expect(result.current.state).toMatchObject({ saveState: 'saved' }))
+    expect(save).toHaveBeenCalledOnce()
+  })
+
   it('keeps the previous saved version distinct from a private revision', async () => {
     const save = vi.fn().mockResolvedValue(undefined)
     const { result } = renderWorkflow(save)

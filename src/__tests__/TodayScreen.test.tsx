@@ -48,7 +48,22 @@ describe('TodayScreen quick commitment', () => {
     expect(onQuickComplete).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'anxiety' }),
       expect.objectContaining({ id: 'anxiety' }),
+      false,
     )
+  })
+
+  it('keeps the first private choice across changes until the selection is cleared', async () => {
+    const user = userEvent.setup()
+    const { onQuickComplete } = renderToday()
+    storage.set('saveSessions', 'false')
+    await user.click(screen.getByTestId('quick-feeling-anxiety'))
+    storage.set('saveSessions', 'true')
+    await user.click(screen.getByTestId('quick-feeling-joy'))
+    expect(screen.getByText('This reflection will not be kept.')).toBeVisible()
+    await user.click(screen.getByTestId('quick-continue'))
+    expect(onQuickComplete).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), true)
+    await user.click(screen.getByTestId('quick-feeling-joy'))
+    expect(screen.getByText('Reflections are saved only on this device.')).toBeVisible()
   })
 
   it('reveals the commitment action after selection without moving focus or submitting', async () => {

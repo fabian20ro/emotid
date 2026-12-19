@@ -31,6 +31,9 @@ seeds once per call, then disposes only its own script. Use plain `goto('./')`
 in the other tab and `reload()` to verify persistence. Block storage and
 foreground events as well as BroadcastChannel. Check persisted results, not just toggle state.
 Re-read opt-outs before side effects: localStorage and IndexedDB cannot share a transaction.
+Capture a private start at the first sensitive input, not just at completion.
+Test re-enabling both before and after the first Continue, then prove a new
+reflection can save. A preference change must not backfill the current draft.
 
 **[2026-11-07]** Cross-tab erasure needs a durable transaction guard, not notifications alone -
 Suspended tabs can miss BroadcastChannel and later recreate deleted records. Check the erasure

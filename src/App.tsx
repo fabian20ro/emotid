@@ -128,7 +128,9 @@ function AppContent() {
     ? checkInState.saveState
     : 'disabled'
   // A private reflection stays private on Back, even if another tab enables saving.
-  const canSaveCheckIn = checkInState.phase === 'reflecting' ? sessionSaveState !== 'disabled' : saveSessions
+  const canSaveCheckIn = checkInState.phase === 'reflecting'
+    ? sessionSaveState !== 'disabled'
+    : saveSessions && !checkInDraft.startedPrivate
   const sessionCaptured = checkInState.phase === 'reflecting'
     ? checkInState.sessionCaptured
     : false
@@ -158,8 +160,9 @@ function AppContent() {
   const completeQuick = useCallback((
     selection: BaseEmotion,
     result: AnalysisResult,
+    startedPrivate: boolean,
   ) => {
-    completeCheckIn('quick', 'quick-check-in', [selection], [result], 'new')
+    completeCheckIn('quick', 'quick-check-in', [selection], [result], startedPrivate ? 'new-private' : 'new')
   }, [completeCheckIn])
 
   const exportData = useCallback(async () => {

@@ -4,6 +4,7 @@ import { useLanguage } from '../context/LanguageContext'
 import { quickEmotions } from '../models/catalog/quick'
 import type { AnalysisResult, BaseEmotion } from '../models/types'
 import type { Session } from '../data/types'
+import { storage } from '../data/storage'
 import { RecentThread } from '../components/RecentThread'
 
 interface TodayScreenProps {
@@ -13,7 +14,7 @@ interface TodayScreenProps {
   saveSessions: boolean
   onPlaceFeeling: () => void
   onHelpChoose: () => void
-  onQuickComplete: (selection: BaseEmotion, result: AnalysisResult) => void
+  onQuickComplete: (selection: BaseEmotion, result: AnalysisResult, startedPrivate: boolean) => void
   onOpenJournal: () => void
 }
 
@@ -21,7 +22,8 @@ export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSess
   const { language, section } = useLanguage()
   const t = section('today')
   const recent = sessions[0]
-  const [quickSelection, setQuickSelection] = useState<BaseEmotion | null>(null)
+  const [quick, setQuick] = useState<{ emotion: BaseEmotion; startedPrivate: boolean } | null>(null)
+  const quickSelection = quick?.emotion
   const quickContinueRef = useRef<HTMLButtonElement>(null)
   const quickLabel = quickSelection?.label[language].toLocaleLowerCase(
     language === 'ro' ? 'ro-RO' : 'en-US',
@@ -42,7 +44,7 @@ export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSess
       description: quickSelection.description,
       needs: quickSelection.needs,
       needId: quickSelection.needId,
-    })
+    }, quick.startedPrivate)
   }
 
   return (
@@ -73,9 +75,10 @@ export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSess
               data-testid={`quick-feeling-${emotion.id}`}
               className={quickSelection?.id === emotion.id ? 'is-selected' : ''}
               aria-pressed={quickSelection?.id === emotion.id}
-              onClick={() => setQuickSelection(
-                quickSelection?.id === emotion.id ? null : emotion,
-              )}
+              onClick={() => setQuick(quickSelection?.id === emotion.id ? null : {
+                emotion,
+                startedPrivate: quick?.startedPrivate || !saveSessions || !storage.enabled('saveSessions'),
+              })}
             >
               <span className="quick-dot" style={{ backgroundColor: emotion.color }} aria-hidden="true" />
               {emotion.label[language].toLocaleLowerCase(language === 'ro' ? 'ro-RO' : 'en-US')}
@@ -113,7 +116,8 @@ export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSess
 
       <div className="privacy-line">
         <LockKeyhole size={15} aria-hidden="true" />
-        <span>{saveSessions ? t.savedLocally : section('privacyData').savingOff}</span>
+        <span>{quick?.startedPrivate ? section('reflectionScreen').baseNotSaved
+          : saveSessions ? t.savedLocally : section('privacyData').savingOff}</span>
       </div>
     </div>
   )

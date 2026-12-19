@@ -264,7 +264,7 @@ test.describe('Reflection persistence trust', () => {
     await openApp(page, { saveSessions: false })
     await completeQuick(page, 'joy')
 
-    await expect(page.locator('.session-save-status')).toContainText('Automatic saving is off')
+    await expect(page.locator('.session-save-status')).toHaveText('This reflection will not be kept.')
     expect(await putAttempts(page)).toBe(0)
     await page.getByRole('button', { name: 'Done for now' }).click()
 

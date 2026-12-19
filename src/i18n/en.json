@@ -361,7 +361,7 @@
     "baseSaving": "Saving your reflection on this device…",
     "baseSaved": "Reflection saved. Everything below is optional.",
     "baseSaveError": "Your latest changes have not been saved yet.",
-    "baseNotSaved": "Automatic saving is off. This reflection will not be kept.",
+    "baseNotSaved": "This reflection will not be kept.",
     "changesNotSaved": "Automatic saving is off. Your earlier version is still in the journal. New changes won’t be saved.",
     "baseSaveErrorTitle": "This reflection was not saved",
     "detailSaveErrorTitle": "The latest details were not saved",

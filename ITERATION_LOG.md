@@ -4793,3 +4793,25 @@ Passed npm run check (1001 unit tests), strict exercise spec type check,
 320px, both Back controls, Forward, draft retention and 5000 exercises.
 Two-tab tests monitor transient disclosure after deletion with and without
 notifications. Next: verify release and reassess after the review cycle.
+
+### [2026-12-19] Verify #69 and reassess priorities
+
+Pages 50484203587 published 9c715f6; deployed smoke and CodeQL passed.
+72 live regressions passed, plus 52 local production Playwright cases
+(exercise readback, pagination and single deletion). Four AI reviewers
+proposed and scored eight changes. Independently probed each in Chromium
+and WebKit. See docs/cross-review-69.md. Next: keep private drafts private
+before first completion, then protect retries across a full data clear.
+
+### [2026-12-19] Keep private starts private (review B)
+
+Red: workflow test and six Chromium two-tab cases reproduced reactivation
+before first completion. Bind privacy at route entry or first quick choice,
+retain it across changes, and still check opt-outs at write time. EN/RO
+status describes this reflection rather than the current global preference.
+
+Passed npm run check (1003 unit tests), strict TypeScript for changed specs,
+language refresh, 10 hydration checks and 284 targeted production Playwright
+cases without retries. Includes 24 two-tab cases with/without notifications,
+words, body and quick (quick in RO/EN light/dark). Checked zero records,
+then one for a fresh reflection. Next: review E, retry after erasure.
