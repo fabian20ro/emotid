@@ -4767,3 +4767,16 @@ Passed npm run check (998 unit tests), strict slider spec type check and
 light/dark in Chromium and WebKit; inspected 320px RO dark and EN light.
 No physical speech or gesture claims. Baseline #66 Pages smoke and CodeQL
 passed. Next: equal presentation of multiple meanings.
+
+### [2026-12-19] Give multiple meanings equal visibility (review G)
+
+Red: both word orders and a missing first description failed. Multiple
+results now offer independent, initially closed native disclosures for
+available descriptions. Single meanings stay visible during exploration.
+Needs and body context remain distinct. No change to storage or Google.
+
+Passed npm run check (1001 unit tests), strict word-ladder spec type check,
+250 targeted production Playwright cases without retries, including both
+orders on Chromium and WebKit in RO/EN light/dark at 320px. Inspected RO
+dark and EN light captures. Baseline #67 Pages smoke and CodeQL passed.
+Next: exercise detail Back/Forward, page and focus restoration.

@@ -3,6 +3,8 @@ import { expectAccessibleTextContrast } from './contrast'
 import { openApp, openArrival } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
+import positive from '../src/models/catalog/positive.json' with { type: 'json' }
+import negative from '../src/models/catalog/negative-low.json' with { type: 'json' }
 
 test.describe('Word Ladder confirmation', () => {
   test.use({ serviceWorkers: 'block' })
@@ -11,6 +13,44 @@ test.describe('Word Ladder confirmation', () => {
     const t = copy.wordLadder
     const chosen = language === 'en' ? ['Happy', 'Surprised', 'Disgusted'] : ['Fericit', 'Surprins', 'Dezgustat']
     const branch = language === 'en' ? ['Sad', 'Vulnerable'] : ['Trist', 'Vulnerabil']
+    for (const [first, second] of [[positive.happy, negative.sad], [negative.sad, positive.happy]]) {
+      test(`equal meanings with ${first.id} first (${language}/${theme})`, async ({ page }, testInfo) => {
+        await page.setViewportSize({ width: 320, height: 568 })
+        await openApp(page, { language, theme })
+        await openArrival(page)
+        await page.getByTestId('arrival-words').click()
+        const button = (name: string) => page.getByRole('button', { name, exact: true })
+        const names = [first.label[language], second.label[language]]
+        await button(t.exploreWord.replace('{word}', names[0])).click()
+        await button(t.useWord.replace('{word}', names[0])).click()
+        await button(t.exploreWord.replace('{word}', names[1])).click()
+        await button(t.continueWith.replace('{word}', names.join(', '))).click()
+        const reflection = copy.reflectionScreen
+        await button(reflection.partly).click()
+        await expect(page.locator('.meaning-block')).toHaveCount(0)
+        await button(reflection.exploreMore).click()
+        await expect(page.getByRole('heading', { name: reflection.possibleMeanings })).toBeVisible()
+        const labels = page.locator('.meaning-block summary')
+        await expect(labels).toHaveText(names)
+        const descriptions = [first, second].map(entry => page.getByText(entry.description[language], { exact: true }))
+        for (const description of descriptions) await expect(description).toBeHidden()
+        await labels.last().press('Enter')
+        await expect(labels.last()).toBeFocused()
+        await expect(descriptions[1]).toBeVisible()
+        await expect(descriptions[0]).toBeHidden()
+        await labels.first().click()
+        for (const description of descriptions) await expect(description).toBeVisible()
+        await expectAccessibleTextContrast(page, 'multiple meanings')
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+        await page.locator('.meaning-block').screenshot({ path: testInfo.outputPath('meanings.png') })
+        await labels.last().click()
+        await expect(descriptions[1]).toBeHidden()
+        await expect(descriptions[0]).toBeVisible()
+        await button(reflection.done).click()
+        await expect(page.getByTestId('today-screen')).toBeVisible()
+      })
+    }
+
     test(`previews exactly what reaches the journal (${language}/${theme})`, async ({ page }) => {
       await openApp(page, { language, theme })
       await openArrival(page)

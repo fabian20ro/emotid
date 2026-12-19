@@ -409,16 +409,51 @@ describe('ReflectionScreen need selection', () => {
     expect(screen.getByRole('link', { name: 'Explore in Google AI Mode' })).toBeInTheDocument()
   })
 
-  it('shows the primary description once and omits empty result rows from more context', async () => {
+  it.each([['happy', 'sad'], ['sad', 'happy']])('gives %s and %s equal access to their own meanings', async (first, second) => {
+    const user = userEvent.setup()
+    renderReflection([result(first), result(second)], { route: 'words' })
+    expect(screen.queryByText(`${first} description`)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Partly' }))
+    await user.click(screen.getByRole('button', { name: 'Explore further' }))
+    expect(screen.getByRole('heading', { name: 'Possible meanings' })).toBeVisible()
+    for (const word of [first, second]) {
+      const label = screen.getByText(word, { selector: 'summary' })
+      const description = screen.getByText(`${word} description`)
+      expect(label).toBeVisible()
+      expect(description).not.toBeVisible()
+      await user.click(label)
+      expect(description).toBeVisible()
+    }
+    expect(screen.getByText(`${first} description`)).toBeVisible()
+    expect(screen.queryByText('More context')).not.toBeInTheDocument()
+  })
+
+  it('labels the only available description and omits empty result rows', async () => {
     const user = userEvent.setup()
     const withoutGuidance = { ...result('empty'), description: undefined }
-    renderReflection([result('anxiety'), withoutGuidance])
+    renderReflection([withoutGuidance, result('anxiety')])
 
     await user.click(screen.getByRole('button', { name: 'Explore further' }))
     expect(screen.queryByText('More context')).not.toBeInTheDocument()
 
     expect(screen.getAllByText('anxiety description')).toHaveLength(1)
+    expect(screen.getByText('anxiety', { selector: 'summary' })).toBeVisible()
+    expect(screen.queryByText('empty', { selector: 'summary' })).not.toBeInTheDocument()
     expect(screen.queryByText('empty:')).not.toBeInTheDocument()
+  })
+
+  it('keeps needs and body regions in context, never as substitute meanings', async () => {
+    const user = userEvent.setup()
+    const withoutDescription = {
+      ...result('tired', 'rest'), description: undefined, componentLabels: [{ en: 'Chest', ro: 'Piept' }],
+    }
+    renderReflection([withoutDescription, result('sad')], { route: 'body' })
+    await user.click(screen.getByRole('button', { name: 'Explore further' }))
+    expect(screen.queryByText('tired', { selector: 'summary' })).not.toBeInTheDocument()
+    await user.click(screen.getByText('More context'))
+    expect(screen.getByText('Chest', { exact: false })).toBeVisible()
+    expect(screen.getByText(needOptions.rest.en, { selector: 'p' })).toBeVisible()
+    expect(screen.getByText('sad description')).not.toBeVisible()
   })
 
   it('uses the same uncertainty and agency level in Romanian', () => {

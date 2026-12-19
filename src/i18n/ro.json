@@ -343,6 +343,7 @@
     "partly": "Parțial",
     "no": "Nu prea",
     "function": "Un posibil sens",
+    "possibleMeanings": "Sensuri posibile",
     "need": "Ce te-ar putea ajuta",
     "needPrompt": "Ce te-ar putea ajuta cel mai mult acum?",
     "needHint": "Păstrează sugestia care se potrivește cel mai bine sau lasă întrebarea deschisă.",

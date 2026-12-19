@@ -343,6 +343,7 @@
     "partly": "Partly",
     "no": "Not really",
     "function": "A possible meaning",
+    "possibleMeanings": "Possible meanings",
     "need": "What might help",
     "needPrompt": "What might help most right now?",
     "needHint": "Keep the suggestion that fits best, or leave this open.",
