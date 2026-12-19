@@ -10,7 +10,7 @@ interface DraftFields {
   wordPath: BaseEmotion[]
   wordHistory: { emotions: BaseEmotion[]; selections: BaseEmotion[]; state: ModelState }[]
   wordComparison: { selected: BaseEmotion; siblings: BaseEmotion[] } | null
-  placement: { valence: number; arousal: number } | null
+  placement: import('../../../models/dimensional/placement').AffectPlacement | null
   useSliders: boolean
   fit: ReflectionAnswer | undefined
   selectedResultIds: string[] | undefined

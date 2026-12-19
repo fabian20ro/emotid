@@ -1,4 +1,6 @@
 import type { Session } from './types'
+import { describePlacement } from '../models/dimensional/placement'
+import type { Strings } from '../context/language-context'
 import { formatResultLabel, type LabelContext } from './result-label'
 import { getCanonicalEmotion } from '../models/catalog'
 import type { AnalysisResult } from '../models/types'
@@ -33,7 +35,9 @@ export function getSessionResultHeading(
   language: DisplayLanguage,
   rejectedTemplate: string,
   initialChoice: string,
+  dimensional: Strings['dimensional'],
 ): string {
+  if (session.placement) return describePlacement(session.placement, dimensional).summary
   if (session.outcome === 'body-observation') return session.selections.map((item) => item.label[language]).join(', ')
   const results = session.selectedResultIds?.length === 0 ? session.results : getSessionResults(session)
   const visible = results.slice(0, 3)

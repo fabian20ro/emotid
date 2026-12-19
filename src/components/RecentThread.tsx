@@ -63,7 +63,7 @@ function RecentSummary({ session }: { session: Session }) {
     <div className="recent-thread-main">
       {presentation ? <>
         <span className="muted text-xs">{new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(session.timestamp)}</span>
-        <strong>{presentation.getSessionResultHeading(session, language, t.rejectedResult, section('reflectionScreen').initialChoice)}</strong>
+        <strong>{presentation.getSessionResultHeading(session, language, t.rejectedResult, section('reflectionScreen').initialChoice, section('dimensional'))}</strong>
         <span className="muted text-xs">{section('journalScreen').relationship[presentation.getJournalRelationship(session)]}</span>
       </> : <p className="muted text-sm m-0" role="status">{failed ? t.recentUnavailable : t.recentLoading}</p>}
     </div>

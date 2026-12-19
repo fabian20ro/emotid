@@ -10,6 +10,7 @@ import type {
 } from '../../../navigation/types'
 import { buildCheckInCompletion } from './build-completion'
 import { createCheckInDraft } from './draft'
+import { isAffectPlacement } from '../../../models/dimensional/placement'
 import { isCompleteSomaticSelection } from '../../../models/somatic/selection'
 import { MODEL_IDS } from '../../../models/constants'
 import {
@@ -137,24 +138,27 @@ export function useCheckInWorkflow({
     results: AnalysisResult[],
     intent: 'new' | 'new-private' | 'revision' = 'revision',
   ) => {
-    const observationOnly = route === 'body' && modelId === MODEL_IDS.SOMATIC && selections.every(isCompleteSomaticSelection)
-    if (selections.length === 0 || (results.length === 0 && !observationOnly) || completionInFlightRef.current) {
-      return false
-    }
+    if (completionInFlightRef.current) return false
+    const placement = draft.get('placement')
+    const mapObservation = intent === 'revision' && route === 'affect' && modelId === MODEL_IDS.DIMENSIONAL
+      && !selections.length && !results.length && isAffectPlacement(placement)
+    const bodyObservation = route === 'body' && modelId === MODEL_IDS.SOMATIC && selections.every(isCompleteSomaticSelection)
+    if (!mapObservation && (!selections.length || (!results.length && !bodyObservation))) return false
 
     if (intent !== 'revision') reset(intent === 'new-private')
     completionInFlightRef.current = true
     draft.set('selectedNeedId', undefined)
     draft.set('nextStepId', undefined)
     draft.set('tier4Acknowledged', false)
-    const completion = buildCheckInCompletion({ route, modelId, selections, results })
+    const completion = buildCheckInCompletion({ route, modelId, selections, results, ...(mapObservation ? { placement } : {}) })
     activeCompletionRef.current = completion
     const existing = activeSessionRef.current
     let session = createSession(
       completion,
       existing ? { id: existing.id, timestamp: existing.timestamp } : undefined,
     )
-    if (existing && !completion.outcome) {
+    const observation = completion.outcome || completion.placement
+    if (existing && !observation) {
       const sameResults = existing.results.length === results.length
         && existing.results.every((previous) => results.some((result) => result.id === previous.id))
       const retainedIds = !sameResults && existing.reflectionAnswer === 'no' ? undefined
@@ -165,7 +169,7 @@ export function useCheckInWorkflow({
       draft.set('fit', reflectionAnswer)
       draft.set('selectedResultIds', selectedResultIds)
     }
-    if (completion.outcome) {
+    if (observation) {
       draft.set('fit', undefined)
       draft.set('selectedResultIds', undefined)
     }

@@ -190,7 +190,7 @@
     "readoutPleasant": "mai plăcut",
     "readoutUnpleasant": "mai neplăcut",
     "readoutNeutralPleasantness": "nici plăcut, nici neplăcut",
-    "nearby": "Care cuvânt apropiat ți se potrivește cel mai bine?",
+    "nearby": "Ți se potrivește vreun cuvânt?",
     "clearPlacement": "Șterge plasarea"
   },
   "navigation": {
@@ -289,7 +289,8 @@
     "eyebrow": "Harta afectivă",
     "title": "Plasează starea",
     "lede": "Câtă energie ai? Cât de plăcută sau neplăcută e starea? E suficient să aproximezi.",
-    "step": "Plasează, observă, alege cuvinte",
+    "step": "Poți continua și fără cuvinte",
+    "keepObservation": "Rămân la observație",
     "continue": "Reflectează la aceste cuvinte"
   },
   "wordLadder": {
@@ -431,6 +432,7 @@
       "groupPartial": "Potrivire parțială în ansamblu",
       "rejected": "Nu s-a potrivit",
       "legacy": "Rezultat salvat",
+      "affectObservation": "Observație pe hartă",
       "observation": "Observație corporală"
     }
   },
@@ -453,6 +455,7 @@
       "partial": "Cuvinte care s-au potrivit parțial",
       "rejected": "Rezultat sugerat care nu s-a potrivit",
       "legacy": "Rezultat salvat",
+      "affectObservation": "Observație pe hartă",
       "observation": "Observație corporală"
     },
     "delete": "Șterge această reflecție",

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { openApp } from './helpers'
+import { readFile } from 'node:fs/promises'
+import { openApp, recordCounts, revealRecent } from './helpers'
 import { expectAccessibleTextContrast } from './contrast'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
@@ -7,6 +8,62 @@ import ro from '../src/i18n/ro.json' with { type: 'json' }
 test.use({ viewport: { width: 320, height: 568 }, serviceWorkers: 'block' })
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  test(`explicit observation without a word: ${language} ${theme}`, async ({ page }) => {
+    const copy = language === 'en' ? en : ro
+    const t = copy.dimensional
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const observe = button(copy.affectMap.keepObservation)
+    await openApp(page, { language, theme })
+    await button(copy.today.placeFeeling).click()
+    await expect(observe).toHaveCount(0)
+    await button(t.sliders).click()
+    await button(t.useCenter).click()
+    await expect(observe).toBeEnabled()
+    await button(t.clearPlacement).click()
+    await expect(observe).toHaveCount(0)
+    await button(t.map).click()
+    await page.getByRole('group', { name: t.fieldLabel }).press('ArrowUp')
+    await observe.press('Enter')
+    const summary = `${t.readoutMoreEnergy}, ${t.readoutNeutralPleasantness}`
+    await expect(page.getByTestId('reflection-screen')).toContainText(summary)
+    await expect(page.locator('.fit-check')).toHaveCount(0)
+    await button(copy.reflectionScreen.done).click()
+    await expect(page.getByTestId('reflection-screen')).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByText(summary, { exact: true })).toHaveCount(0)
+    await revealRecent(page)
+    await expect(page.getByText(summary, { exact: true })).toBeVisible()
+    await button(copy.navigation.journal).click()
+    const entry = page.locator('.journal-list button')
+    await expect(entry).toContainText(summary)
+    await entry.click()
+    const detail = page.getByTestId('session-detail-screen')
+    await expect(detail).toContainText(copy.sessionDetail.relationship.affectObservation)
+    await expect(detail).toContainText(summary)
+    await button(copy.navigation.settings).click()
+    await button(copy.settingsScreen.privacy).click()
+    const downloaded = page.waitForEvent('download')
+    await button(copy.privacyData.export).click()
+    const data = JSON.parse(await readFile(await (await downloaded).path(), 'utf8'))
+    expect(data.sessions[0].outcome).toBeUndefined()
+    expect(data.sessions).toMatchObject([{ placement: { valence: 0, arousal: 0.2 },
+      results: [], selections: [], crisisTier: 'none' }])
+  })
+
+  test(`private map observation: ${language} ${theme}`, async ({ page }) => {
+    const copy = language === 'en' ? en : ro
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await openApp(page, { language, theme, saveSessions: false })
+    await button(copy.today.placeFeeling).click()
+    await page.getByRole('group', { name: copy.dimensional.fieldLabel }).click()
+    const summary = await page.getByTestId('affect-readout').innerText()
+    await button(copy.affectMap.keepObservation).click()
+    await expect(page.getByTestId('reflection-screen')).toContainText(summary)
+    await button(copy.reflectionScreen.done).click()
+    await expect(button(copy.today.placeFeeling)).toBeVisible()
+    expect(await recordCounts(page)).toEqual([0, 0])
+  })
+
   test(`sliders and map share placement without committing a word: ${language} ${theme}`, async ({ page }, testInfo) => {
     const copy = language === 'en' ? en : ro
     const t = copy.dimensional
@@ -33,7 +90,8 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await expect(pleasantness).toHaveAttribute('aria-valuetext', new RegExp(t.readoutUnpleasant))
     await expect(chips).toHaveCount(3)
     const words = await chips.allTextContents()
-    await expect(next).toBeDisabled()
+    await expect(next).toHaveCount(0)
+    await expect(button(copy.affectMap.keepObservation)).toBeEnabled()
     await expectAccessibleTextContrast(page, 'sliders')
     await expect(page.getByTestId('dimensional-suggestion-tray')).toHaveCSS('opacity', '1')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)

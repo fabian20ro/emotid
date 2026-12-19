@@ -21,6 +21,7 @@ export interface Session {
   interventionResponse?: 'better' | 'same' | 'worse'
   entryRoute?: 'quick' | 'body' | 'affect' | 'words' | 'plutchik'
   outcome?: 'body-observation'
+  placement?: import('../models/dimensional/placement').AffectPlacement
   selectedResultIds?: string[]
   selectedNeed?: string
   selectedNeedId?: NeedOptionId

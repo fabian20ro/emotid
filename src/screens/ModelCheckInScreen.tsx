@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { useEmotionModel } from '../hooks/useEmotionModel'
@@ -32,6 +32,8 @@ export function ModelCheckInScreen({ route, model: emotionModel, onBack, onCompl
       : { eyebrow: plutchikT.eyebrow, title: plutchikT.title, lede: plutchikT.lede, step: plutchikT.step, action: plutchikT.continue }
 
   const requiredSelections = route === 'plutchik' ? 2 : 1
+  const [placed, setPlaced] = useState(false)
+  const observation = route === 'affect' && placed && !model.selections.length
   const completionRef = useRef<HTMLDivElement>(null)
   const readyToComplete = model.modelReady && model.selections.length >= requiredSelections
 
@@ -45,6 +47,7 @@ export function ModelCheckInScreen({ route, model: emotionModel, onBack, onCompl
   }, [readyToComplete])
 
   const finish = () => {
+    if (observation) return onComplete(modelId, [], [])
     const results = model.analyze()
     if (model.selections.length > 0 && results.length > 0) onComplete(modelId, model.selections, results)
   }
@@ -64,6 +67,7 @@ export function ModelCheckInScreen({ route, model: emotionModel, onBack, onCompl
             progressive
             onSelect={model.handleSelect}
             onDeselect={model.handleDeselect}
+            onPlacementChange={route === 'affect' ? setPlaced : undefined}
           />
         </Suspense>
       </div>
@@ -91,8 +95,8 @@ export function ModelCheckInScreen({ route, model: emotionModel, onBack, onCompl
         )}
 
         <div className="route-action">
-          <button type="button" className="primary-button" disabled={!readyToComplete} onClick={finish}>
-            {copy.action}<ChevronRight size={19} aria-hidden="true" />
+          <button type="button" className="primary-button" disabled={!readyToComplete && !observation} onClick={finish}>
+            {observation ? affectT.keepObservation : copy.action}<ChevronRight size={19} aria-hidden="true" />
           </button>
         </div>
       </div>

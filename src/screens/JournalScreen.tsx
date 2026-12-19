@@ -128,7 +128,7 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
           <div className="journal-list">
             {sessions.slice(pagination.start, pagination.end).map((session) => {
               const relationship = getJournalRelationship(session)
-              const resultHeading = getSessionResultHeading(session, language, t.rejectedResult, section('reflectionScreen').initialChoice)
+              const resultHeading = getSessionResultHeading(session, language, t.rejectedResult, section('reflectionScreen').initialChoice, section('dimensional'))
               const date = dateFormat.format(session.timestamp)
               return (
                 <button type="button" className="journal-entry-button" key={session.id} onClick={() => onOpenSession(session.id)} aria-label={`${t.open}: ${resultHeading}. ${t.relationship[relationship]}. ${date}`}>

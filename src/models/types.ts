@@ -41,6 +41,7 @@ export interface SelectionEffect {
 }
 
 export interface VisualizationProps {
+  onPlacementChange?: (placed: boolean) => void
   emotions: BaseEmotion[]
   onSelect: (emotion: BaseEmotion) => void
   onDeselect: (emotion: BaseEmotion) => void

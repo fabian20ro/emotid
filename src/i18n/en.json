@@ -190,7 +190,7 @@
     "readoutPleasant": "more pleasant",
     "readoutUnpleasant": "more unpleasant",
     "readoutNeutralPleasantness": "neither pleasant nor unpleasant",
-    "nearby": "Which nearby word feels closest?",
+    "nearby": "Do any of these words fit?",
     "clearPlacement": "Clear placement"
   },
   "navigation": {
@@ -289,7 +289,8 @@
     "eyebrow": "Affect Map",
     "title": "Place the feeling",
     "lede": "How much energy do you have? How pleasant or unpleasant does this feel? A rough sense is enough.",
-    "step": "Place, review, choose words",
+    "step": "You can continue without words",
+    "keepObservation": "Keep just the observation",
     "continue": "Reflect on these words"
   },
   "wordLadder": {
@@ -431,6 +432,7 @@
       "groupPartial": "Partial fit as a group",
       "rejected": "Did not fit",
       "legacy": "Saved result",
+      "affectObservation": "Energy and pleasantness",
       "observation": "Body observation"
     }
   },
@@ -453,6 +455,7 @@
       "partial": "Words that partly fit",
       "rejected": "Suggested result that did not fit",
       "legacy": "Saved result",
+      "affectObservation": "Energy and pleasantness",
       "observation": "Body observation"
     },
     "delete": "Delete this reflection",

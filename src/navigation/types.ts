@@ -33,6 +33,7 @@ export type AppDestination =
 
 export interface CheckInCompletion {
   outcome?: 'body-observation'
+  placement?: import('../models/dimensional/placement').AffectPlacement
   route: CheckInRoute
   modelId: string
   selections: BaseEmotion[]

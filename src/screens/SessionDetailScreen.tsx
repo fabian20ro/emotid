@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
+import { describePlacement } from '../models/dimensional/placement'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ModalShell } from '../components/ModalShell'
 import { useFocusTrap } from '../hooks/useFocusTrap'
@@ -70,6 +71,7 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
     <div className="screen" data-testid="session-detail-screen">
       <ScreenHeader title={t.title} onBack={onBack} lede={new Intl.DateTimeFormat(language, { dateStyle: 'long', timeStyle: 'short' }).format(session.timestamp)} />
       <dl className="detail-list">
+        {session.placement && <div><dt>{resultTitle}</dt><dd>{describePlacement(session.placement, section('dimensional')).summary}</dd></div>}
         {session.results.length > 0 && <div>
           <dt>{resultTitle}</dt>
           <dd>{(session.selectedResultIds?.length ? getSessionResults(session) : session.results).map(displayLabel).join(', ')}</dd>
