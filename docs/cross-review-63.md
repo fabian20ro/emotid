@@ -85,12 +85,14 @@ inclusiv la 320 px, în română și engleză, pe ambele teme.
 
 ### 4. A: alternativă accesibilă pentru hartă
 
-`src/components/DimensionalField.tsx:171`: SVG expus ca grup, fără slider;
-există suport pentru săgeți. Nu am demonstrat imposibilitatea folosirii cu
-TalkBack. Oferă la cerere două controale native, energie și plăcut/neplăcut,
-cu descrieri în loc de precizie numerică aparentă. Refolosește `placeAt`.
-Testează paritatea coordonatelor, tastatura, focusul și sugestiile în RO/EN.
-Separă validarea gesturilor și pronunției pe dispozitiv de testele automate.
+Implementat în schimbarea pentru #67: harta rămâne implicită. Două glisoare
+native folosesc aceeași poziție și aceleași sugestii prin `placeAt`. Schimbarea
+modului nu plasează automat starea și nu selectează un cuvânt. Centrul poate
+fi ales explicit. La revenirea din reflecție se păstrează modul și poziția.
+
+`e2e/affect-sliders.spec.ts` verifică tastatura, valorile accesibile, focusul,
+contrastul și sugestiile în RO/EN, pe ambele teme. Nu validează gesturile sau
+pronunția TalkBack/VoiceOver pe dispozitive fizice.
 
 ### 5. G: evită privilegierea primei interpretări
 

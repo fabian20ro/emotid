@@ -203,6 +203,28 @@ describe('DimensionalField', () => {
     expect(tray.className).not.toContain('absolute')
   })
 
+  it('shares placement and suggestions across sliders and map without choosing a word', () => {
+    const { onSelect } = renderField({ progressive: true })
+    const button = (name: string) => screen.getByRole('button', { name })
+    expect(screen.queryByRole('slider')).toBeNull()
+    fireEvent.click(button('Sliders'))
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByTestId('dimensional-suggestion-tray')).toBeNull()
+    const energy = screen.getByRole('slider', { name: 'Energy' })
+    const pleasantness = screen.getByRole('slider', { name: 'Pleasantness' })
+    fireEvent.change(energy, { target: { value: '0.2' } })
+    fireEvent.change(pleasantness, { target: { value: '-0.2' } })
+    expect(screen.getByRole('status')).toHaveTextContent('more energy, more unpleasant')
+    const suggestions = screen.getByTestId('dimensional-suggestion-tray').textContent
+    fireEvent.click(button('Map'))
+    expect(screen.getByTestId('dimensional-suggestion-tray')).toHaveTextContent(suggestions!)
+    fireEvent.keyDown(screen.getByRole('group', { name: 'Energy and pleasantness map' }), { key: 'ArrowRight' })
+    fireEvent.click(button('Sliders'))
+    expect(screen.getByRole('slider', { name: 'Energy' })).toHaveValue('0.2')
+    expect(screen.getByRole('slider', { name: 'Pleasantness' })).toHaveValue('0')
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
   it('places the state with arrow keys and exposes a live readout', () => {
     renderField({ progressive: true })
     const field = screen.getByRole('group', { name: 'Energy and pleasantness map' })

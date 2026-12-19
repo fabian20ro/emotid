@@ -4754,3 +4754,16 @@ Passed npm run check (997 unit tests), strict draft-navigation type check,
 242 targeted production Playwright cases without retries, including RO/EN
 light/dark in Chromium and WebKit, keyboard removal, contrast and reload.
 Inspected 320px RO dark and EN light captures. Next: accessible map axes.
+
+### [2026-12-19] Offer native sliders alongside the affect map (review A)
+
+Red: no slider alternative. Both modes now share placement, suggestions
+and explicit word selection. The draft keeps the mode across revision.
+Midpoint is explicit. Slider changes do not scroll focus away. Playwright
+found disabled primary text at 3.94:1 on light; darkened the shared ink.
+
+Passed npm run check (998 unit tests), strict slider spec type check and
+206 targeted production Playwright cases with zero retries. Checked RO/EN
+light/dark in Chromium and WebKit; inspected 320px RO dark and EN light.
+No physical speech or gesture claims. Baseline #66 Pages smoke and CodeQL
+passed. Next: equal presentation of multiple meanings.

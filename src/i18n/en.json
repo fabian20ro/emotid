@@ -173,6 +173,12 @@
     "instructions": "Place the feeling by its energy and how pleasant or unpleasant it feels",
     "keyboardInstructions": "Use the arrow keys to adjust energy and how pleasant or unpleasant the feeling is.",
     "fieldLabel": "Energy and pleasantness map",
+    "map": "Map",
+    "sliders": "Sliders",
+    "energy": "Energy",
+    "pleasantness": "Pleasantness",
+    "useCenter": "Use the midpoint",
+    "position": "{value}, position {index} of {total}",
     "placeHint": "Tap anywhere to place the feeling",
     "unpleasant": "Unpleasant",
     "pleasant": "Pleasant",
@@ -281,7 +287,7 @@
   "affectMap": {
     "eyebrow": "Affect Map",
     "title": "Place the feeling",
-    "lede": "Tap where your current energy and pleasantness seem closest. Approximate is useful.",
+    "lede": "How much energy do you have? How pleasant or unpleasant does this feel? A rough sense is enough.",
     "step": "Place, review, choose words",
     "continue": "Reflect on these words"
   },

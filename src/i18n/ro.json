@@ -173,6 +173,12 @@
     "instructions": "Plasează starea după energia ei și după cât de plăcută sau neplăcută se simte",
     "keyboardInstructions": "Folosește tastele săgeată pentru a ajusta energia și cât de plăcută sau neplăcută este starea.",
     "fieldLabel": "Hartă a energiei și a senzației plăcute sau neplăcute",
+    "map": "Hartă",
+    "sliders": "Glisoare",
+    "energy": "Energie",
+    "pleasantness": "Cât de plăcută e starea",
+    "useCenter": "Alege mijlocul",
+    "position": "{value}, poziția {index} din {total}",
     "placeHint": "Atinge oriunde pentru a plasa starea",
     "unpleasant": "Neplăcut",
     "pleasant": "Plăcut",
@@ -281,7 +287,7 @@
   "affectMap": {
     "eyebrow": "Harta afectivă",
     "title": "Plasează starea",
-    "lede": "Atinge locul care se apropie de energia de acum și de cât de plăcută sau neplăcută se simte starea. O aproximare este suficientă.",
+    "lede": "Câtă energie ai? Cât de plăcută sau neplăcută e starea? E suficient să aproximezi.",
     "step": "Plasează, observă, alege cuvinte",
     "continue": "Reflectează la aceste cuvinte"
   },

@@ -11,6 +11,7 @@ interface DraftFields {
   wordHistory: { emotions: BaseEmotion[]; selections: BaseEmotion[]; state: ModelState }[]
   wordComparison: { selected: BaseEmotion; siblings: BaseEmotion[] } | null
   placement: { valence: number; arousal: number } | null
+  useSliders: boolean
   fit: ReflectionAnswer | undefined
   selectedResultIds: string[] | undefined
   selectedNeedId: NeedOptionId | undefined
