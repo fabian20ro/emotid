@@ -4877,3 +4877,16 @@ Passed npm run check (1013 tests), strict TypeScript for the spec, and 206/206
 targeted production Playwright cases without retries. Both engines, EN/RO,
 light/dark: keyboard, touch, private mode, disclosure, journal detail and export.
 Next: review G, explain what happens to unsaved exercise text during deletion.
+
+### [2026-12-19] Explain exercise deletion and focus save confirmation (reviews G and C)
+
+#73 at b65d6ff: Pages 50536831117, deployed smoke and 72/72 live regressions passed.
+Red: missing draft disclosure, focus on body after saving in Chromium and WebKit.
+Explain retained unsaved text only for exercise collection deletion, never for a
+pending save or discard. Keep existing deletion semantics. Focus the described
+Saved heading on success only if focus was lost; no duplicate live region.
+
+Passed npm run check (1013 tests), strict TypeScript for the changed spec and
+332 targeted production Playwright tests without retries. EN/RO light/dark at
+320px, Enter to save, visible focus, Tab to Done, cancel, preserved text and
+delayed acknowledgment with an open dialog. Unit coverage includes failed deletion.

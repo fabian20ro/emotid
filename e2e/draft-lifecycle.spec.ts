@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
-import { completeQuick, openApp, openArrival } from './helpers'
+import { completeQuick, openApp, openArrival, pressTab, tabTo } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
+import ro from '../src/i18n/ro.json' with { type: 'json' }
 
 async function holdWriteAcknowledgment(page: Page, store = 'entries') {
   await page.evaluate((store) => {
@@ -24,11 +25,72 @@ async function releaseWrite(page: Page) {
   await page.evaluate(() => (window as unknown as { releaseWrite: () => void }).releaseWrite())
 }
 
-async function openExercise(page: Page) {
-  await openApp(page)
-  await page.getByRole('button', { name: 'Journal', exact: true }).click()
-  await page.getByRole('button', { name: 'Unpack a moment' }).click()
+async function openExercise(page: Page, language: 'en' | 'ro' = 'en', theme: 'light' | 'dark' = 'light') {
+  const copy = language === 'en' ? en : ro
+  await openApp(page, { language, theme })
+  await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
+  await page.getByRole('button', { name: copy.journalScreen.unpack }).click()
 }
+
+for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  test(`exercise keyboard success and draft disclosure: ${language} ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    const t = (language === 'en' ? en : ro).chainAnalysis
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await openExercise(page, language, theme)
+    const form = page.locator('#chain-situation')
+    await form.fill('First')
+    await tabTo(button(t.save))
+    await page.keyboard.press('Enter')
+    const saved = page.getByRole('heading', { name: t.savedTitle, exact: true })
+    await expect(saved).toBeFocused()
+    await expect(saved).toBeInViewport({ ratio: 1 })
+    await expect(saved).toHaveAccessibleDescription(t.saved)
+    await expect.poll(() => saved.evaluate(heading => {
+      const { x, y, width, height } = heading.getBoundingClientRect()
+      return document.elementFromPoint(x + width / 2, y + height / 2) === heading
+    })).toBe(true)
+    await pressTab(page)
+    await expect(button(t.done)).toBeFocused()
+    await button(t.readEntries).click()
+    await button(t.newEntry).click()
+    await form.fill('Unfinished')
+    await button(t.readEntries).click()
+    await button(t.clear).click()
+    const dialog = page.getByRole('dialog')
+    const notice = language === 'en' ? 'Your unsaved text will stay in the form.' : 'Textul nesalvat rămâne în formular.'
+    await expect(dialog).toHaveAccessibleDescription(`${t.confirmBody} ${notice}`)
+    await expect(dialog).not.toContainText('Unfinished')
+    await button(t.cancel).click()
+    await expect(button(t.clear)).toBeFocused()
+    await button(t.clear).click()
+    await button(t.confirmAction).click()
+    await expect(dialog).toHaveCount(0)
+    await button(t.resumeEntry).click()
+    await expect(form).toHaveValue('Unfinished')
+  })
+}
+
+test('a late exercise save leaves focus inside the delete dialog', async ({ page }) => {
+  await openExercise(page)
+  const t = en.chainAnalysis
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.locator('#chain-situation').fill('First record')
+  await button(t.save).click()
+  await button(t.readEntries).click()
+  await button(t.newEntry).click()
+  await page.locator('#chain-situation').fill('Delayed')
+  await holdWriteAcknowledgment(page)
+  await button(t.save).click()
+  await page.waitForFunction(() => 'releaseWrite' in window)
+  await button(t.clear).click()
+  await expect(button(t.cancel)).toBeFocused()
+  await releaseWrite(page)
+  await expect(page.locator('.guided-success h2')).toHaveText(t.savedTitle)
+  await expect(button(t.cancel)).toBeFocused()
+  await button(t.cancel).click()
+  await expect(button(t.clear)).toBeFocused()
+})
 
 test('exercise pending state survives Journal navigation and saves only once', async ({ page }) => {
   await openExercise(page)
@@ -91,6 +153,7 @@ test('exercise-only erasure invalidates a delayed acknowledgment but preserves u
   await page.waitForFunction(() => 'releaseWrite' in window)
   await expect(page.locator('#chain-situation')).toBeDisabled()
   await page.getByRole('button', { name: 'Delete journal exercises', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveAccessibleDescription(en.chainAnalysis.confirmBody)
   await page.getByRole('dialog').getByRole('button', { name: 'Delete exercises', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await releaseWrite(page)

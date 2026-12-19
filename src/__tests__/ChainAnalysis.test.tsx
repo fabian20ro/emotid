@@ -89,6 +89,7 @@ describe('ChainAnalysis', () => {
     await user.type(screen.getByLabelText('What happened?'), 'Keep until confirmed')
     await user.click(screen.getByRole('button', { name: 'Discard draft' }))
     const dialog = screen.getByRole('dialog', { name: 'Discard this draft?' })
+    expect(dialog).not.toHaveAccessibleDescription(/will stay in the form/i)
     expect(dialog.parentElement?.parentElement).toBe(document.body)
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.getByLabelText('What happened?')).toHaveValue('Keep until confirmed')
@@ -140,6 +141,11 @@ describe('ChainAnalysis', () => {
     await user.click(screen.getByRole('button', { name: 'Save reflection' }))
 
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+    const saved = screen.getByRole('heading', { name: 'Saved' })
+    expect(saved).toHaveFocus()
+    expect(saved.closest('[aria-live]')).toBeNull()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus()
     expect(onSave.mock.calls[0][0]).toMatchObject({
       version: 2,
       situation: 'I received difficult feedback.',
@@ -244,6 +250,7 @@ describe('ChainAnalysis', () => {
     const trigger = screen.getByRole('button', { name: 'Delete journal exercises' })
     await user.click(trigger)
     const dialog = screen.getByRole('dialog', { name: 'Delete journal exercises?' })
+    expect(dialog).not.toHaveAccessibleDescription(/unsaved text/i)
     expect(dialog.parentElement?.parentElement).toBe(document.body)
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
     expect(onClearAll).not.toHaveBeenCalled()
@@ -255,7 +262,7 @@ describe('ChainAnalysis', () => {
     await waitFor(() => expect(onClearAll).toHaveBeenCalledTimes(1))
   })
 
-  it('keeps the confirmation and existing entries when deletion fails', async () => {
+  it('explains draft retention and preserves text when deletion fails', async () => {
     const user = userEvent.setup()
     const onClearAll = vi.fn().mockRejectedValue(new Error('write failed'))
     renderChain({
@@ -271,12 +278,16 @@ describe('ChainAnalysis', () => {
       onClearAll,
     })
 
+    const field = screen.getByLabelText('What did you notice?')
+    await user.type(field, 'Unfinished')
     await user.click(screen.getByRole('button', { name: 'Delete journal exercises' }))
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/Your unsaved text will stay in the form\./)
     await user.click(screen.getByRole('button', { name: 'Delete exercises' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The journal exercises could not be deleted. Your saved emotion reflections were not changed.',
     )
+    expect(field).toHaveValue('Unfinished')
     expect(screen.getByRole('dialog', { name: 'Delete journal exercises?' })).toBeInTheDocument()
     expect(document.querySelectorAll('.guided-recent-list button')).toHaveLength(1)
   })
