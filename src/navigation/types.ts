@@ -29,7 +29,7 @@ export type AppDestination =
   | { name: 'privacy' }
   | { name: 'support' }
   | { name: 'granularity' }
-  | { name: 'chain'; view?: 'entries' }
+  | { name: 'chain'; view?: 'entries'; entryId?: string }
 
 export interface CheckInCompletion {
   outcome?: 'body-observation'

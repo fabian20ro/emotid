@@ -1,5 +1,79 @@
 import { expect, test } from '@playwright/test'
-import { openApp } from './helpers'
+import { openApp, suppressNotifications } from './helpers'
+import { seedHistory } from '../e2e-performance/history-browser'
+import en from '../src/i18n/en.json' with { type: 'json' }
+import ro from '../src/i18n/ro.json' with { type: 'json' }
+
+test.use({ serviceWorkers: 'block' })
+
+for (const notifications of [true, false]) {
+  test(`Forward never renders an exercise deleted in another tab (notifications=${notifications})`, async ({ page, context, baseURL }) => {
+    if (!notifications) await suppressNotifications(page)
+    await seedHistory(page, baseURL!, 2, 'en', 'light')
+    const openFirst = async (tab: typeof page) => {
+      await tab.getByRole('button', { name: 'Journal', exact: true }).click()
+      await tab.getByRole('button', { name: /Open journal exercises/ }).click()
+      await tab.locator('.guided-recent-list button').first().click()
+      await expect(tab.getByTestId('chain-entry-detail')).toContainText('Synthetic moment 00000')
+    }
+    await openFirst(page)
+    await page.goBack()
+    const rows = page.locator('.guided-recent-list button')
+    await expect(rows.first()).toBeFocused()
+    const other = await context.newPage()
+    await other.goto(baseURL!)
+    await openFirst(other)
+    await other.getByRole('button', { name: en.chainAnalysis.deleteOne }).click()
+    await other.getByRole('dialog').getByRole('button', { name: en.chainAnalysis.deleteOne }).click()
+    await expect(other.locator('.guided-recent-list button')).toHaveCount(1)
+    await page.bringToFront()
+    await expect(rows).toHaveCount(notifications ? 1 : 2)
+    // Detect even a transient disclosure, not just the final screen.
+    await page.evaluate(() => {
+      new MutationObserver(records => {
+        if (records.some(record => Array.from(record.addedNodes).some(node => node.textContent?.includes('Synthetic moment 00000')))) {
+          document.body.dataset.disclosed = 'true'
+        }
+      }).observe(document.body, { childList: true, subtree: true })
+    })
+    await page.goForward()
+    await expect(page.getByRole('heading', { name: en.chainAnalysis.recent })).toBeFocused()
+    await expect(rows).toHaveCount(1)
+    await rows.first().click()
+    await expect(page.getByTestId('chain-entry-detail')).toContainText('Synthetic moment 00001')
+    expect(await page.locator('body').getAttribute('data-disclosed')).toBeNull()
+  })
+}
+
+for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  test(`exercise Back restores page and focus, Forward restores detail (${language}/${theme})`, async ({ page, baseURL }) => {
+    const copy = language === 'en' ? en : ro
+    await page.setViewportSize({ width: 320, height: 568 })
+    await seedHistory(page, baseURL!, 38, language, theme)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button(copy.navigation.journal).click()
+    await page.getByRole('button', { name: new RegExp(copy.journalScreen.openExercises) }).click()
+    await button(copy.historyPagination.next).first().click()
+    const row = page.getByRole('button', { name: new RegExp(`^${copy.chainAnalysis.readEntry} 35\\b`) })
+    await row.click()
+    const detail = page.getByTestId('chain-entry-detail')
+    await expect(detail).toContainText('Synthetic moment 00034')
+    expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain('Synthetic moment')
+    await page.goBack()
+    await expect(row).toBeFocused()
+    await expect(row).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('spinbutton').first()).toHaveValue('2')
+    await button(copy.historyPagination.previous).first().click()
+    await expect(page.getByRole('spinbutton').first()).toHaveValue('1')
+    await page.goForward()
+    await expect(detail).toContainText('Synthetic moment 00034')
+    await expect(page.locator('#screen-title')).toBeFocused()
+    await button(copy.navigation.back).click()
+    await expect(row).toBeFocused()
+    await button(copy.navigation.back).click()
+    await expect(page.getByTestId('journal-screen')).toBeVisible()
+  })
+}
 
 for (const language of ['en', 'ro'] as const) {
   test(`reads every field of older exercises and deletes only the chosen one (${language})`, async ({ page }) => {

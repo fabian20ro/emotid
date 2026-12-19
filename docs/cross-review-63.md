@@ -113,10 +113,14 @@ efectul psihologic.
 
 ### 6. F: revenire dintr-un exercițiu
 
-`src/components/ChainAnalysis.tsx:50`: dintr-un exercițiu salvat, Back în
-browser a sărit peste listă direct în Jurnal. Reprezintă detaliul în navigarea
-existentă, fără text personal în URL. Extinde `exercise-readback.spec.ts` cu
-pagina 2, focus pe rând, Back/Forward și ștergere înainte de Forward.
+Implementat în schimbarea pentru #69: detaliul exercițiului are o intrare în
+istoricul browserului, cu identificator, fără conținutul exercițiului.
+Înapoi și Back revin la listă și restaurează focusul pe rândul deschis.
+Forward verifică existența înregistrării înainte de a afișa conținutul.
+
+`e2e/exercise-readback.spec.ts` verifică pagina a doua, schimbarea paginii
+înainte de Forward și ștergerea în altă filă, cu sau fără notificări.
+Un observator urmărește inclusiv afișarea temporară a textului șters.
 
 ### Amânat: C și sincronizarea completă
 

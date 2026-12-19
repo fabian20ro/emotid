@@ -4780,3 +4780,16 @@ Passed npm run check (1001 unit tests), strict word-ladder spec type check,
 orders on Chromium and WebKit in RO/EN light/dark at 320px. Inspected RO
 dark and EN light captures. Baseline #67 Pages smoke and CodeQL passed.
 Next: exercise detail Back/Forward, page and focus restoration.
+
+### [2026-12-19] Restore exercise detail navigation (review F)
+
+Red in both engines: browser Back skipped the exercise list. A second red
+showed page drift after paging elsewhere before Forward. Store only the ID
+for detail navigation, verify before disclosure, derive the page from the
+verified record and return focus by ID. Preserved pagination summary focus.
+
+Passed npm run check (1001 unit tests), strict exercise spec type check,
+328 targeted production Playwright cases without retries. RO/EN light/dark,
+320px, both Back controls, Forward, draft retention and 5000 exercises.
+Two-tab tests monitor transient disclosure after deletion with and without
+notifications. Next: verify release and reassess after the review cycle.

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { useState } from 'react'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ChainAnalysis } from '../components/ChainAnalysis'
@@ -6,10 +7,12 @@ import { LanguageProvider } from '../context/LanguageContext'
 import { useChainDraft } from '../hooks/useChainDraft'
 import type { ChainAnalysisEntry } from '../data/types'
 
-type TestProps = Omit<React.ComponentProps<typeof ChainAnalysis>, 'draft'> & { onSave: (entry: ChainAnalysisEntry) => Promise<void> }
+type TestProps = Omit<React.ComponentProps<typeof ChainAnalysis>, 'draft' | 'onSelect' | 'verified' | 'selectedId'> & { onSave: (entry: ChainAnalysisEntry) => Promise<void> }
 function ChainHarness({ onSave, ...props }: TestProps) {
   const draft = useChainDraft(onSave)
-  return <LanguageProvider><ChainAnalysis {...props} draft={draft} /></LanguageProvider>
+  const [id, setId] = useState<string>()
+  return <LanguageProvider><ChainAnalysis {...props} draft={draft} selectedId={id} verified onSelect={setId}
+    onClose={id ? () => setId(undefined) : props.onClose} /></LanguageProvider>
 }
 
 function renderChain(overrides: Partial<TestProps> = {}) {
