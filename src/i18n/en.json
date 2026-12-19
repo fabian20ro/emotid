@@ -212,6 +212,7 @@
     "quickTitle": "A quick starting point",
     "quickPrompt": "One of these may be close enough for now.",
     "quickContinue": "Continue with {emotion}",
+    "quickWithoutSaving": "Just this time, without saving",
     "recentTitle": "Your recent thread",
     "showRecent": "Show latest reflection",
     "hideRecent": "Hide latest reflection",

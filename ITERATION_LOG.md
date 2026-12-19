@@ -4850,3 +4850,17 @@ Passed npm run check (1009 tests), strict TypeScript for changed specs,
 204 targeted production Playwright cases without retries, 10 repeated
 resize cases and a keyboard probe of all 28 pairs per engine.
 Next: optional private quick reflection (review D).
+
+### [2026-12-19] Offer one quick reflection without saving (review D)
+
+Red: missing action in both languages and four Chromium language/theme cases.
+Reuse the private check-in path only for this choice; show both actions
+together after selection unless saving is already off for this reflection.
+No new preference or dialog.
+
+Passed npm run check (1012 unit tests), strict TypeScript for changed specs
+and 978 production Playwright tests without retries. RO/EN light/dark at
+320px, touch and keyboard, support, previous history after reload, zero
+session writes through feedback and need selection, unchanged second-tab
+preference and one write on the next ordinary check-in. Next: review F,
+finishing an explicit map placement without choosing a label.

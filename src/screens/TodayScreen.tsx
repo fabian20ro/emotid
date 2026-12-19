@@ -24,18 +24,18 @@ export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSess
   const recent = sessions[0]
   const [quick, setQuick] = useState<{ emotion: BaseEmotion; startedPrivate: boolean } | null>(null)
   const quickSelection = quick?.emotion
-  const quickContinueRef = useRef<HTMLButtonElement>(null)
+  const quickActionsRef = useRef<HTMLDivElement>(null)
   const quickLabel = quickSelection?.label[language].toLocaleLowerCase(
     language === 'ro' ? 'ro-RO' : 'en-US',
   )
 
   useEffect(() => {
     if (quickSelection) {
-      quickContinueRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+      quickActionsRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
     }
   }, [quickSelection])
 
-  const continueQuick = () => {
+  const continueQuick = (withoutSaving: boolean) => {
     if (!quickSelection) return
     onQuickComplete(quickSelection, {
       id: quickSelection.id,
@@ -44,7 +44,7 @@ export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSess
       description: quickSelection.description,
       needs: quickSelection.needs,
       needId: quickSelection.needId,
-    }, quick.startedPrivate)
+    }, quick.startedPrivate || withoutSaving)
   }
 
   return (
@@ -86,16 +86,18 @@ export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSess
           ))}
         </div>
         {quickSelection && (
-          <button
-            ref={quickContinueRef}
-            type="button"
-            className="primary-button quick-continue"
-            data-testid="quick-continue"
-            onClick={continueQuick}
-          >
-            {t.quickContinue.replace('{emotion}', quickLabel ?? '')}
-            <ArrowRight size={18} aria-hidden="true" />
-          </button>
+          <div className="quick-actions" ref={quickActionsRef}>
+            <button type="button" className="primary-button" data-testid="quick-continue" onClick={() => continueQuick(false)}>
+              {t.quickContinue.replace('{emotion}', quickLabel ?? '')}
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+            {saveSessions && !quick.startedPrivate && (
+              <button type="button" className="secondary-button" onClick={() => continueQuick(true)}>
+                <LockKeyhole size={18} aria-hidden="true" />
+                {t.quickWithoutSaving}
+              </button>
+            )}
+          </div>
         )}
       </section>
 
