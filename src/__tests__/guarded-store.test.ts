@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { IDBDatabase, IDBFactory, IDBObjectStore } from 'fake-indexeddb'
 
 beforeEach(() => {
+  localStorage.clear()
   vi.resetModules()
   vi.stubGlobal('indexedDB', new IDBFactory())
   vi.stubGlobal('BroadcastChannel', undefined)
@@ -58,6 +59,26 @@ for (const [database, records] of [['emot-id-sessions', 'sessions'], ['emot-id-c
     expect(open).toHaveBeenCalledTimes(2)
   })
 
+  it.each([false, true])(`${records}: checks clears before the first successful open (intervening clear=%s)`, async cleared => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const other = createGuardedStore(database, records)
+    await other.clear()
+    const tab = createGuardedStore(database, records)
+    vi.spyOn(indexedDB, 'open').mockImplementationOnce(() => {
+      throw new DOMException('Unavailable', 'UnknownError')
+    })
+    await expect(tab.put('draft', 1)).rejects.toMatchObject({ name: 'UnknownError' })
+    if (cleared) {
+      await other.clear()
+      await expect(tab.put('draft', 1)).rejects.toMatchObject({ name: 'StaleStorageError' })
+      await expect(tab.values()).rejects.toMatchObject({ name: 'StaleStorageError' })
+      expect(await stored(database, records)).toEqual([])
+    } else {
+      await tab.put('draft', 1)
+      expect(await stored(database, records)).toEqual([1])
+    }
+  })
+
   it(`${records}: a recovered connection still rejects stale writes after an unannounced clear`, async () => {
     const { createGuardedStore } = await import('../data/guarded-store')
     const a = createGuardedStore(database, records)
@@ -110,6 +131,22 @@ for (const [database, records] of [['emot-id-sessions', 'sessions'], ['emot-id-c
     expect(await b.values()).toEqual([4])
   })
 }
+
+it('keeps a committed clear valid without localStorage but blocks an unverifiable retry', async () => {
+  const { createGuardedStore } = await import('../data/guarded-store')
+  const { getStorageInvalidation } = await import('../data/storage-lifecycle')
+  vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('full') })
+  const other = createGuardedStore('shared', 'rows')
+  await other.put('old', 1)
+  await expect(other.clear()).resolves.toBeUndefined()
+  vi.spyOn(localStorage, 'getItem').mockImplementation(() => { throw new Error('blocked') })
+  const tab = createGuardedStore('shared', 'rows')
+  vi.spyOn(indexedDB, 'open').mockImplementationOnce(() => { throw new Error('offline') })
+  await expect(tab.values()).rejects.toThrow('offline')
+  await expect(tab.put('draft', 2)).rejects.toMatchObject({ name: 'StaleStorageError' })
+  expect(getStorageInvalidation()).toBe('unverified')
+  expect(await stored('shared', 'rows')).toEqual([])
+})
 
 it('does not retry a blocked upgrade or reuse its late connection', async () => {
   const legacy = await new Promise<IDBDatabase>(resolve => {

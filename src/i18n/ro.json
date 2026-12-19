@@ -474,6 +474,8 @@
     "replayIntroduction": "Reia introducerea"
   },
   "storageRecovery": {
+    "unverifiedTitle": "Salvarea e oprită temporar",
+    "unverifiedBody": "Nu am putut verifica dacă s-au șters date cât timp stocarea a fost indisponibilă. Am oprit salvarea în această filă ca să nu readucem date șterse. Reîncarcă pentru a continua. Vei pierde modificările nesalvate din această filă.",
     "title": "Datele locale s-au schimbat în altă filă",
     "body": "Au fost șterse date în altă filă. Salvarea în această filă s-a oprit, ca datele șterse să nu reapară. Reîncarcă pentru a continua; modificările neterminate din această filă se vor pierde.",
     "reload": "Reîncarcă aplicația",

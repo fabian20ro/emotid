@@ -8,7 +8,6 @@ const EMPTY: Fields = { situation: '', noticed: '', response: '', outcome: '' }
 export function useChainDraft(onSave: (entry: ChainAnalysisEntry) => Promise<void>) {
   const [fields, setFields] = useState<Fields>(EMPTY)
   const [status, setStatus] = useState<'editing' | 'saving' | 'saved' | 'error'>('editing')
-  const [error, setError] = useState<string | null>(null)
   const generation = useRef(0)
   const pending = useRef(false)
 
@@ -17,7 +16,6 @@ export function useChainDraft(onSave: (entry: ChainAnalysisEntry) => Promise<voi
     pending.current = false
     setFields(EMPTY)
     setStatus('editing')
-    setError(null)
   }, [])
 
   const setField = useCallback((field: ChainField, value: string) => {
@@ -37,7 +35,6 @@ export function useChainDraft(onSave: (entry: ChainAnalysisEntry) => Promise<voi
     const started = generation.current
     pending.current = true
     setStatus('saving')
-    setError(null)
     try {
       await onSave({
         id: crypto.randomUUID(), timestamp: Date.now(), version: 2,
@@ -48,17 +45,14 @@ export function useChainDraft(onSave: (entry: ChainAnalysisEntry) => Promise<voi
         setFields(EMPTY)
         setStatus('saved')
       }
-    } catch (cause) {
-      if (started === generation.current) {
-        setError(cause instanceof Error ? cause.message : null)
-        setStatus('error')
-      }
+    } catch {
+      if (started === generation.current) setStatus('error')
     } finally {
       if (started === generation.current) pending.current = false
     }
   }
 
-  return { fields, status, error, setField, save, reset, clearSaved }
+  return { fields, status, setField, save, reset, clearSaved }
 }
 
 export type ChainDraft = ReturnType<typeof useChainDraft>
