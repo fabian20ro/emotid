@@ -3,7 +3,10 @@ import {
   SESSION_WRITE_TIMEOUT_MS,
   type SessionWriteDiagnostic,
 } from '../src/features/check-in/workflow/session-write-coordinator'
-import { completeQuick, openApp, openArrival, revealRecent } from './helpers'
+import { completeQuick, finishReflection, openApp, openArrival, pressTab, recordCounts, revealRecent } from './helpers'
+import { expectAccessibleTextContrast } from './contrast'
+import en from '../src/i18n/en.json' with { type: 'json' }
+import ro from '../src/i18n/ro.json' with { type: 'json' }
 
 type InstrumentedWindow = typeof window & {
   __pendingSessionTransactions: number
@@ -146,6 +149,68 @@ test.describe('Reflection persistence trust', () => {
       await expect(detail).not.toContainText('How it fit')
     })
   }
+
+  for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+    test(`one private quick reflection leaves saving on (${language}/${theme})`, async ({ page, context }, testInfo) => {
+      const copy = language === 'en' ? en : ro
+      const name = language === 'en' ? 'Just this time, without saving' : 'Doar acum, fără salvare'
+      await page.setViewportSize({ width: 320, height: 568 })
+      await instrumentSessionWrites(page, 0)
+      await openApp(page, { language, theme })
+      const other = await context.newPage()
+      await other.goto('./')
+      await other.getByRole('button', { name: copy.navigation.settings, exact: true }).click()
+      await other.getByRole('button', { name: copy.settingsScreen.privacy, exact: true }).click()
+      const saving = other.getByRole('switch', { name: copy.privacyData.saving })
+      await expect(saving).toBeChecked()
+      await page.bringToFront()
+
+      const once = page.getByRole('button', { name, exact: true })
+      await page.getByTestId('quick-feeling-anxiety').tap()
+      await expect(once).toBeInViewport({ ratio: 1 })
+      await expect(page.getByTestId('quick-continue')).toBeInViewport({ ratio: 1 })
+      await expectAccessibleTextContrast(page, 'Quick privacy choice')
+      await page.screenshot({ path: testInfo.outputPath('quick-choice.png') })
+      if (theme === 'light') {
+        await once.tap()
+      } else {
+        await page.getByTestId('quick-continue').focus()
+        await pressTab(page)
+        await expect(once).toBeFocused()
+        await page.keyboard.press('Enter')
+      }
+      await expect(page.getByTestId('session-save-status')).toHaveText(copy.reflectionScreen.baseNotSaved)
+      await page.getByRole('button', { name: copy.reflectionScreen.yes, exact: true }).click()
+      await page.getByRole('button', { name: copy.reflectionScreen.exploreMore }).click()
+      await page.locator('.need-choice button').first().click()
+      await finishReflection(page)
+      expect(await putAttempts(page)).toBe(0)
+      expect(await recordCounts(other)).toEqual([0, 0])
+      await expect(saving).toBeChecked()
+      expect(await page.evaluate(() => localStorage.getItem('emot-id-save-sessions'))).toBe('true')
+
+      await completeQuick(page, 'joy')
+      await expect(page.getByTestId('session-save-status')).toHaveText(copy.reflectionScreen.baseSaved)
+      expect(await putAttempts(page)).toBe(1)
+      expect(await recordCounts(other)).toEqual([1, 0])
+    })
+  }
+
+  test('a private quick reflection leaves the previous journal entry intact after reload', async ({ page }) => {
+    await openApp(page)
+    await completeQuick(page, 'joy')
+    await expect(page.getByTestId('session-save-status')).toHaveText(en.reflectionScreen.baseSaved)
+    await finishReflection(page)
+    await page.getByTestId('quick-feeling-anxiety').click()
+    await page.getByRole('button', { name: en.today.quickWithoutSaving }).click()
+    await expect(page.getByTestId('session-save-status')).toHaveText(en.reflectionScreen.baseNotSaved)
+    await finishReflection(page)
+    await page.reload()
+    await revealRecent(page)
+    await expect(page.locator('.recent-thread strong')).toContainText(/joy/i)
+    await page.getByRole('button', { name: 'Journal', exact: true }).click()
+    await expect(page.locator('.journal-list button')).toHaveText([/joy/i])
+  })
 
   test('keeps the one-tap exit visible on a compact mobile viewport', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })

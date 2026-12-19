@@ -52,6 +52,40 @@ describe('TodayScreen quick commitment', () => {
     )
   })
 
+  it.each([
+    ['en', 'Just this time, without saving'],
+    ['ro', 'Doar acum, fără salvare'],
+  ] as const)('offers a private quick reflection only after selection (%s)', async (language, name) => {
+    const user = userEvent.setup()
+    const { onQuickComplete } = renderToday(language)
+    const privateAction = () => screen.queryByRole('button', { name })
+    expect(privateAction()).not.toBeInTheDocument()
+    const joy = screen.getByTestId('quick-feeling-joy')
+    await user.click(joy)
+    expect(privateAction()).toBeVisible()
+    await user.click(joy)
+    expect(privateAction()).not.toBeInTheDocument()
+    await user.click(screen.getByTestId('quick-feeling-anxiety'))
+    await user.click(joy)
+    expect(onQuickComplete).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name }))
+    expect(onQuickComplete).toHaveBeenCalledOnce()
+    expect(onQuickComplete).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'joy' }),
+      expect.objectContaining({ id: 'joy' }),
+      true,
+    )
+  })
+
+  it('does not duplicate the private action when automatic saving is off', async () => {
+    const user = userEvent.setup()
+    const { onQuickComplete } = renderToday('en', [], false)
+    await user.click(screen.getByTestId('quick-feeling-joy'))
+    expect(screen.queryByRole('button', { name: /without saving/i })).not.toBeInTheDocument()
+    await user.click(screen.getByTestId('quick-continue'))
+    expect(onQuickComplete).toHaveBeenCalledWith(expect.anything(), expect.anything(), true)
+  })
+
   it('keeps the first private choice across changes until the selection is cleared', async () => {
     const user = userEvent.setup()
     const { onQuickComplete } = renderToday()
@@ -60,6 +94,7 @@ describe('TodayScreen quick commitment', () => {
     storage.set('saveSessions', 'true')
     await user.click(screen.getByTestId('quick-feeling-joy'))
     expect(screen.getByText('This reflection will not be kept.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /without saving/i })).not.toBeInTheDocument()
     await user.click(screen.getByTestId('quick-continue'))
     expect(onQuickComplete).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), true)
     await user.click(screen.getByTestId('quick-feeling-joy'))
