@@ -4815,3 +4815,21 @@ language refresh, 10 hydration checks and 284 targeted production Playwright
 cases without retries. Includes 24 two-tab cases with/without notifications,
 words, body and quick (quick in RO/EN light/dark). Checked zero records,
 then one for a fresh reflection. Next: review E, retry after erasure.
+
+### [2026-12-19] Guard first-open recovery after erasure (review E)
+
+Red: both repositories and Chromium accepted a pre-clear draft after the
+first open failed and a second tab cleared data without notifications.
+Snapshot a per-database clear UUID before opening. On recovery, require
+the IndexedDB epoch to be pristine or match that snapshot. Only mirror
+committed clears. Missing or stale proof after a previous clear can require
+reload even without a new deletion. The prompt describes that uncertainty;
+exercise errors now use localized copy instead of browser exceptions.
+
+Passed npm run check (1008 unit tests), strict TypeScript for the changed
+spec and 242 targeted production Playwright cases without retries, including
+both databases, a fresh save after reload and ordinary retry without erasure.
+Next: Plutchik target overlap and interpretation parity (H and A).
+
+Release process: #70 was pushed directly by mistake; user accepted that
+exception only. #71 uses a no-track branch and explicit destination refspec.

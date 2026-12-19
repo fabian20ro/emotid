@@ -474,6 +474,8 @@
     "replayIntroduction": "Replay introduction"
   },
   "storageRecovery": {
+    "unverifiedTitle": "Saving paused",
+    "unverifiedBody": "We couldn’t verify whether data was deleted while storage was unavailable. To avoid restoring deleted data, this tab stopped saving. Reload to continue. Unsaved changes in this tab will be lost.",
     "title": "Local data changed in another tab",
     "body": "Data was deleted in another tab. This tab has stopped saving so it cannot bring deleted data back. Reload to continue; unfinished changes in this tab will be discarded.",
     "reload": "Reload app",

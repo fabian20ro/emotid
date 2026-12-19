@@ -11,6 +11,12 @@ export class StaleStorageError extends Error {
 
 /** Epoch and records share one transaction; notification delivery is not a safety boundary. */
 export function createGuardedStore(database: string, records: string, canPut = () => true) {
+  // Snapshot before any open can fail. Only IndexedDB can confirm this hint.
+  const marker = `${database}-clear-epoch`
+  let initialEpoch: string | null = null
+  try { initialEpoch = localStorage.getItem(marker) }
+  catch { /* No independent proof of a previous clear. */ }
+  let recovering = false
   let opening: Promise<IDBDatabase> | undefined
   let epoch: string | undefined
   let deletion: string | undefined
@@ -42,6 +48,12 @@ export function createGuardedStore(database: string, records: string, canPut = (
           const revision = tx.objectStore(META).get(DELETION)
           tx.oncomplete = () => {
             epoch = read.result ?? '0'
+            if (recovering && epoch !== '0' && epoch !== initialEpoch) {
+              db.close()
+              invalidateStorage('unverified')
+              reject(new StaleStorageError())
+              return
+            }
             deletion = revision.result
             resolve(db)
           }
@@ -56,6 +68,7 @@ export function createGuardedStore(database: string, records: string, canPut = (
       }
     }).catch(error => {
       // Share this failure with current callers, but let the next operation try again.
+      recovering = true
       opening = undefined
       throw error
     })
@@ -186,6 +199,8 @@ export function createGuardedStore(database: string, records: string, canPut = (
         return store.clear()
       })
       epoch = next
+      try { localStorage.setItem(marker, next) }
+      catch { /* The clear committed. A later uncertain recovery must fail closed. */ }
       announceErasure()
     },
   }

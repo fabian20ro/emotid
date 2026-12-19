@@ -1,4 +1,4 @@
-type Invalidation = 'deleted' | 'upgrade' | null
+type Invalidation = 'deleted' | 'upgrade' | 'unverified' | null
 let invalidation: Invalidation = null
 const listeners = new Set<() => void>()
 

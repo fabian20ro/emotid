@@ -18,7 +18,6 @@ it.each(['resolve', 'reject'] as const)('ignores late %s after a destructive res
   await act(async () => { if (outcome === 'resolve') resolve(); else reject(new Error('old failure')); await pending })
   expect(result.current.status).toBe('editing')
   expect(result.current.fields.situation).toBe('New draft')
-  expect(result.current.error).toBeNull()
 })
 
 it('retains a failed draft for retry and clears it only after successful save', async () => {

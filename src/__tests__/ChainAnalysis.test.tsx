@@ -289,7 +289,8 @@ describe('ChainAnalysis', () => {
     await user.type(screen.getByLabelText('What happened?'), 'A difficult moment.')
     await user.click(screen.getByRole('button', { name: 'Save reflection' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('local write failed')
+    expect(await screen.findByRole('alert')).toHaveTextContent('This reflection could not be saved on this device.')
+    expect(screen.queryByText('local write failed')).not.toBeInTheDocument()
     expect(screen.getByLabelText('What happened?')).toHaveValue('A difficult moment.')
   })
 

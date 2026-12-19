@@ -76,7 +76,7 @@ export function ChainAnalysis({
     }
     focusDestination(headingRef.current?.querySelector<HTMLElement>('#screen-title') ?? null)
   }, [selectedId, selectedEntry, showEntries])
-  const { fields, error } = draft
+  const { fields } = draft
   const saved = draft.status === 'saved'
   const saving = draft.status === 'saving'
   const hasDraft = Object.values(fields).some(Boolean)
@@ -170,7 +170,7 @@ export function ChainAnalysis({
               />
             </label>
           ))}
-          {draft.status === 'error' && <p className="guided-error" role="alert">{error ?? chainT.saveError}</p>}
+          {draft.status === 'error' && <p className="guided-error" role="alert">{chainT.saveError}</p>}
           <p id="exercise-save-hint" className="muted text-sm m-0">{chainT.saveHint}</p>
           <button type="submit" aria-describedby="exercise-save-hint" disabled={!canSave} className="primary-button guided-primary">
             {saving ? chainT.saving : chainT.save}
