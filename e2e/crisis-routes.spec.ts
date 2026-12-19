@@ -70,12 +70,15 @@ async function chooseWord(page: Page, name: string | RegExp) {
 test.describe('Crisis boundary by completion route', () => {
   test.beforeEach(async ({ page }) => openApp(page))
 
-  test('Quick routes a high-distress word through support', async ({ page }) => {
-    await page.getByTestId('quick-feeling-numb').click()
-    await page.getByTestId('quick-continue').click()
-    await expect(page.locator('.emotion-heading')).toContainText('Numb')
-    await expectSupportBoundary(page, { reviewedGuidance: false })
-  })
+  for (const privateOnce of [false, true]) {
+    test(`Quick routes a high-distress word through support (private once: ${privateOnce})`, async ({ page }) => {
+      await page.getByTestId('quick-feeling-numb').click()
+      if (privateOnce) await page.getByRole('button', { name: 'Just this time, without saving' }).click()
+      else await page.getByTestId('quick-continue').click()
+      await expect(page.locator('.emotion-heading')).toContainText('Numb')
+      await expectSupportBoundary(page, { reviewedGuidance: false })
+    })
+  }
 
   test('Body routes a high-distress somatic result through support', async ({ page }) => {
     await openArrival(page)
