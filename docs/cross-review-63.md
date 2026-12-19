@@ -101,9 +101,15 @@ Inversarea ordinii inversează singura descriere vizibilă; a doua rămâne în
 „More context”. Nu se reproduce cu piept, căldură moderată: acolo lipsește
 descrierea inițială. Efectul psihologic de ancorare e o ipoteză.
 
-Folosește aceeași prezentare etichetată pentru fiecare descriere disponibilă,
-fără texte inventate. Păstrează cazul unic. Testează permutări, descrieri
-lipsă, ecran îngust și ambele limbi.
+Implementat în schimbarea pentru #68: la explorarea mai multor emoții,
+fiecare descriere disponibilă are propriul rând etichetat, închis inițial.
+Se pot deschide mai multe simultan. O singură emoție își păstrează descrierea
+direct vizibilă. Regiunile corporale și nevoile nu înlocuiesc descrieri lipsă.
+
+`e2e/word-ladder.spec.ts` verifică ambele ordini, asocierea exactă dintre
+cuvânt și textul din catalog, deschiderea independentă, tastatura și contrastul
+la 320 px în RO/EN, pe ambele teme. Testele verifică prezentarea, nu măsoară
+efectul psihologic.
 
 ### 6. F: revenire dintr-un exercițiu
 

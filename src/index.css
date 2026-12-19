@@ -579,6 +579,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .meaning-block { margin: 10px 0; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 11px; }
 .meaning-block svg { color: var(--coral); margin-top: 2px; }
 .meaning-block h2 { margin: 0; font-size: 14px; }
+.meaning-block summary { min-height: 48px; padding-block: 12px; color: var(--teal); cursor: pointer; font-weight: 680; overflow-wrap: anywhere; }
+.meaning-block summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.meaning-block details + details { border-top: 1px solid var(--line); }
+.meaning-block details p { margin: 0 0 12px; }
 .meaning-block p { margin: 5px 0 0; color: var(--ink-muted); font-size: 14px; line-height: 1.45; }
 .more-context { margin-top: 12px; border-block: 1px solid var(--line); padding: 7px 0; }
 .more-context summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 680; }

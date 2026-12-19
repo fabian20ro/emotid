@@ -222,10 +222,8 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   }
 
   if (view === 'exploration') {
-    const contextResults = results.filter((result, index) => {
-      const context = result.description?.[language] ?? result.needs?.[language]
-      return Boolean(context) && !(index === 0 && result.description?.[language])
-    })
+    const meanings = results.filter(result => result.description?.[language])
+    const contextResults = results.filter(result => !result.description?.[language] && result.needs?.[language])
 
     return (
       <div ref={screenRef} className="screen reflection-exploration-screen" data-testid="reflection-exploration-screen" aria-busy={finishState === 'saving'}>
@@ -258,14 +256,25 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
 
         <button ref={stepButtonRef} type="button" className="secondary-button" disabled={finishState === 'saving'} onClick={() => onViewChange('step')}>{t.nextStep}</button>
 
-        {results[0]?.description?.[language] && (
-          <section className="meaning-block"><HeartHandshake size={21} aria-hidden="true" /><div><h2>{t.function}</h2><p>{results[0].description[language]}</p></div></section>
+        {meanings.length > 0 && (
+          <section className="meaning-block">
+            <HeartHandshake size={21} aria-hidden="true" />
+            <div>
+              <h2>{results.length === 1 ? t.function : t.possibleMeanings}</h2>
+              {results.length === 1 ? <p>{meanings[0].description?.[language]}</p> : meanings.map(result => (
+                <details key={result.id}>
+                  <summary>{displayLabel(result.label[language])}</summary>
+                  <p>{result.description?.[language]}</p>
+                </details>
+              ))}
+            </div>
+          </section>
         )}
 
         {(contextResults.length > 0 || results.some((result) => result.componentLabels?.length)) && <details className="more-context">
           <summary>{t.more}<ChevronDown size={18} aria-hidden="true" /></summary>
           {results.filter((result) => result.componentLabels?.length).map((result) => <p key={result.id}><strong>{displayLabel(result.label[language])}:</strong> {result.componentLabels!.map((label) => label[language]).join(' + ')}</p>)}
-          {contextResults.map((result) => <p key={result.id}><strong>{displayLabel(result.label[language])}:</strong> {result.description?.[language] ?? result.needs?.[language]}</p>)}
+          {contextResults.map((result) => <p key={result.id}><strong>{displayLabel(result.label[language])}:</strong> {result.needs?.[language]}</p>)}
         </details>}
 
         {aiLink ? (
