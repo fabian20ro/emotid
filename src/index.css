@@ -564,8 +564,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .journal-need span { flex: 1; overflow-wrap: anywhere; }
 .journal-need button { width: 48px; display: grid; place-items: center; }
 .reflection-exploration-screen .screen-lede { margin-bottom: 20px; }
-.reflection-exploration-finish { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
-.reflection-exploration-finish .primary-button { width: 100%; }
+.reflection-exploration-finish { display: grid; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .session-save-status { min-height: 44px; margin: 14px 0 18px; padding: 9px 11px; border-left: 3px solid var(--teal); background: var(--teal-soft); color: var(--ink); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; line-height: 1.4; }
 .session-save-status > span { display: inline-flex; align-items: center; gap: 7px; }
 .session-save-status svg { flex: 0 0 auto; }

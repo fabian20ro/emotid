@@ -97,6 +97,29 @@ function renderReflection(
 }
 
 describe('ReflectionScreen word ownership', () => {
+  it('keeps the preview and submitted need aligned until a failed write can be retried', async () => {
+    const user = userEvent.setup()
+    let fail!: (error: Error) => void
+    const pending = new Promise<ReflectionSaveOutcome>((_, reject) => { fail = reject })
+    const { onSave } = renderReflection([result('tired', 'rest')], { onSave: () => pending })
+    const t = en.reflectionScreen
+    const button = (name: string) => screen.getByRole('button', { name, exact: true })
+    await user.click(button(t.exploreMore))
+    const need = needOptions.rest.en
+    const option = button(need)
+    await user.click(option)
+    expect(button(t.done)).toHaveAccessibleDescription(t.journalNeed.replace('{need}', need))
+    await user.click(button(t.done))
+    expect(option).toBeDisabled()
+    expect(button(t.removeNeed.replace('{need}', need))).toBeDisabled()
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ selectedNeedId: 'rest' }))
+    await act(async () => fail(new Error('blocked')))
+    expect(screen.getByRole('alert')).toHaveTextContent(t.detailSaveErrorBody)
+    onSave.mockResolvedValueOnce('saved')
+    await user.click(button('Try saving again'))
+    expect(onSave.mock.calls[1][0]).toEqual(onSave.mock.calls[0][0])
+  })
+
   it.each(['yes', 'partly', 'no'] as const)('withdraws %s without dropping a checked word', async answer => {
     const user = userEvent.setup()
     const { onFitChange, onSave } = renderReflection([result('love'), result('gratitude')], { route: 'body' })
@@ -616,7 +639,7 @@ describe('ReflectionScreen need selection', () => {
     await click('Partly')
     await click('Explore further')
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
-    expect(screen.getByText(/go back and select/i)).toBeVisible()
+    expect(screen.getByText(/checking a word.*your reflection/i)).toBeVisible()
     await click('Back')
     await user.click(screen.getByRole('checkbox', { name: 'gratitude' }))
     await click('Explore further')

@@ -4978,3 +4978,23 @@ stores remain required. Normal v3 files retain their shape.
 Passed npm run check (1026 tests), strict TypeScript for the new spec and
 228 production Playwright cases without retries, including same-tab recovery.
 Next: verify deployment, then reassess Google eligibility copy (review E).
+
+### [2026-12-21] Cross-review after #80
+
+Pages 50687715254 deployed 8486557, smoke and 72/72 live regressions passed
+without retries. Four independent perspectives, eight proposals, 32 scores.
+Local probes confirmed a blocked body route after one simulated 503, a late
+download after Back and, in both engines, a clipped recent reflection.
+See docs/cross-review-80.md. Next: journal intent in exploration (C/G).
+
+### [2026-12-21] Journal intent in exploration (review C/G)
+
+Red: two unit failures and six browser failures. Share the pending need,
+removal and accessible Done action across result and exploration. Lock choices
+while saving; omit the journal preview for private reflections. Explain what
+checking a word means in EN/RO without altering Google eligibility or queries.
+
+Passed npm run check (1027 tests), strict TypeScript for changed specs and
+470 production Playwright cases without retries. Both engines, EN/RO, both
+themes, reload, private flows and Google preview. Checked 320px rendering.
+Next: isolate BodyRegionMap failures and preserve the textual route (review A).

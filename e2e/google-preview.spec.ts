@@ -25,6 +25,9 @@ for (const language of ['en', 'ro'] as const) {
       const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
       const link = page.getByTestId('external-ai-link')
       await click(t.exploreMore)
+      await expect(page.locator('.external-ai-disabled')).toContainText(language === 'ro'
+        ? /Când bifezi.*reflecția ta.*Google.*toate/i
+        : /Checking a word.*your reflection.*Google.*all/i)
       await expect(page.getByText(copy.analyze.aiChooseWords)).toBeVisible()
       await expect(link).toHaveCount(0)
       await click(copy.navigation.back)
