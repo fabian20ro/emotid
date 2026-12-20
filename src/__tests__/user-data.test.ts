@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildUserDataExport, exportUserDataJSON } from '../data/user-data'
+import { buildUserDataExport } from '../data/user-data'
 import type { PreferenceSnapshot } from '../data/storage'
 import type { ChainAnalysisEntry, Session } from '../data/types'
 import { addReflectionDetail } from '../data/session'
@@ -49,7 +49,7 @@ describe('complete user-data export', () => {
       selectedNeedId: 'grounding', selectedNeed: 'ancorare', nextStepId: 'write', nextStep: 'Text at selection time',
     })
     const before = structuredClone([session, chain])
-    const exported = JSON.parse(exportUserDataJSON([current, session], [chain], preferences))
+    const exported = buildUserDataExport([current, session], [chain], preferences)
     expect(exported.schemaVersion).toBe(3)
     expect(decodeSessions(exported.sessions)).toEqual([current, session])
     expect(exported.sessions[0]).toMatchObject({ selectedNeedId: 'grounding', selectedNeed: 'ancorare', nextStepId: 'write' })
@@ -71,15 +71,11 @@ describe('complete user-data export', () => {
     expect(exported.sessions[0].selections[0].extras?.sensationType).toBe('tension')
   })
 
-  it('serializes a stable JSON envelope', () => {
-    const exported = JSON.parse(exportUserDataJSON([session], [chain], preferences))
-
-    expect(exported.schemaVersion).toBe(3)
-    expect(exported.exportedAt).toEqual(expect.any(String))
-    expect(exported.sessions[0].selectedNeed).toBe('slow breathing and safety')
-    expect(exported.sessions[0].nextStep).toBe('Pause for three slow breaths.')
-    expect(exported.chainEntries[0].consequence).toBe('felt steadier')
-    expect(exported.preferences.theme).toBe('dark')
+  it('marks unavailable preferences without substituting defaults or losing journal data', () => {
+    expect(buildUserDataExport([session], [chain], null)).toEqual({
+      schemaVersion: 3, exportedAt: expect.any(String), sessions: [session], chainEntries: [chain],
+      preferences: null, preferencesUnavailable: true,
+    })
   })
 
   it('exports new four-part reflections alongside legacy chain records without rewriting either', () => {

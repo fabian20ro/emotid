@@ -105,6 +105,20 @@ describe('storage', () => {
   })
 
   describe('preferences', () => {
+    it.each(['key', 'getItem'] as const)('omits the entire snapshot on a failed %s read and can retry', method => {
+      storage.set('theme', 'dark')
+      storage.set('saveSessions', 'false')
+      vi.spyOn(localStorage, method).mockImplementationOnce(() => { throw new DOMException('Denied', 'SecurityError') })
+      expect(storage.getPreferenceSnapshot()).toBeNull()
+      expect(storage.getPreferenceSnapshot()).toMatchObject({ theme: 'dark', saveSessions: false })
+    })
+
+    it('does not silently drop dismissed hints when enumeration is interrupted', () => {
+      storage.dismissHint('somatic')
+      vi.spyOn(localStorage, 'key').mockReturnValueOnce(null)
+      expect(storage.getPreferenceSnapshot()).toBeNull()
+    })
+
     it('returns resolved defaults and stored values as a typed snapshot', () => {
       storage.set('language', 'ro')
       storage.set('allowExternalAI', 'false')
