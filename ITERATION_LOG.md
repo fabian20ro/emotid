@@ -4998,3 +4998,15 @@ Passed npm run check (1027 tests), strict TypeScript for changed specs and
 470 production Playwright cases without retries. Both engines, EN/RO, both
 themes, reload, private flows and Google preview. Checked 320px rendering.
 Next: isolate BodyRegionMap failures and preserve the textual route (review A).
+
+### [2026-12-21] Body map recovery (review A)
+
+Pages 50692899122 deployed af5cecd; smoke and 72/72 live regressions passed.
+Ten Playwright cases reproduced the route failure on an isolated map 503.
+Recover locally with the existing list, a localized status and preserved
+signals and keyboard focus. No retry loop. The original 503 cause is unknown.
+
+Passed npm run check (1027 tests), strict specs, 152 production browser
+cases and 24 PWA cases without retries, including offline map activation.
+Back and reopen at 320px in both engines: one request, no overflow.
+Next: prevent delayed exports after leaving the screen (review F).

@@ -13,6 +13,31 @@ test.describe('Body observation choices', () => {
     const mild = language === 'en' ? /^Mild/ : /^Ușoară/
     const variant = language + '/' + theme
 
+    test(`map 503 leaves a keyboard path to the journal (${variant})`, async ({ page }) => {
+      let requests = 0
+      await page.route('**/BodyRegionMap*', route => {
+        requests++
+        return route.fulfill({ status: 503 })
+      })
+      await openApp(page, { language, theme, saveSessions: true })
+      await openBodyCompass(page)
+      const notice = page.getByTestId('body-screen').getByRole('status')
+      await expect(notice).toContainText(language === 'en' ? 'map' : 'Harta')
+      await expect(page.getByRole('group', { name: copy.somatic.bodySide })).toHaveCount(0)
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      await button(chest).press('Enter')
+      await button(pressure).press('Enter')
+      await page.getByRole('button', { name: mild }).press('Enter')
+      await expect(page.getByTestId('body-signal-chest')).toBeFocused()
+      await button(t.continue).press('Enter')
+      await button(t.keepObservation).press('Enter')
+      await button(copy.reflectionScreen.done).press('Enter')
+      await button(copy.navigation.journal).click()
+      await page.locator('.journal-list button').click()
+      await expect(page.getByTestId('session-detail-screen')).toContainText(pressure)
+      expect(requests).toBe(1)
+    })
+
     for (const saveSessions of [false, true]) {
       test(`observation matches saving=${saveSessions} after reload (${variant})`, async ({ page }) => {
         await openApp(page, { language, theme, saveSessions })
@@ -158,7 +183,36 @@ async function expectBodyLabelContrast(page: Page, state: string) {
 }
 
 test.describe('Body Compass staged route', () => {
+  test.use({ serviceWorkers: 'block' })
   test.beforeEach(async ({ page }) => openApp(page))
+
+  test('late map 503 preserves a completed list selection and picker focus', async ({ page }) => {
+    let fail!: () => void
+    const pending = new Promise<void>(resolve => { fail = resolve })
+    await page.route('**/BodyRegionMap*', async route => {
+      await pending
+      await route.fulfill({ status: 503 })
+    })
+    const request = page.waitForRequest('**/BodyRegionMap*')
+    await openBodyCompass(page)
+    await request
+    await page.getByRole('button', { name: 'List' }).click()
+    const chest = page.getByRole('button', { name: 'Chest', exact: true })
+    await chest.click()
+    await page.getByRole('button', { name: 'Tension' }).click()
+    await page.getByRole('button', { name: /moderate/i }).click()
+    await page.getByRole('button', { name: 'Front' }).press('Enter')
+    fail()
+    const notice = page.getByTestId('body-screen').getByRole('status')
+    await expect(notice).toBeFocused()
+    await expect(chest).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('body-signal-chest')).toContainText('Tension - Moderate')
+    await chest.click()
+    await page.getByRole('button', { name: 'Choose another area' }).click()
+    await expect(notice).toBeFocused()
+    await page.getByRole('button', { name: 'See what might fit' }).click()
+    await expect(page.getByTestId('reflection-screen')).toContainText(/anxiety/i)
+  })
 
   test('moves through area, sensation, and intensity into inline completion and Reflection', async ({ page }) => {
     await openBodyCompass(page)

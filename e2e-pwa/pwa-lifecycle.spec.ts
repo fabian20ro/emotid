@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openArrival } from '../e2e/helpers'
 import { observeWaitingUpdate, waitForObservedActivation, waitForServiceWorkerControl } from './lifecycle'
 
 test.beforeEach(async ({ request }) => {
@@ -74,6 +75,7 @@ test('offline reopen and deferred update preserve local check-ins', async ({ con
   })
   expect(cachedPaths).toContain('/emotid/index.html')
   expect(cachedPaths.some((path) => path.includes('/assets/BodyCompassScreen-'))).toBe(true)
+  expect(cachedPaths.some((path) => path.includes('/assets/BodyRegionMap-'))).toBe(true)
   expect(cachedPaths.some((path) => path.includes('/assets/CheckInFlowHost-'))).toBe(true)
   expect(cachedPaths.some((path) => path.includes('/assets/ModelCheckInScreen-'))).toBe(true)
   expect(cachedPaths.some((path) => path.includes('/assets/WordLadderScreen-'))).toBe(true)
@@ -100,6 +102,12 @@ test('offline reopen and deferred update preserve local check-ins', async ({ con
   })
   await expect(offlinePage.getByRole('status')).toContainText(/offline/i)
 
+  await openArrival(offlinePage)
+  await offlinePage.getByTestId('arrival-body').click()
+  await expect(offlinePage.getByTestId('bodymap-root')).toBeVisible()
+  await offlinePage.getByRole('button', { name: 'Chest', exact: true }).press('Enter')
+  await expect(offlinePage.getByRole('button', { name: 'Tension' })).toBeVisible()
+  await offlinePage.reload()
   await offlinePage.getByRole('button', { name: 'Journal', exact: true }).click()
   await expect(offlinePage.locator('.journal-list button')).toHaveCount(1)
   await offlinePage.getByRole('button', { name: 'Explore', exact: true }).click()
