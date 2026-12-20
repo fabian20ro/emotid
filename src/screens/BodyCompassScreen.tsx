@@ -1,4 +1,4 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronRight, Pencil, Trash2 } from 'lucide-react'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { useLanguage } from '../context/LanguageContext'
@@ -13,7 +13,7 @@ import type { CheckInFeatureProps } from '../features/check-in/registry'
 import { focusDestination } from '../utils/focusDestination'
 
 type BodyStep = 'region' | 'sensation' | 'intensity'
-type BodyPickerMode = BodySide | 'list'
+type BodyPickerMode = BodySide | 'list' | 'unavailable'
 type FocusTarget = { kind: 'signal'; id: string } | { kind: 'picker' } | null
 
 const BODY_GROUPS: BodyGroup[] = ['head', 'torso', 'arms', 'legs']
@@ -22,6 +22,22 @@ const BodyRegionMap = lazy(async () => {
   const module = await import('../components/BodyRegionMap')
   return { default: module.BodyRegionMap }
 })
+
+class BodyMapBoundary extends Component<{ children: ReactNode; onUnavailable: () => void }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  componentDidCatch() {
+    this.props.onUnavailable()
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
 
 interface BodyCompassScreenProps extends CheckInFeatureProps {
   model: EmotionModel<BaseEmotion>
@@ -36,6 +52,7 @@ export function BodyCompassScreen({ model: emotionModel, saveSessions, onBack, o
   const [activeRegion, setActiveRegion] = useState<SomaticRegion | null>(null)
   const [draftSensation, setDraftSensation] = useState<SensationType | null>(null)
   const [pickerMode, setPickerMode] = useState<BodyPickerMode>('front')
+  const showList = pickerMode === 'list' || pickerMode === 'unavailable'
   const [focusTarget, setFocusTarget] = useState<FocusTarget>(null)
   const [noSuggestion, setNoSuggestion] = useState(false)
   const screenRef = useRef<HTMLDivElement>(null)
@@ -151,19 +168,23 @@ export function BodyCompassScreen({ model: emotionModel, saveSessions, onBack, o
       {step === 'region' && (
         <>
           <p className="body-stage-hint">{t.regionHint}</p>
-          <div className={`model-stage model-stage-body${pickerMode === 'list' ? ' is-list' : ''}`}>
-            <div ref={pickerRef} tabIndex={-1} className="body-side-switch segmented" role="group" aria-label={somaticT.bodySide}>
-              <button type="button" className={pickerMode === 'front' ? 'is-active' : ''} aria-pressed={pickerMode === 'front'} onClick={() => setPickerMode('front')}>
-                {somaticT.front}
-              </button>
-              <button type="button" className={pickerMode === 'back' ? 'is-active' : ''} aria-pressed={pickerMode === 'back'} onClick={() => setPickerMode('back')}>
-                {somaticT.back}
-              </button>
-              <button type="button" className={pickerMode === 'list' ? 'is-active' : ''} aria-pressed={pickerMode === 'list'} onClick={() => setPickerMode('list')}>
-                {t.list}
-              </button>
-            </div>
-            {pickerMode === 'list' ? (
+          <div className={`model-stage model-stage-body${showList ? ' is-list' : ''}`}>
+            {pickerMode === 'unavailable' ? (
+              <div ref={pickerRef} tabIndex={-1} role="status" className="body-map-notice">{t.mapUnavailable}</div>
+            ) : (
+              <div ref={pickerRef} tabIndex={-1} className="body-side-switch segmented" role="group" aria-label={somaticT.bodySide}>
+                <button type="button" className={pickerMode === 'front' ? 'is-active' : ''} aria-pressed={pickerMode === 'front'} onClick={() => setPickerMode('front')}>
+                  {somaticT.front}
+                </button>
+                <button type="button" className={pickerMode === 'back' ? 'is-active' : ''} aria-pressed={pickerMode === 'back'} onClick={() => setPickerMode('back')}>
+                  {somaticT.back}
+                </button>
+                <button type="button" className={pickerMode === 'list' ? 'is-active' : ''} aria-pressed={pickerMode === 'list'} onClick={() => setPickerMode('list')}>
+                  {t.list}
+                </button>
+              </div>
+            )}
+            {showList ? (
               <div className="body-region-list" role="group" aria-label={t.areasLabel}>
                 {BODY_GROUPS.map((group) => {
                   const groupRegions = regions.filter((region) => region.group === group)
@@ -198,14 +219,19 @@ export function BodyCompassScreen({ model: emotionModel, saveSessions, onBack, o
                 })}
               </div>
             ) : model.modelReady ? (
-              <Suspense fallback={<div className="model-loading">...</div>}>
-                <BodyRegionMap
-                  regions={regions}
-                  selections={selections}
-                  side={pickerMode}
-                  onRegionActivate={startRegion}
-                />
-              </Suspense>
+              <BodyMapBoundary onUnavailable={() => {
+                if (pickerRef.current?.contains(document.activeElement)) setFocusTarget({ kind: 'picker' })
+                setPickerMode('unavailable')
+              }}>
+                <Suspense fallback={<div className="model-loading">...</div>}>
+                  <BodyRegionMap
+                    regions={regions}
+                    selections={selections}
+                    side={pickerMode}
+                    onRegionActivate={startRegion}
+                  />
+                </Suspense>
+              </BodyMapBoundary>
             ) : <div className="model-loading">...</div>}
           </div>
           {selections.length === 0 && <div className="body-region-actions"><button type="button" className="text-button" onClick={onBack}>{t.notNow}</button></div>}

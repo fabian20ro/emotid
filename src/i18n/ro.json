@@ -268,6 +268,7 @@
     "sensation": "Senzație",
     "intensity": "Intensitate",
     "regionHint": "Alege o zonă. Poți adăuga altele după ce o descrii.",
+    "mapUnavailable": "Harta nu este disponibilă. Poți alege o zonă din listă.",
     "sensationHint": "Alege descrierea cea mai apropiată pentru {region}.",
     "intensityHint": "Folosește estimarea cea mai apropiată. Nu este necesară precizia.",
     "evidenceNote": "Cuvintele posibile provin din tipare generale de grup și ipoteze selectate. Nu pot identifica o cauză, un diagnostic sau ceea ce simți.",

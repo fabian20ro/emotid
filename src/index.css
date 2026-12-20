@@ -459,7 +459,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .body-evidence-note { font-size: 14px; line-height: 1.45; }
 .body-side-switch { width: min(320px, calc(100% - 16px)); margin: 8px auto 2px; background: var(--surface-raised); }
 .body-side-switch button { flex: 1; min-height: 44px; }
-.body-side-switch:focus-visible { outline: 3px solid color-mix(in srgb, var(--teal) 55%, transparent); outline-offset: 3px; }
+.body-map-notice { margin: 12px 12px 0; font-size: 14px; line-height: 1.45; }
+.body-side-switch:focus-visible, .body-map-notice:focus-visible { outline: 3px solid color-mix(in srgb, var(--teal) 55%, transparent); outline-offset: 3px; }
 .body-region-map { width: 100%; min-height: 0; padding: 2px 6px 8px; display: flex; }
 .body-region-map-canvas { width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .body-region-map-svg { width: auto; height: 100%; max-width: 100%; display: block; filter: drop-shadow(0 7px 14px var(--body-shadow)); }
