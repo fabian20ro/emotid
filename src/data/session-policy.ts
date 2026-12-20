@@ -38,7 +38,6 @@ export function getSessionResults(session: Pick<Session, 'selectedResultIds' | '
 
 export function isSessionEligibleForPatterns(session: Session): boolean {
   const relationship = getResultRelationship(session)
-  if (relationship === 'rejected' || session.outcome || session.placement) return false
-  if (session.selectedResultIds !== undefined) return session.selectedResultIds.length > 0
-  return relationship === 'named' || relationship === 'fit' || relationship === 'legacy'
+  return relationship === 'named' || relationship === 'chosen' ||
+    relationship === 'fit' || relationship === 'legacy'
 }

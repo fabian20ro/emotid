@@ -1,7 +1,7 @@
 # Psychological Copy Contract
 
-**Version:** 1.4
-**Date:** 2026-08-13
+**Version:** 1.5
+**Date:** 2026-12-20
 **Scope:** Onboarding, Reflection and Journal summaries, catalog synthesis, emotion descriptions,
 inferred needs, somatic explanations, and crisis-adjacent behavior and copy.
 
@@ -35,6 +35,9 @@ express the same uncertainty, agency, safety boundary, and action level.
    selected labels alone never justify that conclusion.
 9. **Evidence-local summaries.** A longitudinal summary counts only entries containing its own
    relevant evidence. Unrelated reflections cannot unlock a body, valence, or vocabulary claim.
+   An explicit "Partly" excludes even checked words from vocabulary and valence, not from
+   the individual entry. Body observations still count. Do not treat a legacy answer
+   inferred from the number of checked words as an explicit judgment.
    Labels describe observations or counts, never traits, trends, or a person's overall mood.
 10. **Uncertainty is not performance.** `Not sure` is an equal reflection choice. Do not total,
     grade, reward, or contrast certainty and uncertainty as success and failure.

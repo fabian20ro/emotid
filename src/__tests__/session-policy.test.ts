@@ -20,7 +20,7 @@ it.each<{ name: string; change: Partial<Session>; relationship: string; eligible
   { name: 'ambiguous old partial', change: { reflectionAnswer: 'partly', selectedResultIds: ['sad'] }, relationship: 'chosen', eligible: true },
   { name: 'ambiguous old yes', change: { reflectionAnswer: 'yes', selectedResultIds: ['sad', 'happy'] }, relationship: 'chosen', eligible: true },
   { name: 'old deselection', change: { entryRoute: 'body', reflectionAnswer: 'no', selectedResultIds: [] }, relationship: 'suggested', eligible: false },
-  { name: 'explicit partial', change: { reflectionAnswer: 'partly', explicitFit: true, selectedResultIds: ['sad'] }, relationship: 'partial', eligible: true },
+  { name: 'explicit partial overrides chosen IDs', change: { reflectionAnswer: 'partly', explicitFit: true, selectedResultIds: ['sad'] }, relationship: 'partial', eligible: false },
   { name: 'rejected overrides chosen IDs', change: { reflectionAnswer: 'no', selectedResultIds: ['sad'] }, relationship: 'rejected', eligible: false },
   { name: 'empty acceptance overrides yes', change: { reflectionAnswer: 'yes', selectedResultIds: [] }, relationship: 'rejected', eligible: false },
   { name: 'observation', change: { entryRoute: 'body', outcome: 'body-observation', results: [] }, relationship: 'observation', eligible: false },

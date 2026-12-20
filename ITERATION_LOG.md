@@ -4935,3 +4935,17 @@ Passed npm run check (1020 tests), strict TypeScript for both changed specs,
 Two tabs, EN/RO × light/dark, summary threshold, Today, old clients, reordered
 reads, rollback and a single edit without full reload at 5000 sessions.
 Next: decide how explicit partial answers contribute to summaries (review C).
+
+### [2026-12-20] Keep explicit partial fits out of word summaries (review C)
+
+#77 at 9feb27f: Pages 50675372542, deployed smoke and 72/72 live regressions passed.
+Red: two unit tests plus Chromium and WebKit counted a checked partial word
+as the third eligible entry. Use the existing relationship classification
+for vocabulary and weekly valence. Preserve individual words, body observations
+and legacy checkbox-derived answers. No stored data or external links changed.
+
+The first browser test incorrectly expected numeric valence from body suggestions.
+Check the two thresholds independently, including classified history fixtures.
+Passed npm run check (1021 tests), strict TypeScript for the spec, and 180
+production Playwright cases without retries, EN/RO × light/dark on both engines.
+Next: restore focus in the journal and word ladder (review B/G).

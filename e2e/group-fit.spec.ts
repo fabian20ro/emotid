@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { openChestWarmthSuggestions, revealRecent } from './helpers'
+import { completeQuick, finishReflection, openChestWarmthSuggestions, revealRecent } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
@@ -9,6 +9,36 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
   const copy = language === 'en' ? en : ro
   const t = copy.reflectionScreen
   const summary = copy.journalScreen.relationship.groupPartial
+
+  test(`partial fit contributes only to body observations at the summary threshold (${language}/${theme})`, async ({ page }) => {
+    const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+    for (const answer of [t.yes, t.yes, t.partly]) {
+      await openChestWarmthSuggestions(page, language, theme)
+      await page.getByRole('checkbox').first().check()
+      await click(answer)
+      await finishReflection(page)
+    }
+    await page.reload()
+    await click(copy.navigation.journal)
+    const rows = page.locator('.journal-list button')
+    await expect(rows).toHaveCount(3)
+    await expect(rows.first()).toContainText(copy.journalScreen.relationship.partial)
+    const patterns = page.getByRole('region', { name: copy.journalScreen.patterns })
+    await expect(patterns).toContainText(copy.history.somaticTitle)
+    await expect(patterns).toContainText('(3)')
+    await expect(patterns.locator('.journal-stats')).toHaveCount(0)
+    await expect(patterns.getByText(copy.history.valenceTitle)).toHaveCount(0)
+
+    await click(copy.navigation.today)
+    await completeQuick(page)
+    await finishReflection(page)
+    await click(copy.navigation.journal)
+    await expect(rows).toHaveCount(4)
+    await expect(patterns.locator('.journal-stats strong').first()).toHaveText('3')
+    // Body suggestions have no numeric valence, even when confirmed.
+    await expect(patterns.getByText(copy.history.valenceTitle)).toHaveCount(0)
+    await expect(patterns.locator('.pattern-words b')).toHaveText(['2', '1'])
+  })
 
   test(`partial fit stays with the checked word after reload (${language}/${theme})`, async ({ page }) => {
     await openChestWarmthSuggestions(page, language, theme)
