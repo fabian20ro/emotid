@@ -634,16 +634,18 @@ describe('ReflectionScreen need selection', () => {
     expect(screen.getByRole('link')).toHaveAccessibleDescription(/calm/)
   })
 
-  it('shows the Google handoff disclosure beside the unchanged external action', async () => {
+  it('previews the complete unchanged Google question even for a partial fit', async () => {
     const user = userEvent.setup()
     renderReflection([result('anxiety')], { allowExternalAI: true })
-    await user.click(screen.getByRole('button', { name: 'Yes' }))
+    await user.click(screen.getByRole('button', { name: 'Partly' }))
     await user.click(screen.getByRole('button', { name: 'Explore further' }))
 
     const link = screen.getByRole('link', { name: 'Explore in Google AI Mode' })
     expect(screen.getByTestId(ACCEPTANCE_HOOKS.externalAiLink)).toBe(link)
     expect(link).toHaveAttribute('href', expect.stringContaining('https://www.google.com/search?udm=50&q='))
-    expect(screen.getByText(/opens Google AI Mode/i)).toBeInTheDocument()
+    const query = 'I feel anxiety. What does this emotion mean and how can I understand it better?'
+    expect(screen.getByText(query)).toBeVisible()
+    expect(link).toHaveAccessibleDescription(`${en.analyze.aiDisclosure} ${query}`)
     expect(screen.getByText(/not a substitute for professional support/i)).toBeInTheDocument()
   })
 
@@ -681,6 +683,23 @@ describe('ReflectionScreen need selection', () => {
     await user.click(screen.getByRole('button', { name: 'Nu prea' }))
     expect(screen.getByRole('heading', { name: 'Rezultatul nu se potrivește' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Încheie fără să confirmi această etichetă' })).toBeInTheDocument()
+  })
+
+  it('locks the submitted step until persistence finishes', async () => {
+    const pending = deferred<ReflectionSaveOutcome>()
+    const user = userEvent.setup()
+    const { onSave, onReturn } = renderReflection([result('calm')], { onSave: vi.fn(() => pending.promise) })
+    const t = en.reflectionScreen
+    const button = (name: string) => screen.getByRole('button', { name, exact: true })
+    for (const name of [t.exploreMore, t.nextStep, t.stepPause, t.keepStep]) await user.click(button(name))
+    await user.click(button(t.stepWrite))
+    expect(button(t.stepPause)).toHaveAttribute('aria-pressed', 'true')
+    for (const option of screen.getByRole('group', { name: t.nextStepChoicePrompt }).querySelectorAll('button')) {
+      expect(option).toBeDisabled()
+    }
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ nextStepId: 'pause' }))
+    await act(async () => pending.resolve('saved'))
+    expect(onReturn).toHaveBeenCalledOnce()
   })
 
   it('shows pending state, waits for persistence, and blocks duplicate submission', async () => {

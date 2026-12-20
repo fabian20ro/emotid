@@ -27,7 +27,7 @@ Privacy-first PWA for exploring emotions through words, body sensations, and aff
 - JSON export of reflections, exercises and preferences. Deleting data in the app
   does not remove previously downloaded files.
 - Deterministic support prompts with actionable resources and no diagnosis from selected words.
-- Optional Google Search AI Mode link using only selected emotion names; enabled by default with an explicit opt-out.
+- Optional Google Search AI Mode link, enabled by default with an explicit opt-out. Opening it sends the full question shown in the preview: a fixed prompt with the emotion names, not journal notes.
 - Light and dark themes, keyboard operation, route focus management, reduced-motion support, and mobile reflow.
 - Installable offline PWA with tested update and data-retention behavior.
 

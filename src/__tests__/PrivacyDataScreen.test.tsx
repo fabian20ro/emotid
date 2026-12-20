@@ -25,7 +25,7 @@ describe('PrivacyDataScreen', () => {
   it('describes the Google handoff on the switch itself', () => {
     renderPrivacy()
     expect(screen.getByRole('switch', { name: 'Allow Google AI Mode links' }))
-      .toHaveAccessibleDescription(/sends the selected emotion names to Google Search/)
+      .toHaveAccessibleDescription(/sends the full question shown.*Google Search/)
   })
 
   it('explains the separate copy before exporting once', async () => {

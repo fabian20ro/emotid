@@ -193,6 +193,32 @@ test('rejected reflection cannot reenter hidden exploration through Forward', as
   await expect(page.getByTestId('reflection-exploration-screen')).toHaveCount(0)
 })
 
+for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  test(`pending step matches the reopened journal: ${language} ${theme}`, async ({ page }) => {
+    const copy = language === 'en' ? en : ro
+    const t = copy.reflectionScreen
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await openApp(page, { language, theme })
+    await completeQuick(page)
+    await expect(page.getByTestId('session-save-status')).toHaveClass(/is-saved/)
+    for (const name of [t.exploreMore, t.nextStep, t.stepPause]) await button(name).click()
+    await holdWriteAcknowledgment(page, 'sessions')
+    await button(t.keepStep).click()
+    await page.waitForFunction(() => 'releaseWrite' in window)
+    await button(t.stepWrite).press('Enter')
+    await expect(button(t.stepPause)).toHaveAttribute('aria-pressed', 'true')
+    await expect(button(t.stepWrite)).toBeDisabled()
+    await releaseWrite(page)
+    await expect(page.getByTestId('today-screen')).toBeVisible()
+    await page.reload()
+    await button(copy.navigation.journal).click()
+    await page.locator('.journal-list button').click()
+    const detail = page.getByTestId('session-detail-screen')
+    await expect(detail).toContainText(t.stepPause)
+    await expect(detail).not.toContainText(t.stepWrite)
+  })
+}
+
 test('browser Back leaves a failed optional save without losing the choices', async ({ page }) => {
   await openApp(page)
   await completeQuick(page, 'anxiety')
@@ -220,6 +246,7 @@ test('browser Back leaves a failed optional save without losing the choices', as
   await need.click()
   await page.getByRole('button', { name: 'Try one small step' }).click()
   await expect(choice).toHaveAttribute('aria-pressed', 'true')
+  await expect(choice).toBeEnabled()
   await page.getByRole('button', { name: en.reflectionScreen.keepStep }).click()
   await expect(page.getByTestId('today-screen')).toBeVisible()
   await page.getByRole('button', { name: 'Journal', exact: true }).click()
