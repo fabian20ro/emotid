@@ -18,6 +18,11 @@
 Test both an open detail and opening a cached row after another tab deletes it.
 Check the durable key before disclosure; preserve unrelated rows and drafts.
 
+**[2026-12-20]** A key check catches deletions, not edits. Verify corrected
+content on disclosure and in aggregates, including missed notifications and
+out-of-order reads. Do not expose a local write before its acknowledgment just
+because a concurrent IndexedDB read can already see the physical commit.
+
 **[2026-12-17]** Run live regressions from a worktree pinned to the deployed SHA
 when editing the same tests locally. Later Playwright workers can load changed
 assertions even after initial test discovery; separate output folders alone

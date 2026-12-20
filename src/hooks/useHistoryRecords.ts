@@ -3,7 +3,9 @@ import type { createGuardedStore } from '../data/guarded-store'
 
 type History = ReturnType<typeof createGuardedStore>['history']
 
-export function useHistoryRecords<T extends { id: string }>(load: () => Promise<T[]>, history: History) {
+export function useHistoryRecords<T extends { id: string }>(
+  load: () => Promise<T[]>, history: History, decodeEdits?: (rows: unknown[]) => T[],
+) {
   const [records, setRecords] = useState<T[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -16,6 +18,7 @@ export function useHistoryRecords<T extends { id: string }>(load: () => Promise<
     let hydrating = true
     const started = generation.current
     let retained: ReadonlySet<IDBValidKey> | undefined
+    const edits = new Map<string, T>()
     const unsubscribe = history.subscribe(keys => {
       changes.current++
       if (!keys) {
@@ -27,25 +30,32 @@ export function useHistoryRecords<T extends { id: string }>(load: () => Promise<
       }
       if (hydrating) retained = keys
       setRecords(previous => previous.filter(record => keys.has(record.id)))
-    })
+    }, decodeEdits ? rows => {
+      const updates = new Map(decodeEdits(rows).map(row => [row.id, row]))
+      if (hydrating) updates.forEach((row, id) => edits.set(id, row))
+      // Only replace existing rows. A delayed read must never recreate a deletion.
+      setRecords(previous => previous.map(record => updates.get(record.id) ?? record))
+    } : undefined)
     load().then(loaded => {
       if (!active || started !== generation.current) return
       setError(false)
       const snapshot = retained
+      const current = edits.size ? loaded.map(record => edits.get(record.id) ?? record) : loaded
       setRecords(previous => {
-        if (!snapshot && !previous.length) return loaded
+        if (!snapshot && !previous.length) return current
         const ids = new Set(previous.map(record => record.id))
-        return [...previous, ...loaded.filter(record => !ids.has(record.id) && (!snapshot || snapshot.has(record.id)))]
+        return [...previous, ...current.filter(record => !ids.has(record.id) && (!snapshot || snapshot.has(record.id)))]
       })
     }).catch(() => {
       if (active && started === generation.current) setError(true)
     }).finally(() => {
       if (active && started === generation.current) setLoading(false)
       hydrating = false
+      edits.clear()
       retained = undefined
     })
     return () => { active = false; unsubscribe() }
-  }, [load, history, reload])
+  }, [load, history, reload, decodeEdits])
 
   const save = useCallback(async (record: T, write: () => Promise<void>) => {
     const started = generation.current

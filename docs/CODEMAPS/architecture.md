@@ -93,9 +93,18 @@ global journal store.
 
 Single deletion updates a per-collection revision in the existing metadata transaction.
 `useHistoryRecords` filters cached rows against remaining keys when that revision changes.
-Notifications and foreground events accelerate reconciliation. Navigation rechecks metadata;
-detail views verify the key before revealing cached content. Only a full clear rotates the
-write epoch. Neither mechanism synchronizes new entries across tabs.
+Session edits advance a separate `lastEdit` counter in the same transaction as the
+row. The marker contains only the revision and the latest edited ID; deleting that
+row removes the ID. One missed edit reads one row; a gap rereads the collection
+because several IDs may have changed. The session decoder validates the snapshot
+before the hook replaces matching cached records. Replacement never inserts a row.
+The writer keeps its last acknowledged copy until its pending edit settles.
+
+BroadcastChannel messages carry only the change kind. Notifications and foreground
+events accelerate reconciliation. Without them, the next Journal visit, detail
+access or Today disclosure rechecks IndexedDB. Session details and previews also
+read the requested row for edits by older clients without a marker. Only a full
+clear rotates the write epoch. New records in other tabs still require a reload.
 
 ### Browser History
 
