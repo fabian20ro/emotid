@@ -4949,3 +4949,17 @@ Check the two thresholds independently, including classified history fixtures.
 Passed npm run check (1021 tests), strict TypeScript for the spec, and 180
 production Playwright cases without retries, EN/RO × light/dark on both engines.
 Next: restore focus in the journal and word ladder (review B/G).
+
+### [2026-12-20] Restore Journal and Word Ladder focus (review B/G)
+
+#78 at 7fa6505: Pages 50678343464, deployed smoke and 72/72 live regressions passed.
+Red: one unit and six browser cases reproduced lost focus and a stale page.
+Resolve the verified session ID once after revalidation. Both Back paths restore
+the row; missing rows retain heading focus. Explicit word choices transfer lost
+focus to Continue without submitting. Respect the scrollable content bounds.
+Controlled delayed exercise reads exposed a second race in both engines:
+choose the page independently and reveal a still-focused row after layout changes.
+
+Passed npm run check (1023 tests), strict TypeScript for changed specs, eight
+controlled race runs and 312 production Playwright cases without retries.
+Next: partial export when preferences are inaccessible (review F).

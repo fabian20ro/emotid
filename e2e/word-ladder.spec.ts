@@ -13,6 +13,30 @@ test.describe('Word Ladder confirmation', () => {
     const t = copy.wordLadder
     const chosen = language === 'en' ? ['Happy', 'Surprised', 'Disgusted'] : ['Fericit', 'Surprins', 'Dezgustat']
     const branch = language === 'en' ? ['Sad', 'Vulnerable'] : ['Trist', 'Vulnerabil']
+    test(`focus follows explicit word choices without submitting (${language}/${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await openApp(page, { language, theme })
+      await openArrival(page)
+      await page.getByTestId('arrival-words').click()
+      const button = (label: string, word: string) =>
+        page.getByRole('button', { name: label.replace('{word}', word), exact: true })
+      const leaf = language === 'en' ? 'Helpless' : 'Neajutorat'
+      await button(t.exploreWord, chosen[0]).click()
+      await button(t.useWord, chosen[0]).press('Enter')
+      const first = button(t.continueWith, chosen[0])
+      await expect(first).toBeFocused()
+      await expect(first).toBeInViewport({ ratio: 1 })
+      for (const word of branch) await button(t.exploreWord, word).click()
+      const select = button(t.selectWord, leaf)
+      if (theme === 'dark') await select.tap()
+      else await select.press('Space')
+      const both = button(t.continueWith, [chosen[0], leaf].join(', '))
+      await expect(both).toBeFocused()
+      await expect(both).toBeInViewport({ ratio: 1 })
+      await page.keyboard.press('Enter')
+      await expect(page.getByTestId('reflection-screen')).toBeVisible()
+    })
+
     for (const [first, second] of [[positive.happy, negative.sad], [negative.sad, positive.happy]]) {
       test(`equal meanings with ${first.id} first (${language}/${theme})`, async ({ page }, testInfo) => {
         await page.setViewportSize({ width: 320, height: 568 })

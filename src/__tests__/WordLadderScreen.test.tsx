@@ -18,6 +18,21 @@ function renderScreen() {
 }
 
 describe('WordLadderScreen', () => {
+  it('hands focus to Continue after a branch answer and a leaf without submitting', async () => {
+    const user = userEvent.setup()
+    const { onComplete } = renderScreen()
+    const button = (name: string) => screen.getByRole('button', { name, exact: true })
+    await user.click(button('Explore more specific words under Happy'))
+    button('Choose Happy as the answer').focus()
+    await user.keyboard('{Enter}')
+    expect(button('Continue with Happy')).toHaveFocus()
+    await user.click(button('Explore more specific words under Sad'))
+    await user.click(button('Explore more specific words under Vulnerable'))
+    await user.click(button('Select Helpless'))
+    expect(button('Continue with Happy, Helpless')).toHaveFocus()
+    expect(onComplete).not.toHaveBeenCalled()
+  })
+
   it('previews the ordered answers, replacing a revisited word only once', async () => {
     const user = userEvent.setup()
     const { onComplete } = renderScreen()

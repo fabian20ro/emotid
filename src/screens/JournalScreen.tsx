@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { focusDestination } from '../utils/focusDestination'
 import { ArrowRight, GitBranch, LockKeyhole } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { ScreenHeader } from '../components/ScreenHeader'
@@ -12,6 +13,7 @@ import { HistoryPagination } from '../components/HistoryPagination'
 import type { HistoryPage } from '../hooks/useHistoryPage'
 
 interface JournalScreenProps {
+  returnId?: string
   pagination: HistoryPage
   sessions: Session[]
   loading: boolean
@@ -24,7 +26,22 @@ interface JournalScreenProps {
   onOpenChain: (view?: 'entries') => void
 }
 
-export function JournalScreen({ pagination, sessions, loading, chainEntries, chainLoading, chainError = false, error = false, saveSessions, onOpenSession, onOpenChain }: JournalScreenProps) {
+export function JournalScreen({ returnId, pagination, sessions, loading, chainEntries, chainLoading, chainError = false, error = false, saveSessions, onOpenSession, onOpenChain }: JournalScreenProps) {
+  const returnRow = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const active = document.activeElement
+    if (returnId && (active === document.body || active?.id === 'screen-title')) {
+      focusDestination(returnRow.current)
+    }
+  }, [returnId])
+  // The exercise preview above the list can shift a row after focus returned.
+  useLayoutEffect(() => {
+    const active = document.activeElement
+    if (!chainLoading && active instanceof HTMLElement && list.current?.contains(active)) {
+      focusDestination(active)
+    }
+  }, [chainLoading])
   const { language, section } = useLanguage()
   const t = section('journalScreen')
   const historyT = section('history')
@@ -125,13 +142,15 @@ export function JournalScreen({ pagination, sessions, loading, chainEntries, cha
           </div>
         ) : (
           <HistoryPagination pagination={pagination} label={t.recent}>
-          <div className="journal-list">
+          <div className="journal-list" ref={list}>
             {sessions.slice(pagination.start, pagination.end).map((session) => {
               const relationship = getJournalRelationship(session)
               const resultHeading = getSessionResultHeading(session, language, t.rejectedResult, section('reflectionScreen').initialChoice, section('dimensional'))
               const date = dateFormat.format(session.timestamp)
               return (
-                <button type="button" className="journal-entry-button" key={session.id} onClick={() => onOpenSession(session.id)} aria-label={`${t.open}: ${resultHeading}. ${t.relationship[relationship]}. ${date}`}>
+                <button type="button" className="journal-entry-button" key={session.id}
+                  ref={session.id === returnId ? returnRow : undefined}
+                  onClick={() => onOpenSession(session.id)} aria-label={`${t.open}: ${resultHeading}. ${t.relationship[relationship]}. ${date}`}>
                   <span>
                     <small>{date}</small>
                     <strong>{resultHeading}</strong>

@@ -1,3 +1,4 @@
+import { seedHistory } from '../e2e-performance/history-browser'
 import { expect, test, type Page } from '@playwright/test'
 import { completeQuick, finishReflection, openApp, recordCounts, suppressNotifications, revealRecent } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
@@ -62,6 +63,57 @@ test('an older delayed journal check cannot overwrite a newer rejection', async 
   await releaseRead(reader)
   await reader.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   await expect(row).toContainText(en.journalScreen.relationship.rejected)
+})
+
+test('Back follows the entry across pages after a missed deletion', async ({ page, context, baseURL }) => {
+  await suppressNotifications(page)
+  await seedHistory(page, baseURL!, 41, 'en', 'light')
+  const journal = en.navigation.journal
+  await page.getByRole('button', { name: journal, exact: true }).click()
+  await page.getByRole('button', { name: en.historyPagination.next }).first().click()
+  const rows = page.locator('.journal-list button')
+  await expect(page.getByRole('spinbutton').first()).toHaveValue('2')
+  const label = await rows.first().getAttribute('aria-label')
+  await rows.first().click()
+  await expect(page.getByTestId('session-detail-screen')).toBeVisible()
+
+  const other = await context.newPage()
+  await other.goto('./')
+  await other.getByRole('button', { name: journal, exact: true }).click()
+  await other.locator('.journal-list button').first().click()
+  await other.getByRole('button', { name: en.sessionDetail.delete, exact: true }).click()
+  await other.getByRole('dialog').getByRole('button', { name: en.sessionDetail.confirmAction }).click()
+  await expect(other.getByTestId('journal-screen')).toBeVisible()
+  await page.bringToFront()
+  await holdReads(page, 'emot-id-chain-analysis')
+  await click(page, en.navigation.back)
+  await waitForRead(page)
+  await expect(rows).toHaveCount(20)
+  await releaseRead(page)
+  await expect(rows.last()).toHaveAccessibleName(label!)
+  await expect(rows.last()).toBeFocused()
+  await expect(rows.last()).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: en.historyPagination.next }).first().click()
+  await expect(page.getByRole('spinbutton').first()).toHaveValue('2')
+  await expect(page.locator('.history-page-summary')).toBeFocused()
+})
+
+test('a delayed return to Journal respects focus moved during revalidation', async ({ page }) => {
+  await suppressNotifications(page)
+  await openApp(page)
+  await completeQuick(page)
+  await finishReflection(page)
+  await click(page, 'Journal')
+  await click(page, anxiety)
+  await expect(page.getByTestId('session-detail-screen')).toBeVisible()
+  await holdReads(page, 'emot-id-sessions')
+  await click(page, en.navigation.back)
+  await waitForRead(page)
+  const settings = page.getByRole('button', { name: en.navigation.settings })
+  await settings.focus()
+  await releaseRead(page)
+  await expect(page.getByRole('button', { name: anxiety })).toBeVisible()
+  await expect(settings).toBeFocused()
 })
 
 test('returning to Journal hides missed deletes before reconciliation finishes', async ({ page }) => {

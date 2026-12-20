@@ -14,6 +14,11 @@
 
 ## Architecture & Design Decisions
 
+**[2026-12-20]** For paged focus return, test a missed deletion across a page
+boundary while holding the independent preview read. Resolve the target page
+when the list becomes available, not when unrelated content finishes loading:
+otherwise pagination can take focus before the target row does.
+
 **Cross-tab deletion:** preventing stale writes does not prevent stale reads.
 Test both an open detail and opening a cached row after another tab deletes it.
 Check the durable key before disclosure; preserve unrelated rows and drafts.

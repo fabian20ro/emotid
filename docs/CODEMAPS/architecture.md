@@ -60,6 +60,11 @@ and `CheckInFlowHost` remain deferred.
 Deferred screen fallback copy remains bilingual. `AppShell` observes delayed
 content and focuses the real destination heading when it appears instead of
 leaving focus on a temporary loading status.
+On return from a verified reflection, resolve its ID against the revalidated
+list once. The existing pager selects its current page; a missing row leaves
+focus on the heading. Exercise loading must not delay page selection or steal
+focus. Word Ladder hands lost focus to Continue on an explicit choice without
+submitting the selection.
 
 ### Check-In Workflow State
 
