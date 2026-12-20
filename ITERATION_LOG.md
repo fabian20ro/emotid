@@ -4901,3 +4901,23 @@ and 25 performance cases passed.
 Dependabot #33/#29/#26 remain open. npm audit: zero production, four moderate
 full-tree entries. Neither audit fix nor targeted update dry runs found a
 compatible fix for the affected copies. See docs/dependency-security.md.
+
+### [2026-12-20] Interdisciplinary review after #75
+
+Docs-only 0077f5c skipped deployment as expected (50618143639). Pages still
+served 8122446; 72/72 fresh live regressions passed, including PWA smoke.
+Four independent AI reviewers scored eight proposals. Local browser probes,
+evidence limits and implementation sequence: docs/cross-review-75.md.
+First: preview the existing Google query exactly, without changing its content.
+
+### [2026-12-20] Preview the exact Google question and lock pending steps (H and D)
+
+Red: three unit failures and four Playwright failures across Chromium/WebKit.
+Read the visible and accessible preview from the existing URL. Compared both
+localized prompt pairs and the URL builder with 0077f5c: unchanged. Disable step
+options during submission; on failure the user can return and edit again.
+
+Passed npm run check (1014 tests), strict TypeScript for changed specs and
+346 targeted production Playwright cases without retries. EN/RO × light/dark,
+320px previews, no requests to Google before activation, partial fit, delayed
+write acknowledgment and journal readback after reload. Next: cross-tab revisions.

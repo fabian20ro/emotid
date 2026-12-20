@@ -8,7 +8,7 @@ for (const language of ['en', 'ro'] as const) {
     const copy = language === 'en' ? en : ro
     const t = copy.reflectionScreen
 
-    test(`Google preview follows explicit words, not partial agreement: ${language} ${theme}`, async ({ page }) => {
+    test(`Google preview follows explicit words, not partial agreement: ${language} ${theme}`, async ({ page }, testInfo) => {
       const external: string[] = []
       await page.context().route('https://www.google.com/**', route => {
         external.push(route.request().url())
@@ -43,12 +43,14 @@ for (const language of ['en', 'ro'] as const) {
         const joined = names.length === 1 ? names[0] :
           names.slice(0, -1).join(', ') + (language === 'ro' ? ' si ' : ' and ') + names.at(-1)
         const template = names.length === 1 ? copy.analyze.aiPrompt : copy.analyze.aiPromptMultiple
-        expect(url.searchParams.get('q')).toBe(template.replace('{emotions}', joined))
-        await expect(link).toHaveAccessibleDescription(copy.analyze.aiDisclosure + ' ' + names.join(', '))
-        await expect(page.getByText(names.join(', '), { exact: true })).toBeVisible()
+        const query = url.searchParams.get('q')!
+        expect(query).toBe(template.replace('{emotions}', joined))
+        await expect(link).toHaveAccessibleDescription(`${copy.analyze.aiDisclosure} ${query}`)
+        await expect(page.getByText(query, { exact: true })).toBeVisible()
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
       }
       await checkPreview(words)
+      await page.locator('.external-ai-action').screenshot({ path: testInfo.outputPath('google-preview.png') })
       await click(copy.navigation.back)
       await page.getByRole('checkbox').last().check()
       await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)

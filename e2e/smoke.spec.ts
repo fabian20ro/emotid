@@ -231,12 +231,21 @@ test.describe('Safety behavior through the UI', () => {
     await expect(page.locator('.meaning-block')).toHaveCount(0)
     await expect(page.getByRole('group', { name: 'What might help most right now?' })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Explore in Google AI Mode' })).toHaveCount(0)
+    const external: string[] = []
+    await page.context().route('https://www.google.com/**', route => {
+      external.push(route.request().url())
+      return route.abort()
+    })
     await page.getByRole('button', { name: 'Partly' }).click()
     await page.getByRole('button', { name: 'Explore further' }).click()
     await expect(page.locator('.meaning-block')).toContainText(/future seeming closed/i)
     await expect(page.locator('.meaning-block')).toContainText(/lost hope rather than low mood alone/i)
     await expect(page.getByRole('group', { name: 'What might help most right now?' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Explore in Google AI Mode' })).toBeVisible()
+    const link = page.getByRole('link', { name: 'Explore in Google AI Mode' })
+    await expect(link).toBeVisible()
+    const question = new URL((await link.getAttribute('href'))!).searchParams.get('q')!
+    await expect(page.getByText(question, { exact: true })).toBeVisible()
+    expect(external).toEqual([])
   })
 })
 
@@ -257,7 +266,7 @@ test.describe('Privacy and support destinations', () => {
     expect(url.searchParams.get('q')).toBe(
       'I feel anxiety. What does this emotion mean and how can I understand it better?',
     )
-    await expect(page.getByText(/opens Google AI Mode with a fixed question/i)).toBeVisible()
+    await expect(page.getByText(url.searchParams.get('q')!, { exact: true })).toBeVisible()
     await expect(page.getByText(/not a substitute for professional support/i)).toBeVisible()
 
     await page.getByRole('button', { name: 'Back' }).click()

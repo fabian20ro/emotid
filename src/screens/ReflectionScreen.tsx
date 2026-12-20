@@ -199,6 +199,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
               key={option}
               className={nextStepId === option ? 'is-active' : ''}
               aria-pressed={nextStepId === option}
+              disabled={finishState === 'saving'}
               onClick={() => setNextStepId(nextStepId === option ? undefined : option)}
             >
               <span className="need-choice-mark" aria-hidden="true">{nextStepId === option && <Check size={16} />}</span>
@@ -281,7 +282,10 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
 
         {aiLink ? (
           <div className="external-ai-action">
-            <p id="ai-preview">{analyzeT.aiDisclosure} <strong>{results.map(result => result.label[language]).join(', ')}</strong></p>
+            <p id="ai-preview">
+              <strong>{analyzeT.aiDisclosure}</strong>{' '}
+              <span>{new URL(aiLink).searchParams.get('q')}</span>
+            </p>
             <a className="secondary-button external-ai-link" data-testid="external-ai-link" href={aiLink} target="_blank" rel="noopener noreferrer"
               aria-describedby="ai-preview"
               onClick={guardExternalLink} onAuxClick={guardExternalLink} onContextMenu={guardExternalLink}>
