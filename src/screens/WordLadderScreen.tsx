@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowLeft, ArrowLeftRight, Check, ChevronRight, Plus, RotateCcw, X } from 'lucide-react'
 import { ScreenHeader } from '../components/ScreenHeader'
+import { focusDestination } from '../utils/focusDestination'
 import { useLanguage } from '../context/LanguageContext'
 import { useEmotionModel } from '../hooks/useEmotionModel'
 import { MODEL_IDS } from '../models/constants'
@@ -42,12 +43,17 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
   const [comparison, setComparison] = useState<BaseEmotion | null>(null)
   const [comparisonOpen, setComparisonOpen] = useState(false)
   const stopChoiceRef = useRef<HTMLButtonElement>(null)
+  const choseWord = useRef(false)
 
   useLayoutEffect(() => {
-    if (path.length > 0) stopChoiceRef.current?.focus({ preventScroll: true })
+    if (path.length > 0 || (choseWord.current && document.activeElement === document.body)) {
+      focusDestination(stopChoiceRef.current)
+    }
+    choseWord.current = false
   }, [path.length])
 
   const prepareComparison = (selected: BaseEmotion, level: BaseEmotion[]) => {
+    choseWord.current = true
     setComparisonContext({
       selected,
       siblings: level.filter((emotion) => emotion.id !== selected.id),
@@ -249,7 +255,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
 
         {model.selections.length > 0 && path.length === 0 && (
           <div className="route-action">
-            <button type="button" className="primary-button" disabled={!model.modelReady} onClick={finish}>
+            <button ref={stopChoiceRef} type="button" className="primary-button" disabled={!model.modelReady} onClick={finish}>
               {continueLabel}
               <ChevronRight size={19} aria-hidden="true" />
             </button>

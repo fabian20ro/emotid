@@ -6,13 +6,25 @@ afterEach(() => {
 })
 
 describe('focusDestination', () => {
+  it('reveals a row clipped by the content edge above the tab bar', () => {
+    const content = document.createElement('main')
+    content.className = 'app-content'
+    const row = document.createElement('button')
+    content.append(row)
+    content.getBoundingClientRect = () => new DOMRect(0, 60, 320, 440)
+    row.getBoundingClientRect = () => new DOMRect(0, 450, 320, 90)
+    row.scrollIntoView = vi.fn()
+    vi.stubGlobal('visualViewport', { offsetTop: 0, height: 568 })
+    focusDestination(row)
+    expect(row.scrollIntoView).toHaveBeenCalledOnce()
+  })
+
   it('focuses without scrolling when the destination is inside the visual viewport', () => {
     vi.stubGlobal('visualViewport', { offsetTop: 20, height: 500 })
-    const element = {
-      focus: vi.fn(),
-      getBoundingClientRect: vi.fn(() => ({ top: 100, bottom: 150 })),
-      scrollIntoView: vi.fn(),
-    } as unknown as HTMLElement
+    const element = document.createElement('button')
+    element.focus = vi.fn()
+    element.getBoundingClientRect = () => new DOMRect(0, 100, 320, 50)
+    element.scrollIntoView = vi.fn()
 
     focusDestination(element)
 
@@ -22,11 +34,9 @@ describe('focusDestination', () => {
 
   it('reveals a focused destination clipped by Safari page zoom', () => {
     vi.stubGlobal('visualViewport', { offsetTop: 0, height: 137 })
-    const element = {
-      focus: vi.fn(),
-      getBoundingClientRect: vi.fn(() => ({ top: 174, bottom: 264 })),
-      scrollIntoView: vi.fn(),
-    } as unknown as HTMLElement
+    const element = document.createElement('button')
+    element.getBoundingClientRect = () => new DOMRect(0, 174, 320, 90)
+    element.scrollIntoView = vi.fn()
 
     focusDestination(element)
 

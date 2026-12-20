@@ -5,7 +5,9 @@ export function focusDestination(element: HTMLElement | null) {
   const viewport = window.visualViewport
   const top = viewport?.offsetTop ?? 0
   const bottom = top + (viewport?.height ?? window.innerHeight)
-  if (bounds.top < top || bounds.bottom > bottom) {
+  const content = element.closest('.app-content')?.getBoundingClientRect()
+  if (bounds.top < Math.max(top, content?.top ?? top) ||
+      bounds.bottom > Math.min(bottom, content?.bottom ?? bottom)) {
     element.scrollIntoView({ block: 'start', inline: 'nearest' })
   }
 }

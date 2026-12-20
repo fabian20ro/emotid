@@ -89,7 +89,6 @@ function AppContent() {
   const onboardingReturnFocusRef = useRef<HTMLElement | null>(null)
 
   const { sessions, loading: sessionsLoading, error: sessionsError, save: saveSession, remove: removeSession, clearAll: clearAllSessions } = useSessionHistory()
-  const journalPagination = useHistoryPage(sessions.length)
   const { entries: chainEntries, loading: chainLoading, error: chainError, save: saveChainEntry, clearAll: clearAllChains, remove: removeChainEntry } = useChainAnalysis()
   const chainDraft = useChainDraft(saveChainEntry)
   const [saveSessions, setSaving, unconfirmedSaving] = usePrivacyPreference('saveSessions')
@@ -201,6 +200,13 @@ function AppContent() {
   const journalLoading = useJournalCheckPending(destination, sessionHistory)
   const exercisesLoading = useJournalCheckPending(destination, exerciseHistory)
   const [verified, setVerified] = useState<typeof destination | null>(null)
+  const returnId = destination.name === 'journal' && verified?.name === 'session' && !journalLoading && !sessionsLoading
+    ? verified.sessionId : undefined
+  const journalPagination = useHistoryPage(sessions.length,
+    returnId ? sessions.findIndex(session => session.id === returnId) : -1)
+  useEffect(() => {
+    if (returnId) setVerified(null)
+  }, [returnId])
   const { replace, back, navigate } = navigation
   const openExercise = useCallback((entryId: string) => {
     navigate({ name: 'chain', view: 'entries', entryId })
@@ -220,7 +226,7 @@ function AppContent() {
         else back()
       })
     } else {
-      setVerified(null)
+      if (destination.name !== 'journal') setVerified(null)
       if (destination.name === 'today') void sessionHistory.check()
       if (destination.name === 'chain') void exerciseHistory.check()
     }
@@ -259,6 +265,7 @@ function AppContent() {
         return <ExploreScreen onChoose={startRoute} onPractice={() => navigation.navigate({ name: 'granularity' })} />
       case 'journal':
         return <JournalScreen
+          returnId={returnId}
           pagination={journalPagination}
           sessions={sessions}
           loading={sessionsLoading || journalLoading}
@@ -298,7 +305,7 @@ function AppContent() {
       default:
         return null
     }
-  }, [allowExternalAI, canSaveCheckIn, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, deleteJournalSession, destination, exercisesLoading, exportData, finishCheckIn, journalPagination, journalLoading, navigation, openExercise, retryBaseSave, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
+  }, [allowExternalAI, canSaveCheckIn, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, deleteJournalSession, destination, exercisesLoading, exportData, finishCheckIn, journalPagination, journalLoading, navigation, openExercise, retryBaseSave, returnId, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
 
   if (onboardingMode === 'initial') {
     return (
