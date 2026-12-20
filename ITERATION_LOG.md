@@ -4890,3 +4890,14 @@ Passed npm run check (1013 tests), strict TypeScript for the changed spec and
 332 targeted production Playwright tests without retries. EN/RO light/dark at
 320px, Enter to save, visible focus, Tab to Done, cancel, preserved text and
 delayed acknowledgment with an open dialog. Unit coverage includes failed deletion.
+
+### [2026-12-20] Recheck Workbox advisories after #74
+
+Pages run 50612048615 published 8122446. Deployed smoke and 72/72 isolated
+live regressions passed. Clean npm ci, npm ls, npm run check (1013 tests),
+24 PWA cases, retry isolation, local deployed smoke, language Fast Refresh
+and 25 performance cases passed.
+
+Dependabot #33/#29/#26 remain open. npm audit: zero production, four moderate
+full-tree entries. Neither audit fix nor targeted update dry runs found a
+compatible fix for the affected copies. See docs/dependency-security.md.
