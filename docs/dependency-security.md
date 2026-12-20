@@ -1,26 +1,26 @@
 # Dependency Security Review
 
-Reviewed December 17, 2026 against main b952aa1 and the candidate lockfile.
+Reviewed December 20, 2026 against main `8122446` (#74), npm 11.19.0.
 
 ## Current Disposition
 
-Full npm audit: **4 moderate entries**, down from 6 (1 critical, 5 moderate).
-Production-only: **zero** before and after. npm includes indirect dependents and
+Full npm audit: **4 moderate entries**. Production-only: **zero**.
+npm includes indirect dependents and
 groups advisories by package. Dependabot reported three medium development alerts
-on main: #33 (glob), #29 and #26 (minimatch). None is resolved by this patch.
+on main: #33 (glob), #29 and #26 (minimatch). All three remain open.
 Neither a clean runtime audit nor a development label makes the build chain risk-free.
 
-## Compatible Updates
+## Compatibility Decision
 
-- [Vite](https://github.com/advisories/GHSA-p4f5-76q4-ffq7) 7.3.7 to 7.3.8:
-  critical issue in network-exposed development servers. Restart any running
-  development server after installing the updated lockfile.
-- [semver](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) 6.3.1 to 6.3.2
-  and 7.7.4 to 7.8.6 under make-dir: range parsing denial of service.
+No compatible remediation. `npm audit fix --dry-run --ignore-scripts` left
+all findings in place. The forced proposal downgrades vite-plugin-pwa to
+1.1.0 outside the declared range. Plugin 2.0.0 still requests workbox-build
+`^7.4.1`, just like 1.3.0. Neither change is warranted.
 
-Only these three lockfile entries changed. No peer bypass or new overrides.
-The remaining npm proposal forces a downgrade of vite-plugin-pwa to 1.1.0,
-outside the declared range. Do not apply it.
+`npm outdated --all` and a targeted update dry run confirmed the affected
+glob and minimatch copies are at their highest allowed versions. The available
+minimatch 11.0.13 to 11.0.19 updates are in the already patched ESLint tree,
+not the vulnerable Workbox path. No manifest, lockfile or override changes.
 
 ## Remaining Workbox Path
 
@@ -34,7 +34,7 @@ outside the declared range. Do not apply it.
   require glob 14.0.6 or newer.
 - [minimatch amplification](https://github.com/advisories/GHSA-g3hv-75wg-m249) and
   [escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4):
-  glob requests ^10.1.1; both fixes require minimatch 11.0.8 or newer.
+  glob requests ^10.1.1; #26 is fixed in 11.0.1 and #29 in 11.0.8.
   Vite precache patterns are fixed in the repository, not supplied by journal users.
 
 Recheck when Workbox changes its glob range or supported backports ship. Reassess
