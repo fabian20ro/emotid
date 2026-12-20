@@ -9,6 +9,53 @@ for (const language of ['en', 'ro'] as const) {
     const copy = language === 'en' ? en : ro
     const t = copy.reflectionScreen
     const chain = copy.chainAnalysis
+    for (const mode of ['keep', 'remove', 'private'] as const) {
+      test(`finish directly from exploration: ${mode} ${language} ${theme}`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 })
+        await openApp(page, { language, theme, saveSessions: mode !== 'private' })
+        await completeQuick(page)
+        const button = (name: string) => page.getByRole('button', { name, exact: true })
+        await button(t.exploreMore).click()
+        const need = page.getByRole('group', { name: t.needPrompt }).getByRole('button').first()
+        const label = await need.innerText()
+        const summary = page.getByText(t.journalNeed.replace('{need}', label), { exact: true })
+        const remove = button(t.removeNeed.replace('{need}', label))
+        const done = button(t.done)
+        await expect(summary).toHaveCount(0)
+        await need.click()
+        if (mode !== 'private') {
+          await done.scrollIntoViewIfNeeded()
+          await expect(summary).toBeInViewport({ ratio: 1 })
+          await expect(done).toHaveAccessibleDescription(t.journalNeed.replace('{need}', label))
+          await expect(remove).toBeVisible()
+          if (mode === 'remove') {
+            await remove.press('Enter')
+            await expect(done).toBeFocused()
+            await expect(need).toHaveAttribute('aria-pressed', 'false')
+          }
+        }
+        if (mode !== 'keep') {
+          await expect(summary).toHaveCount(0)
+          await expect(remove).toHaveCount(0)
+          await expect(done).toHaveAccessibleDescription('')
+        }
+        await done.click()
+        await expect(page.getByTestId('today-screen')).toBeVisible()
+        await page.reload()
+        await expect(page.getByTestId('today-screen')).toBeVisible()
+        if (mode === 'private') {
+          expect(await recordCounts(page)).toEqual([0, 0])
+          return
+        }
+        await button(copy.navigation.journal).click()
+        await page.locator('.journal-list button').click()
+        const detail = page.getByTestId('session-detail-screen')
+        await expect(detail).toBeVisible()
+        if (mode === 'keep') await expect(detail).toContainText(label)
+        else await expect(detail).not.toContainText(label)
+      })
+    }
+
     test(`saving off: one exit with or without a step: ${language} ${theme}`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width: 320, height: 568 })
       await openApp(page, { language, theme, saveSessions: false })

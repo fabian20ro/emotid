@@ -34,7 +34,7 @@
     "aiPrompt": "Simt {emotions}. Ce înseamnă această emoție și cum o pot înțelege mai bine?",
     "aiPromptMultiple": "Simt o combinație de {emotions}. Cum se leagă aceste emoții și ce ar putea însemna?",
     "aiDisclosure": "Dacă deschizi linkul, trimiți la Google această întrebare:",
-    "aiChooseWords": "Pentru a căuta în modul AI Google, revino și bifează cuvintele pe care vrei să le explorezi.",
+    "aiChooseWords": "Când bifezi un cuvânt, îl adaugi la reflecția ta. Linkul către Google AI Mode apare pentru cuvintele bifate sau dacă spui că toate ți se potrivesc.",
     "aiWarning": "Aceasta va căuta informații generale online. Rezultatele nu înlocuiesc sprijinul profesional.",
     "aiNeedsFit": "Întrebarea de pe ecranul anterior e opțională. Linkul către Google AI Mode apare dacă spui că formularea ți se potrivește măcar în parte.",
     "externalAIDisabled": "Legăturile către Google AI Mode sunt oprite. Le poți activa din Setări."

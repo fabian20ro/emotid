@@ -224,6 +224,31 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     )
   }
 
+  const journalNeed = selectedNeedId && saveState !== 'disabled' ? needOptions[selectedNeedId][language] : undefined
+  const removeNeedLabel = journalNeed && t.removeNeed.replace('{need}', journalNeed)
+  const finishActions = (
+    <>
+      {journalNeed && (
+        <div className="journal-need">
+          <span id="journal-need">{t.journalNeed.replace('{need}', journalNeed)}</span>
+          <button type="button" className="text-button" disabled={finishState === 'saving'}
+            aria-label={removeNeedLabel} title={removeNeedLabel}
+            onClick={() => {
+              setSelectedNeedId(undefined)
+              focusDestination(doneRef.current)
+            }}>
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      <button ref={doneRef} type="button" className="primary-button" aria-describedby={journalNeed ? 'journal-need' : undefined}
+        disabled={finishState === 'saving'} onClick={() => finish()}>
+        {finishState === 'saving' && <LoaderCircle size={18} aria-hidden="true" />}
+        {finishState === 'saving' ? t.finishing : t.done}
+      </button>
+    </>
+  )
+
   if (view === 'exploration') {
     const meanings = results.filter(result => result.description?.[language])
     const contextResults = results.filter(result => !result.description?.[language] && result.needs?.[language])
@@ -246,6 +271,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
                     key={need}
                     className={active ? 'is-active' : ''}
                     aria-pressed={active}
+                    disabled={finishState === 'saving'}
                     onClick={() => setSelectedNeedId(active ? undefined : need)}
                   >
                     <span className="need-choice-mark" aria-hidden="true">{active && <Check size={16} />}</span>
@@ -300,37 +326,15 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
         )}
 
         <div className="reflection-exploration-finish">
-          <button type="button" className="primary-button" disabled={finishState === 'saving'} onClick={() => finish()}>
-            {finishState === 'saving' && <LoaderCircle size={18} aria-hidden="true" />}
-            {finishState === 'saving' ? t.finishing : t.done}
-          </button>
+          {finishActions}
         </div>
       </div>
     )
   }
 
-  const journalNeed = selectedNeedId && saveState !== 'disabled' ? needOptions[selectedNeedId][language] : undefined
-  const removeNeedLabel = journalNeed && t.removeNeed.replace('{need}', journalNeed)
   const actions = (
     <div className="reflection-actions">
-      {journalNeed && (
-        <div className="journal-need">
-          <span id="journal-need">{t.journalNeed.replace('{need}', journalNeed)}</span>
-          <button type="button" className="text-button" disabled={finishState === 'saving'}
-            aria-label={removeNeedLabel} title={removeNeedLabel}
-            onClick={() => {
-              setSelectedNeedId(undefined)
-              focusDestination(doneRef.current)
-            }}>
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-      )}
-      <button ref={doneRef} type="button" className="primary-button" aria-describedby={journalNeed ? 'journal-need' : undefined}
-        disabled={finishState === 'saving'} onClick={() => finish()}>
-        {finishState === 'saving' && <LoaderCircle size={18} aria-hidden="true" />}
-        {finishState === 'saving' ? t.finishing : t.done}
-      </button>
+      {finishActions}
       <button
         type="button"
         className="secondary-button"
