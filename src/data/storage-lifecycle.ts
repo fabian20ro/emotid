@@ -38,7 +38,7 @@ export function watchStorage(check: () => Promise<unknown>) {
   document.addEventListener('visibilitychange', recheck)
 }
 
-export function announceErasure() {
-  try { channel?.postMessage('erased') }
-  catch { /* A notification failure must not change a committed clear's outcome. */ }
+export function announceStorageChange(change: 'erased' | 'edited') {
+  try { channel?.postMessage(change) }
+  catch { /* Notifications cannot change the outcome of a committed transaction. */ }
 }

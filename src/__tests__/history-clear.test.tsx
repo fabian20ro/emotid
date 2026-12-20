@@ -36,6 +36,27 @@ it('does not repopulate history when a recovery read finishes after clear', asyn
   expect(result.current.error).toBe(false)
 })
 
+it('keeps edits received during hydration and ignores late edits of removed records', async () => {
+  type Row = { id: string; value: string }
+  let edit!: (rows: unknown[]) => void
+  const history = {
+    subscribe: (_: unknown, update?: typeof edit) => { edit = update!; return () => {} },
+    check: vi.fn(),
+  }
+  let finish!: (rows: Row[]) => void
+  const pending = new Promise<Row[]>(resolve => { finish = resolve })
+  const load = () => pending
+  const decode = (rows: unknown[]) => rows as Row[]
+  const { result } = renderHook(() => useHistoryRecords(load, history, decode))
+  const updated = { id: 'keep', value: 'new' }
+  act(() => edit([updated]))
+  await act(async () => finish([{ ...updated, value: 'old' }]))
+  expect(result.current.records).toEqual([updated])
+  act(() => result.current.remove(updated.id))
+  act(() => edit([updated]))
+  expect(result.current.records).toEqual([])
+})
+
 it('filters late hydration without replacing a newer local save', async () => {
   let reconcile!: (keys: Set<string>) => void
   const history = {

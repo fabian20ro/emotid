@@ -33,9 +33,36 @@ async function waitForRead(page: Page, count = 1) {
   await page.waitForFunction(n => (window as HeldReads).pendingReads.length >= n, count)
 }
 
-async function releaseRead(page: Page) {
-  await page.evaluate(() => (window as HeldReads).pendingReads.shift()!())
+async function releaseRead(page: Page, index = 0) {
+  await page.evaluate(i => (window as HeldReads).pendingReads.splice(i, 1)[0](), index)
 }
+
+test('an older delayed journal check cannot overwrite a newer rejection', async ({ page, context }) => {
+  await openApp(page)
+  await completeQuick(page)
+  const saved = () => expect(page.getByTestId('session-save-status')).toHaveClass(/is-saved/)
+  await saved()
+  const reader = await context.newPage()
+  await suppressNotifications(reader)
+  await reader.goto('./')
+  await expect(reader.getByRole('button', { name: en.today.showRecent })).toBeVisible()
+  await click(page, en.reflectionScreen.yes)
+  await saved()
+  await holdReads(reader, 'emot-id-sessions')
+  await click(reader, 'Journal')
+  await waitForRead(reader)
+  await click(reader, 'Explore')
+  await click(page, en.reflectionScreen.no)
+  await saved()
+  await click(reader, 'Journal')
+  await waitForRead(reader, 2)
+  await releaseRead(reader, 1)
+  const row = reader.locator('.journal-list button')
+  await expect(row).toContainText(en.journalScreen.relationship.rejected)
+  await releaseRead(reader)
+  await reader.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await expect(row).toContainText(en.journalScreen.relationship.rejected)
+})
 
 test('returning to Journal hides missed deletes before reconciliation finishes', async ({ page }) => {
   await suppressNotifications(page)

@@ -4921,3 +4921,17 @@ Passed npm run check (1014 tests), strict TypeScript for changed specs and
 346 targeted production Playwright cases without retries. EN/RO × light/dark,
 320px previews, no requests to Google before activation, partial fit, delayed
 write acknowledgment and journal readback after reload. Next: cross-tab revisions.
+
+### [2026-12-20] Revalidate corrected journal records across tabs (review A)
+
+#76 at 6f28156: Pages 50627760706, deployed smoke and 72/72 fresh live cases passed.
+Red: stale detail after rejection on both engines with and without notifications.
+Separate transactional edit marker, validated row refresh, fallback for missed
+edits. Only patch existing records. No schema change or broadcast of journal data.
+Extra tests caught a retained ID after deletion and unnecessary local rereads.
+
+Passed npm run check (1020 tests), strict TypeScript for both changed specs,
+322 targeted production Playwright cases plus 10 hydration checks without retries.
+Two tabs, EN/RO × light/dark, summary threshold, Today, old clients, reordered
+reads, rollback and a single edit without full reload at 5000 sessions.
+Next: decide how explicit partial answers contribute to summaries (review C).

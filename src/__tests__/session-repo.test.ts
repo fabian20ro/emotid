@@ -15,6 +15,94 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('session repository with real IndexedDB transaction semantics', () => {
+  it('refreshes an edited record without scanning history or relying on notifications', async () => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const writer = createGuardedStore('shared', 'rows')
+    await writer.put(session.id, session, undefined, 'create')
+    const refresh = vi.fn()
+    const cache = createGuardedStore('shared', 'rows')
+    await cache.values()
+    const stop = cache.history.subscribe(vi.fn(), refresh)
+    const reads = vi.spyOn(IDBObjectStore.prototype, 'getAll')
+    const changed = { ...session, reflectionAnswer: 'no' }
+    await writer.put(session.id, changed, undefined, 'update')
+    expect(await cache.history.check()).toBe(true)
+    expect(refresh).toHaveBeenCalledExactlyOnceWith([changed])
+    await cache.history.check()
+    expect(refresh).toHaveBeenCalledOnce()
+    expect(reads).not.toHaveBeenCalled()
+    stop()
+  })
+
+  it('recovers all missed edits, not just the last edited key', async () => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const writer = createGuardedStore('shared', 'rows')
+    const cache = createGuardedStore('shared', 'rows')
+    for (const id of ['a', 'b']) await writer.put(id, { id })
+    await cache.values()
+    const refresh = vi.fn()
+    cache.history.subscribe(vi.fn(), refresh)
+    for (const id of ['a', 'b']) await writer.put(id, { id, edited: true }, undefined, 'update')
+    await cache.history.check()
+    expect(refresh).toHaveBeenCalledExactlyOnceWith([{ id: 'a', edited: true }, { id: 'b', edited: true }])
+  })
+
+  it('discards the last edited identifier on single deletion, even without clear', async () => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const store = createGuardedStore('shared', 'rows')
+    await store.put(session.id, session)
+    await store.put(session.id, session, undefined, 'update')
+    await store.delete(session.id)
+    const metadata = await new Promise<unknown[]>(resolve => {
+      const request = indexedDB.open('shared')
+      request.onsuccess = () => {
+        const db = request.result
+        const values = db.transaction('_lifecycle').objectStore('_lifecycle').getAll()
+        values.onsuccess = () => { db.close(); resolve(values.result) }
+      }
+    })
+    expect(JSON.stringify(metadata)).not.toContain(session.id)
+  })
+
+  it('does not reread local edits on navigation after their acknowledgment', async () => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const store = createGuardedStore('shared', 'rows')
+    await store.put(session.id, session)
+    const refresh = vi.fn()
+    store.history.subscribe(vi.fn(), refresh)
+    await store.put(session.id, session, undefined, 'update')
+    await store.put(session.id, session, undefined, 'update')
+    const reads = vi.spyOn(IDBObjectStore.prototype, 'getAll')
+    await store.history.check()
+    expect(reads).not.toHaveBeenCalled()
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('does not publish rolled back edits or disclose a row deleted after an edit', async () => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const writer = createGuardedStore('shared', 'rows')
+    const cache = createGuardedStore('shared', 'rows')
+    await writer.put(session.id, session)
+    await cache.values()
+    const refresh = vi.fn()
+    const remove = vi.fn()
+    cache.history.subscribe(remove, refresh)
+    const put = IDBObjectStore.prototype.put
+    const fault = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (...args) {
+      if (this.name === 'rows') throw new Error('injected')
+      return put.apply(this, args)
+    })
+    await expect(writer.put(session.id, session, undefined, 'update')).rejects.toThrow()
+    fault.mockRestore()
+    await cache.history.check()
+    expect(refresh).not.toHaveBeenCalled()
+    await writer.put(session.id, session, undefined, 'update')
+    await writer.delete(session.id)
+    expect(await cache.history.check(session.id)).toBe(false)
+    expect(refresh).not.toHaveBeenCalled()
+    expect(remove).toHaveBeenCalledExactlyOnceWith(new Set())
+  })
+
   it('reconciles missed deletes once, without changing the full-clear epoch or reading texts', async () => {
     const { createGuardedStore } = await import('../data/guarded-store')
     const a = createGuardedStore('shared', 'rows')
