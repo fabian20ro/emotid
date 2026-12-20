@@ -165,14 +165,18 @@ function AppContent() {
   }, [completeCheckIn])
 
   const exportData = useCallback(async () => {
-    const json = await exportStoredUserDataJSON()
+    const { json, preferencesUnavailable } = await exportStoredUserDataJSON()
     const blob = new Blob([json], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
     anchor.href = url
     anchor.download = 'emot-id-data.json'
-    anchor.click()
-    URL.revokeObjectURL(url)
+    try {
+      anchor.click()
+      return { preferencesUnavailable }
+    } finally {
+      URL.revokeObjectURL(url)
+    }
   }, [])
 
   const clearData = useCallback(async () => {

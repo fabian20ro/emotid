@@ -14,7 +14,7 @@ interface PrivacyDataScreenProps {
   onBack: () => void
   onSaveSessionsChange: (enabled: boolean) => void
   onExternalAIChange: (enabled: boolean) => void
-  onExport: () => Promise<void>
+  onExport: () => Promise<{ preferencesUnavailable: boolean }>
   onClear: () => Promise<void>
   onResetPreferences: () => boolean
 }
@@ -24,7 +24,7 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
   const t = section('privacyData')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [pending, setPending] = useState<'export' | 'clear' | null>(null)
-  const [feedback, setFeedback] = useState<{ type: 'status' | 'alert'; key: 'exportSuccess' | 'dataError' | 'clearSuccess' | 'clearError' | 'resetError' } | null>(null)
+  const [feedback, setFeedback] = useState<{ type: 'status' | 'alert'; key: 'exportSuccess' | 'exportPartial' | 'dataError' | 'clearSuccess' | 'clearError' | 'resetError' } | null>(null)
   const closeConfirm = useCallback(() => {
     if (pending !== 'clear') setConfirmOpen(false)
   }, [pending])
@@ -35,8 +35,8 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
     setPending('export')
     setFeedback(null)
     try {
-      await onExport()
-      setFeedback({ type: 'status', key: 'exportSuccess' })
+      const { preferencesUnavailable } = await onExport()
+      setFeedback({ type: 'status', key: preferencesUnavailable ? 'exportPartial' : 'exportSuccess' })
     } catch {
       setFeedback({ type: 'alert', key: 'dataError' })
     } finally {

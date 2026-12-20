@@ -11,7 +11,7 @@ function renderPrivacy(overrides: Partial<React.ComponentProps<typeof PrivacyDat
     onBack: vi.fn(),
     onSaveSessionsChange: vi.fn(),
     onExternalAIChange: vi.fn(),
-    onExport: vi.fn().mockResolvedValue(undefined),
+    onExport: vi.fn().mockResolvedValue({ preferencesUnavailable: false }),
     onClear: vi.fn().mockResolvedValue(undefined),
     onResetPreferences: () => true,
     ...overrides,

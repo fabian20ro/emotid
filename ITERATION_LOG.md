@@ -4963,3 +4963,18 @@ choose the page independently and reveal a still-focused row after layout change
 Passed npm run check (1023 tests), strict TypeScript for changed specs, eight
 controlled race runs and 312 production Playwright cases without retries.
 Next: partial export when preferences are inaccessible (review F).
+
+### [2026-12-21] Export journal when preferences are unavailable (review F)
+
+#79 at 4473818: Pages 50683217221 and deployed smoke passed. Live 71/72:
+BodyRegionMap module returned HTTP 503 before Google preview. Direct recheck
+returned JavaScript with HTTP 200; independent full rerun passed 72/72.
+
+Red: three unit and four browser failures. Blocked storage getter prevented
+downloads; failed reads silently supplied defaults. Snapshot preferences once
+or mark them unavailable in JSON and EN/RO feedback. Both validated journal
+stores remain required. Normal v3 files retain their shape.
+
+Passed npm run check (1026 tests), strict TypeScript for the new spec and
+228 production Playwright cases without retries, including same-tab recovery.
+Next: verify deployment, then reassess Google eligibility copy (review E).

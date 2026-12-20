@@ -57,10 +57,13 @@ function get(key: StorageKey): string | null {
 
 export type PrivacyKey = 'saveSessions' | 'allowExternalAI'
 
+function isEnabled(value: string | null | undefined): boolean {
+  return value === null || value === 'true'
+}
+
 function enabled(key: PrivacyKey): boolean {
   try {
-    const value = getStorage()?.getItem(KEYS[key])
-    return value === null || value === 'true'
+    return isEnabled(getStorage()?.getItem(KEYS[key]))
   } catch {
     return false
   }
@@ -74,29 +77,32 @@ function set(key: StorageKey, value: string): void {
   }
 }
 
-function getPreferenceSnapshot(): PreferenceSnapshot {
-  const local = getStorage()
-  const dismissedHints: string[] = []
-  if (local) {
-    try {
-      for (let index = 0; index < local.length; index++) {
-        const key = local.key(index)
-        if (key?.startsWith(`${PREFIX}hint-`) && local.getItem(key) === 'true') {
-          dismissedHints.push(key.slice(`${PREFIX}hint-`.length))
-        }
+function getPreferenceSnapshot(): PreferenceSnapshot | null {
+  // Unlike UI fallbacks, exports must distinguish missing keys from failed reads.
+  try {
+    const local = getStorage()
+    if (!local) return null
+    const read = (key: StorageKey) => local.getItem(KEYS[key])
+    const dismissedHints: string[] = []
+    const length = local.length
+    for (let index = 0; index < length; index++) {
+      const key = local.key(index)
+      if (key === null) return null
+      if (key.startsWith(`${PREFIX}hint-`) && local.getItem(key) === 'true') {
+        dismissedHints.push(key.slice(`${PREFIX}hint-`.length))
       }
-    } catch {
-      // localStorage unavailable
     }
-  }
-  return {
-    model: get('model'),
-    language: get('language') === 'ro' ? 'ro' : 'en',
-    saveSessions: enabled('saveSessions'),
-    dimensionalAxisHintSeen: get('dimensionalAxisHintSeen') === 'true',
-    allowExternalAI: enabled('allowExternalAI'),
-    theme: get('theme') === 'dark' ? 'dark' : 'light',
-    dismissedHints: dismissedHints.sort(),
+    return {
+      model: read('model'),
+      language: read('language') === 'ro' ? 'ro' : 'en',
+      saveSessions: isEnabled(read('saveSessions')),
+      dimensionalAxisHintSeen: read('dimensionalAxisHintSeen') === 'true',
+      allowExternalAI: isEnabled(read('allowExternalAI')),
+      theme: read('theme') === 'dark' ? 'dark' : 'light',
+      dismissedHints: dismissedHints.sort(),
+    }
+  } catch {
+    return null
   }
 }
 

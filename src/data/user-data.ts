@@ -8,13 +8,14 @@ export interface UserDataExport {
   exportedAt: string
   sessions: Session[]
   chainEntries: ChainAnalysisEntry[]
-  preferences: PreferenceSnapshot
+  preferences: PreferenceSnapshot | null
+  preferencesUnavailable?: true
 }
 
 export function buildUserDataExport(
   sessions: Session[],
   chainEntries: ChainAnalysisEntry[],
-  preferences: PreferenceSnapshot = storage.getPreferenceSnapshot(),
+  preferences: PreferenceSnapshot | null = storage.getPreferenceSnapshot(),
   exportedAt = new Date().toISOString(),
 ): UserDataExport {
   return {
@@ -23,21 +24,18 @@ export function buildUserDataExport(
     sessions,
     chainEntries,
     preferences,
+    ...(preferences === null && { preferencesUnavailable: true as const }),
   }
 }
 
-export function exportUserDataJSON(
-  sessions: Session[],
-  chainEntries: ChainAnalysisEntry[],
-  preferences?: PreferenceSnapshot,
-): string {
-  return JSON.stringify(buildUserDataExport(sessions, chainEntries, preferences), null, 2)
-}
-
-export async function exportStoredUserDataJSON(): Promise<string> {
+export async function exportStoredUserDataJSON() {
   const [sessions, chainEntries] = await Promise.all([
     getAllSessions(),
     getAllChainAnalyses(),
   ])
-  return exportUserDataJSON(sessions, chainEntries)
+  const data = buildUserDataExport(sessions, chainEntries)
+  return {
+    json: JSON.stringify(data, null, 2),
+    preferencesUnavailable: data.preferencesUnavailable === true,
+  }
 }
