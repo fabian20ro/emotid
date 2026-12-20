@@ -81,6 +81,16 @@ export function ChainAnalysis({
   const saving = draft.status === 'saving'
   const hasDraft = Object.values(fields).some(Boolean)
   const [confirmOpen, setConfirmOpen] = useState<'delete' | 'discard' | null>(null)
+  const savedHeading = useRef<HTMLHeadingElement>(null)
+  const wasSaved = useRef(saved)
+  useLayoutEffect(() => {
+    const justSaved = saved && !wasSaved.current
+    wasSaved.current = saved
+    if (justSaved && !confirmOpen && document.activeElement === document.body) {
+      focusDestination(savedHeading.current)
+    }
+  }, [saved, confirmOpen])
+  const deleteDescription = hasDraft && !saving ? `${chainT.confirmBody} ${chainT.draftStays}` : chainT.confirmBody
   const [clearing, setClearing] = useState(false)
   const [clearError, setClearError] = useState(false)
   const clearTriggerRef = useRef<HTMLButtonElement>(null)
@@ -180,9 +190,9 @@ export function ChainAnalysis({
           </button>}
         </form>
       ) : (
-        <section className="guided-success" aria-live="polite">
-          <h2>{chainT.savedTitle}</h2>
-          <p>{chainT.saved}</p>
+        <section className="guided-success">
+          <h2 ref={savedHeading} tabIndex={-1} aria-describedby="exercise-saved-message">{chainT.savedTitle}</h2>
+          <p id="exercise-saved-message">{chainT.saved}</p>
           <button type="button" onClick={onClose} className="primary-button">{chainT.done}</button>
         </section>
       ))}
@@ -215,7 +225,7 @@ export function ChainAnalysis({
           }}
         >
           <h2 id="clear-chain-title">{confirmOpen === 'discard' ? chainT.discardTitle : selectedId ? chainT.deleteOneTitle : chainT.confirmTitle}</h2>
-          <p id="clear-chain-description">{confirmOpen === 'discard' ? chainT.discardBody : selectedId ? chainT.deleteOneBody : chainT.confirmBody}</p>
+          <p id="clear-chain-description">{confirmOpen === 'discard' ? chainT.discardBody : selectedId ? chainT.deleteOneBody : deleteDescription}</p>
           {clearError && <p className="privacy-feedback" role="alert">{chainT.clearError}</p>}
           <div className="confirm-dialog-actions">
             <button ref={cancelRef} type="button" className="secondary-button" disabled={clearing} onClick={closeConfirm}>{chainT.cancel}</button>
