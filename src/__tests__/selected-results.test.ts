@@ -19,6 +19,23 @@ it('distinguishes explicit fit from old automatic values after decoding', () => 
   expect(() => decodeSessions([{ ...old, explicitFit: 'true' }])).toThrow()
 })
 
+it('keeps partial words in detail and body observations without unlocking word summaries', () => {
+  const choice = { selectedResultIds: ['gratitude'] }
+  const firstTwo = ['a', 'b'].map(id => addReflectionDetail({ ...base, id }, choice))
+  const [partial] = decodeSessions([addReflectionDetail(base, { ...choice, reflectionAnswer: 'partly' })])
+  expect(getSessionResults(partial).map(word => word.id)).toEqual(['gratitude'])
+  const summary = getJournalSummary([...firstTwo, partial])
+  expect(summary.evidence).toEqual({ vocabulary: false, valence: false, somatic: true })
+  expect(summary.somatic.totalSomaticSessions).toBe(3)
+  expect(summary.vocab.topActiveEmotions[0].count).toBe(2)
+  expect(summary.valence).toMatchObject({ entries: 2, total: 2 })
+
+  const confirmed = addReflectionDetail(partial, { ...choice, reflectionAnswer: 'yes' })
+  expect(getJournalSummary([...firstTwo, confirmed]).evidence).toEqual({
+    vocabulary: true, valence: true, somatic: true,
+  })
+})
+
 it.each([undefined, 'partly'] as const)('counts only explicitly chosen words with fit %s', reflectionAnswer => {
   const session = { ...base, reflectionAnswer, selectedResultIds: ['gratitude'] }
   expect(decodeSessions([session])).toEqual([session])
