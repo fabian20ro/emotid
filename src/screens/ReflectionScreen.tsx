@@ -309,6 +309,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
         {aiLink ? (
           <div className="external-ai-action">
             <p id="ai-preview">
+              {fit === 'partly' && <>{analyzeT.aiPartialFit}{' '}</>}
               <strong>{analyzeT.aiDisclosure}</strong>{' '}
               <span>{new URL(aiLink).searchParams.get('q')}</span>
             </p>

@@ -33,6 +33,7 @@
     "exploreAI": "Explorează în Google AI Mode",
     "aiPrompt": "Simt {emotions}. Ce înseamnă această emoție și cum o pot înțelege mai bine?",
     "aiPromptMultiple": "Simt o combinație de {emotions}. Cum se leagă aceste emoții și ce ar putea însemna?",
+    "aiPartialFit": "Ai ales „Parțial”. „Simt” este formularea standard pentru această căutare.",
     "aiDisclosure": "Dacă deschizi linkul, trimiți la Google această întrebare:",
     "aiChooseWords": "Când bifezi un cuvânt, îl adaugi la reflecția ta. Linkul către Google AI Mode apare pentru cuvintele bifate sau dacă spui că toate ți se potrivesc.",
     "aiWarning": "Aceasta va căuta informații generale online. Rezultatele nu înlocuiesc sprijinul profesional.",
