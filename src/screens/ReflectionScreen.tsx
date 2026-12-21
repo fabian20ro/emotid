@@ -280,6 +280,21 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
                 )
               })}
             </div>
+            {results.length > 1 && (
+              <details className="need-sources">
+                <summary>{t.needSources}</summary>
+                <p>{t.needSourcesHint}</p>
+                <dl>
+                  {needs.map(need => (
+                    <div key={need}>
+                      <dt>{needOptions[need][language]}</dt>
+                      <dd>{results.filter(result => result.needId === need)
+                        .map(result => displayLabel(result.label[language])).join(', ')}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            )}
           </fieldset>
         )}
 

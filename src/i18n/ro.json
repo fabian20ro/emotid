@@ -353,6 +353,8 @@
     "need": "Ce te-ar putea ajuta",
     "needPrompt": "Ce te-ar putea ajuta cel mai mult acum?",
     "needHint": "Păstrează sugestia care se potrivește cel mai bine sau lasă întrebarea deschisă.",
+    "needSources": "De unde vin sugestiile?",
+    "needSourcesHint": "Aplicația asociază unele cuvinte cu posibile nevoi. Tu decizi dacă ți se potrivește ceva.",
     "nextStep": "Încearcă un pas mic",
     "done": "Gata pentru acum",
     "exploreMore": "Explorează mai mult",

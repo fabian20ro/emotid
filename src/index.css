@@ -591,8 +591,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .meaning-block { margin: 10px 0; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 11px; }
 .meaning-block svg { color: var(--coral); margin-top: 2px; }
 .meaning-block h2 { margin: 0; font-size: 14px; }
-.meaning-block summary { min-height: 48px; padding-block: 12px; color: var(--teal); cursor: pointer; font-weight: 680; overflow-wrap: anywhere; }
-.meaning-block summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.meaning-block summary, .need-sources summary { min-height: 48px; padding-block: 12px; color: var(--teal); cursor: pointer; font-weight: 680; overflow-wrap: anywhere; }
+.meaning-block summary:focus-visible, .need-sources summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.need-sources { margin-top: 6px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.need-sources p, .need-sources dl, .need-sources dd { margin: 0; color: var(--ink-muted); }
+.need-sources dt { margin-top: 8px; color: var(--ink); font-weight: 700; }
 .meaning-block details + details { border-top: 1px solid var(--line); }
 .meaning-block details p { margin: 0 0 12px; }
 .meaning-block p { margin: 5px 0 0; color: var(--ink-muted); font-size: 14px; line-height: 1.45; }

@@ -184,6 +184,20 @@ describe('ReflectionScreen word ownership', () => {
 })
 
 describe('ReflectionScreen need selection', () => {
+  it('explains shared and distinct suggestions without choosing or saving a need', async () => {
+    const user = userEvent.setup()
+    const { onSave } = renderReflection([
+      result('tired', 'rest'), result('sad', 'support'), result('drained', 'rest'), result('curious'),
+    ])
+    await user.click(screen.getByRole('button', { name: 'Explore further' }))
+    await user.click(screen.getByText(en.reflectionScreen.needSources))
+    expect(screen.getAllByRole('term').map(el => el.textContent)).toEqual([needOptions.rest.en, needOptions.support.en])
+    expect(screen.getAllByRole('definition').map(el => el.textContent)).toEqual(['tired, drained', 'sad'])
+    expect(screen.queryByRole('button', { pressed: true })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Done for now' }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ selectedNeed: undefined }))
+  })
+
   it.each(['quick', 'affect'] as const)('can remove a pending need from the %s result without losing fit', async route => {
     const user = userEvent.setup()
     const { onSave } = renderReflection([result('anxiety', 'grounding')], { route })

@@ -5049,3 +5049,15 @@ Passed npm run check (1028 tests), strict spec types and 184 production
 Playwright cases without retries. Both engines, EN/RO, both themes, 320px
 screenshots and exact URL checks before and after switching to Yes.
 Next: prototype optional need provenance for multiple emotions (review H).
+
+### [2026-12-21] Optional need sources (review H)
+
+Pages 50800900029 deployed 5b1342d; smoke and 72/72 live regressions passed.
+Red: a unit test and both browser engines lacked the disclosure. On request,
+show the current words associated with each suggested need for multi-result
+exploration only. No new associations, preselection or persistence changes.
+
+Passed npm run check (1029 tests), strict specs and 314 production browser
+cases without retries. Both engines, EN/RO, both themes, 320px screenshots,
+shared and distinct sources, filtering and Happy + Sad attribution.
+Next: verify deployment, then reassess compatible dependency fixes and review.
