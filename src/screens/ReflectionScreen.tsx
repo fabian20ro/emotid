@@ -408,7 +408,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
       ) : (
         <>
           {multipleSuggestions ? (
-            <fieldset className="emotion-heading result-options" tabIndex={-1}>
+            <fieldset className="emotion-heading result-options" tabIndex={-1} disabled={finishState === 'saving'}>
               <legend>{t.chooseWords}</legend>
               {completion.results.map((result, index) => (
                 <label key={result.id} className="result-choice">
@@ -427,7 +427,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
           )}
           {!rejected && named && actions}
 
-          <fieldset className="fit-check">
+          <fieldset className="fit-check" disabled={finishState === 'saving'}>
             <legend>{fitPrompt}</legend>
             <div>
               {(['yes', 'partly', 'no'] as const).map((answer) => (
