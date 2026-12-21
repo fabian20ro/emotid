@@ -25,6 +25,19 @@ function session(index: number, overrides: Partial<Session> = {}): Session {
 }
 
 describe('Journal evidence policy', () => {
+  it('schedules only eligible numeric entries, including the next start after clock rollback', () => {
+    const future = session(1, { timestamp: NOW + 100 })
+    const ignored = [
+      session(2, { timestamp: NOW - 7 * 86400000 }),
+      session(3, { timestamp: NOW + 1, reflectionAnswer: 'no' }),
+      session(4, { timestamp: NOW + 2, results: [{ ...future.results[0], valence: undefined }] }),
+    ]
+    expect(getJournalSummary(ignored, NOW).nextChangeAt).toBeUndefined()
+    const sessions = [session(0), future, ...ignored]
+    expect(getJournalSummary(sessions, NOW).nextChangeAt).toBe(future.timestamp)
+    expect(getJournalSummary(sessions, future.timestamp).nextChangeAt).toBe(NOW + 7 * 86400000)
+  })
+
   it('returns only the displayed aggregates, without unused historical buckets or milestones', () => {
     expect(getJournalSummary([], NOW)).toEqual({
       vocab: { totalSessions: 0, uniqueEmotionCount: 0, topActiveEmotions: [] },

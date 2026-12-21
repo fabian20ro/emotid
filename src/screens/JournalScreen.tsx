@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { focusDestination } from '../utils/focusDestination'
 import { ArrowRight, GitBranch, LockKeyhole } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
@@ -26,6 +26,30 @@ interface JournalScreenProps {
   onOpenChain: (view?: 'entries') => void
 }
 
+function useJournalSummary(sessions: Session[]) {
+  const [snapshot, setSnapshot] = useState(() => ({ sessions, summary: getJournalSummary(sessions) }))
+  if (snapshot.sessions !== sessions) {
+    setSnapshot({ sessions, summary: getJournalSummary(sessions) })
+  }
+
+  useEffect(() => {
+    const refresh = () => setSnapshot({ sessions, summary: getJournalSummary(sessions) })
+    const resume = () => { if (!document.hidden) refresh() }
+    document.addEventListener('visibilitychange', resume)
+    window.addEventListener('pageshow', resume)
+    const { nextChangeAt } = snapshot.summary
+    // Future timestamps after a clock correction can exceed the browser timer limit.
+    const timer = nextChangeAt === undefined ? undefined
+      : window.setTimeout(refresh, Math.min(nextChangeAt - Date.now(), 2_147_483_647))
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', resume)
+      window.removeEventListener('pageshow', resume)
+    }
+  }, [sessions, snapshot.summary])
+  return snapshot.summary
+}
+
 export function JournalScreen({ returnId, pagination, sessions, loading, chainEntries, chainLoading, chainError = false, error = false, saveSessions, onOpenSession, onOpenChain }: JournalScreenProps) {
   const returnRow = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -45,8 +69,7 @@ export function JournalScreen({ returnId, pagination, sessions, loading, chainEn
   const { language, section } = useLanguage()
   const t = section('journalScreen')
   const historyT = section('history')
-  const [now] = useState(() => Date.now())
-  const { vocab, valence, somatic, evidence } = useMemo(() => getJournalSummary(sessions, now), [sessions, now])
+  const { vocab, valence, somatic, evidence } = useJournalSummary(sessions)
   const entryCount = (n: number) => `${n} ${countForm(n, language, historyT.vocabSessions)}`
   const hasSummaryEvidence = evidence.vocabulary || evidence.valence || evidence.somatic
   const latestExercise = chainLoading || chainError ? undefined : getLatestChainEntry(chainEntries)

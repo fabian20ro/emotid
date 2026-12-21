@@ -9,6 +9,7 @@ export function getJournalSummary(sessions: readonly Session[], nowMs = Date.now
   const words = new Map<string, { id: string; label: Session['results'][number]['label']; count: number }>()
   const regions = new Map<string, number>()
   const valence = { entries: 0, pleasant: 0, neutral: 0, unpleasant: 0, total: 0 }
+  let nextChangeAt = Infinity
   let totalSessions = 0
   let totalSomaticSessions = 0
 
@@ -32,13 +33,18 @@ export function getJournalSummary(sessions: readonly Session[], nowMs = Date.now
       if (word) word.count++
       else words.set(id, { id, label, count: 1 })
 
-      if (!recent || value === undefined || !Number.isFinite(value)) continue
+      if (value === undefined || !Number.isFinite(value)) continue
+      if (session.timestamp > nowMs) nextChangeAt = Math.min(nextChangeAt, session.timestamp)
+      if (!recent) continue
       valence.total++
       if (value > 0.1) valence.pleasant++
       else if (value < -0.1) valence.unpleasant++
       else valence.neutral++
     }
-    if (valence.total > previousTotal) valence.entries++
+    if (valence.total > previousTotal) {
+      valence.entries++
+      nextChangeAt = Math.min(nextChangeAt, session.timestamp + SEVEN_DAYS_MS)
+    }
   }
 
   const topActiveEmotions = Array.from(words.values())
@@ -49,6 +55,7 @@ export function getJournalSummary(sessions: readonly Session[], nowMs = Date.now
     .slice(0, 3)
 
   return {
+    nextChangeAt: Number.isFinite(nextChangeAt) ? nextChangeAt : undefined,
     vocab: { totalSessions, uniqueEmotionCount: words.size, topActiveEmotions },
     valence,
     somatic: { totalSomaticSessions, regionFrequencies },
