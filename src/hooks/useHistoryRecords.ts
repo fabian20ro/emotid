@@ -3,7 +3,11 @@ import type { createGuardedStore } from '../data/guarded-store'
 
 type History = ReturnType<typeof createGuardedStore>['history']
 
-export function useHistoryRecords<T extends { id: string }>(
+function newestFirst(a: { timestamp?: number }, b: { timestamp?: number }) {
+  return (b.timestamp ?? 0) - (a.timestamp ?? 0)
+}
+
+export function useHistoryRecords<T extends { id: string; timestamp?: number }>(
   load: () => Promise<T[]>, history: History, decodeEdits?: (rows: unknown[]) => T[],
 ) {
   const [records, setRecords] = useState<T[]>([])
@@ -30,11 +34,12 @@ export function useHistoryRecords<T extends { id: string }>(
       }
       if (hydrating) retained = keys
       setRecords(previous => previous.filter(record => keys.has(record.id)))
-    }, decodeEdits ? rows => {
+    }, decodeEdits ? (rows, additions) => {
       const updates = new Map(decodeEdits(rows).map(row => [row.id, row]))
       if (hydrating) updates.forEach((row, id) => edits.set(id, row))
-      // Only replace existing rows. A delayed read must never recreate a deletion.
-      setRecords(previous => previous.map(record => updates.get(record.id) ?? record))
+      setRecords(previous => additions
+        ? [...updates.values(), ...previous.filter(record => !updates.has(record.id))].sort(newestFirst)
+        : previous.map(record => updates.get(record.id) ?? record))
     } : undefined)
     load().then(loaded => {
       if (!active || started !== generation.current) return
@@ -44,7 +49,7 @@ export function useHistoryRecords<T extends { id: string }>(
       setRecords(previous => {
         if (!snapshot && !previous.length) return current
         const ids = new Set(previous.map(record => record.id))
-        return [...previous, ...current.filter(record => !ids.has(record.id) && (!snapshot || snapshot.has(record.id)))]
+        return [...previous, ...current.filter(record => !ids.has(record.id) && (!snapshot || snapshot.has(record.id)))].sort(newestFirst)
       })
     }).catch(() => {
       if (active && started === generation.current) setError(true)
@@ -63,7 +68,7 @@ export function useHistoryRecords<T extends { id: string }>(
     await write()
     if (revision !== changes.current && !await history.check(record.id)) return
     if (started === generation.current) {
-      setRecords(previous => [record, ...previous.filter(item => item.id !== record.id)])
+      setRecords(previous => [record, ...previous.filter(item => item.id !== record.id)].sort(newestFirst))
       // One successful write does not prove that the rest of the history is readable.
       if (error) setReload(previous => previous + 1)
     }

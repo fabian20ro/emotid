@@ -4,8 +4,8 @@ const META = '_lifecycle'
 const EPOCH = 'epoch'
 const DELETION = 'lastDeletion'
 const EDIT = 'lastEdit'
-type Edit = { revision: number; key?: string }
-type EditListener = (rows: unknown[]) => void
+type Edit = { revision: number; key?: string; created?: boolean }
+type EditListener = (rows: unknown[], additions?: boolean) => void
 type HistoryListener = (keys: ReadonlySet<IDBValidKey> | null) => void
 
 export class StaleStorageError extends Error {
@@ -27,6 +27,8 @@ export function createGuardedStore(database: string, records: string, canPut = (
   const editListeners = new Set<EditListener>()
   const pendingEdits = new Set<string>()
   let seenEdit = 0
+  let checkSequence = 0
+  let applied = 0
 
   const open = () => {
     if (getStorageInvalidation()) return Promise.reject(new StaleStorageError())
@@ -137,6 +139,7 @@ export function createGuardedStore(database: string, records: string, canPut = (
     try {
       await initialize()
       const expectedEpoch = epoch
+      const sequence = ++checkSequence
       const current = await transact<string | undefined>('readonly', (store, meta) => {
         if (id !== undefined) lookup = store.getKey(id)
         if (editListeners.size) {
@@ -158,12 +161,16 @@ export function createGuardedStore(database: string, records: string, canPut = (
         }
         return revision
       })
+      // Deletion can leave the edit revision unchanged. Ignore older snapshots
+      // delivered after a newer check or a local deletion.
+      if (sequence < applied || expectedEpoch !== epoch) return false
+      applied = sequence
       if (keys && (current !== deletion || (lookup && lookup.result === undefined))) {
         deletion = current
         const remaining = new Set(keys.result)
         listeners.forEach(listener => listener(remaining))
       }
-      if (expectedEpoch === epoch && (edit?.revision ?? 0) >= seenEdit) {
+      if ((edit?.revision ?? 0) >= seenEdit) {
         const updates = all ? all.result : Array.from(rows, ([key, request]) => {
           if (request.result === undefined) return undefined
           if ((request.result as { id?: string })?.id !== key) throw new Error('Invalid stored record identity')
@@ -171,7 +178,12 @@ export function createGuardedStore(database: string, records: string, canPut = (
         }).filter(row => row !== undefined)
         // A physically committed local edit may still be awaiting acknowledgment.
         const confirmed = updates.filter(row => !pendingEdits.has((row as { id: string }).id))
-        if (confirmed.length) editListeners.forEach(listener => listener(confirmed))
+        if (confirmed.length) editListeners.forEach(listener => {
+          if (all) listener(confirmed, true)
+          else if (edit?.created && edit.revision > seenEdit) {
+            for (const row of confirmed) listener([row], (row as { id: string }).id === edit.key)
+          } else listener(confirmed)
+        })
         seenEdit = edit?.revision ?? 0
       }
       return !lookup || lookup.result !== undefined
@@ -209,10 +221,10 @@ export function createGuardedStore(database: string, records: string, canPut = (
         return
       }
       let writtenRevision = 0
-      if (mode === 'update') pendingEdits.add(key)
+      pendingEdits.add(key)
       try {
         await transact('readwrite', (store, meta) => {
-          const previous = mode === 'update' ? meta.get(EDIT) : undefined
+          const previous = meta.get(EDIT)
           // Check, edit and advance the marker under the same lock.
           const lookup = store.getKey(key)
           lookup.onsuccess = () => {
@@ -223,22 +235,18 @@ export function createGuardedStore(database: string, records: string, canPut = (
             }
             try {
               put(store)
-              if (previous) {
-                writtenRevision = (previous.result?.revision ?? 0) + 1
-                meta.put({ revision: writtenRevision, key }, EDIT)
-              }
+              writtenRevision = (previous.result?.revision ?? 0) + 1
+              meta.put({ revision: writtenRevision, key, created: mode === 'create' }, EDIT)
             } catch { store.transaction.abort() }
           }
           return lookup
         }, signal)
       } finally {
-        if (mode === 'update') pendingEdits.delete(key)
+        pendingEdits.delete(key)
       }
-      if (mode === 'update') {
-        // Never skip an unseen peer revision just because our own write committed.
-        if (writtenRevision === seenEdit + 1) seenEdit = writtenRevision
-        announceStorageChange('edited')
-      }
+      // Never skip an unseen peer revision just because our own write committed.
+      if (writtenRevision === seenEdit + 1) seenEdit = writtenRevision
+      announceStorageChange('edited')
     },
     async delete(key: string) {
       await initialize()
@@ -250,6 +258,7 @@ export function createGuardedStore(database: string, records: string, canPut = (
         }
         return store.delete(key)
       })
+      applied = ++checkSequence
       announceStorageChange('erased')
     },
     async clear() {

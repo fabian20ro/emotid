@@ -1,3 +1,4 @@
+import { failSecondSessionWrite } from '../acceptance/save-recovery.mjs'
 import { ACCEPTANCE_HOOKS, ACCEPTANCE_SELECTORS } from '../acceptance/selectors.mjs'
 
 async function openArrival({ page, activate, expectVisible }) {
@@ -107,15 +108,7 @@ export const JOURNEYS = Object.freeze({
   j6: async (context) => {
     const { page, language, resetState, activate, expectVisible, assert } = context
     await resetState(page, language)
-    await page.evaluate(() => {
-      const originalPut = IDBObjectStore.prototype.put
-      let attempts = 0
-      IDBObjectStore.prototype.put = function put(value, key) {
-        attempts += 1
-        if (attempts === 2) throw new DOMException('Simulated local save failure', 'QuotaExceededError')
-        return originalPut.call(this, value, key)
-      }
-    })
+    await page.evaluate(failSecondSessionWrite)
     await activate(page.getByTestId('quick-feeling-anxiety'))
     await activate(page.getByTestId('quick-continue'))
     await activate(page.getByRole('button', { name: /done for now|gata pentru acum/i }))

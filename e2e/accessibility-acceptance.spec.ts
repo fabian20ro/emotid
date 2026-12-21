@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { failSecondSessionWrite } from '../scripts/acceptance/save-recovery.mjs'
 import { openApp, openArrival } from './helpers'
 
 async function expectScreenSemantics(page: Page, heading: RegExp, navigation = true) {
@@ -104,17 +105,7 @@ test.describe('Critical journey semantics and focus', () => {
   }
 
   test('save recovery focuses the new context and limits urgent announcements', async ({ page }) => {
-    await page.addInitScript(() => {
-      const originalPut = IDBObjectStore.prototype.put
-      let attempts = 0
-      IDBObjectStore.prototype.put = function put(value: unknown, key?: IDBValidKey) {
-        attempts += 1
-        if (attempts === 2) {
-          throw new DOMException('Simulated local save failure', 'QuotaExceededError')
-        }
-        return originalPut.call(this, value, key)
-      }
-    })
+    await page.addInitScript(failSecondSessionWrite)
     await openApp(page)
     await page.getByTestId('quick-feeling-anxiety').click()
     await page.getByTestId('quick-continue').click()

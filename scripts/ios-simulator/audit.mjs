@@ -4,6 +4,7 @@ import {
   ACCEPTANCE_RESULTS,
   validateAcceptanceAdapter,
 } from '../acceptance/contract.mjs'
+import { failSecondSessionWrite } from '../acceptance/save-recovery.mjs'
 import { ACCEPTANCE_SELECTORS } from '../acceptance/selectors.mjs'
 
 const RUN_PARAMETER = 'ios-simulator-run'
@@ -888,15 +889,7 @@ async function runWordIntermediate(driver, copy) {
 }
 
 async function runSaveRetry(driver, copy) {
-  await driver.execute(`
-    const originalPut = IDBObjectStore.prototype.put
-    let attempts = 0
-    IDBObjectStore.prototype.put = function (...args) {
-      attempts += 1
-      if (attempts === 2) throw new DOMException('Simulated local save failure', 'QuotaExceededError')
-      return Reflect.apply(originalPut, this, args)
-    }
-  `)
+  await driver.execute(`(${failSecondSessionWrite})()`)
   await click(driver, 'css selector', '[data-testid="quick-feeling-anxiety"]')
   await click(driver, 'css selector', '[data-testid="quick-continue"]')
   await driver.waitForElement('css selector', '[data-testid="reflection-screen"]')
