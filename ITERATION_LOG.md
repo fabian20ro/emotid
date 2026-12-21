@@ -5080,3 +5080,15 @@ Passed npm run check (1030 tests), strict specs and 318 production cases
 without retries after correcting the keyboard focus test. Both engines,
 EN/RO, both themes, mouse, touch and keyboard. Additional local hit-test
 probe: 114/114 centers per engine. Next: lock edits during finalization (D).
+
+### [2026-12-21] Lock reflection edits during finalization (review D)
+
+Pages 50832337631 deployed db74590; smoke and 72/72 live regressions passed.
+Red: a unit test and ten browser cases found enabled controls during finish.
+Disable the word and fit fieldsets only during finalization, including retry.
+Keep automatic saves editable and unlock after a failed finish on return.
+
+Passed npm run check (1032 tests), strict spec types and 324 production
+Playwright cases without retries. Both engines, EN/RO, both themes, delayed
+acknowledgments, failed writes, retry, write counts and journal reload.
+Next: clarify group fit responses for unchecked suggestions (review G).

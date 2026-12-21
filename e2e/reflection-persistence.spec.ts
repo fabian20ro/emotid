@@ -3,7 +3,7 @@ import {
   SESSION_WRITE_TIMEOUT_MS,
   type SessionWriteDiagnostic,
 } from '../src/features/check-in/workflow/session-write-coordinator'
-import { completeQuick, finishReflection, openApp, openArrival, pressTab, recordCounts, revealRecent } from './helpers'
+import { completeQuick, finishReflection, openApp, openArrival, openChestWarmthSuggestions, pressTab, recordCounts, revealRecent } from './helpers'
 import { expectAccessibleTextContrast } from './contrast'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
@@ -151,6 +151,38 @@ test.describe('Reflection persistence trust', () => {
   }
 
   for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+    for (const retry of [false, true]) test(`finalization preserves the checked word until acknowledged (retry=${retry}, ${language}/${theme})`, async ({ page }) => {
+      const copy = language === 'en' ? en : ro
+      const t = copy.reflectionScreen
+      await failSessionWriteAttempts(page, retry ? [3] : [])
+      await holdTransactionCompletions(page, retry ? 3 : 2)
+      await openChestWarmthSuggestions(page, language, theme)
+      const saved = () => expect(page.locator('.session-save-status')).toContainText(t.baseSaved)
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      await saved()
+      const words = page.getByRole('checkbox')
+      await words.last().check()
+      await saved()
+      await button(t.done).click()
+      if (retry) await button(t.retrySave).click()
+      await expect.poll(() => page.evaluate(() => (window as InstrumentedWindow).__pendingSessionTransactions)).toBe(1)
+      await expect(words.first()).toBeDisabled()
+      await expect(words.last()).toBeDisabled()
+      await expect(button(t.no)).toBeDisabled()
+      await page.locator('.result-choice').first().click({ force: true })
+      await button(t.no).evaluate(el => (el as HTMLButtonElement).click())
+      await expect(words.first()).not.toBeChecked()
+      await expect(words.last()).toBeChecked()
+      await page.evaluate(() => (window as InstrumentedWindow).__releaseSessionTransactions())
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      expect(await putAttempts(page)).toBe(retry ? 4 : 3)
+      await page.reload()
+      await button(copy.navigation.journal).click()
+      const entry = page.locator('.journal-list button')
+      await expect(entry).toHaveCount(1)
+      await expect(entry.locator('strong')).toHaveText(language === 'en' ? /^gratitude$/i : /^recunoștință$/i)
+    })
+
     test(`one private quick reflection leaves saving on (${language}/${theme})`, async ({ page, context }, testInfo) => {
       const copy = language === 'en' ? en : ro
       const name = language === 'en' ? 'Just this time, without saving' : 'Doar acum, fără salvare'
@@ -232,6 +264,7 @@ test.describe('Reflection persistence trust', () => {
     await completeQuick(page, 'anxiety')
 
     await expect(page.locator('.session-save-status')).toContainText('Saving your reflection')
+    await expect(page.getByRole('button', { name: 'Yes', exact: true })).toBeEnabled()
     await expect.poll(() => putAttempts(page)).toBe(1)
     await expect.poll(() => page.evaluate(
       () => (window as InstrumentedWindow).__pendingSessionTransactions,
@@ -246,6 +279,7 @@ test.describe('Reflection persistence trust', () => {
     })
 
     await expect(page.getByTestId('reflection-screen')).toHaveAttribute('aria-busy', 'true')
+    await expect(page.getByRole('button', { name: 'Yes', exact: true })).toBeDisabled()
     await expect.poll(() => putAttempts(page)).toBe(2)
     await expect.poll(() => page.evaluate(
       () => (window as InstrumentedWindow).__pendingSessionTransactions,

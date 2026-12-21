@@ -97,6 +97,58 @@ function renderReflection(
 }
 
 describe('ReflectionScreen word ownership', () => {
+  it('unlocks the result after returning from exploration during a failed finish', async () => {
+    const user = userEvent.setup()
+    const pending = deferred<ReflectionSaveOutcome>()
+    const { onFitChange, onReturn } = renderReflection([result('love'), result('gratitude')], {
+      route: 'body', onSave: () => pending.promise,
+    })
+    const button = (name: string) => screen.getByRole('button', { name, exact: true })
+    await user.click(button('Explore further'))
+    await user.click(button('Done for now'))
+    await user.click(button('Back'))
+    const word = screen.getByRole('checkbox', { name: 'love' })
+    expect(word).toBeDisabled()
+    expect(button('Yes')).toBeDisabled()
+    await act(async () => pending.reject(new Error('blocked')))
+    expect(onReturn).not.toHaveBeenCalled()
+    await user.click(word)
+    await user.click(button('Yes'))
+    expect(onFitChange).toHaveBeenLastCalledWith({ selectedResultIds: ['love'], reflectionAnswer: 'yes' })
+  })
+
+  it('locks fit and words only during finalization, including a retry', async () => {
+    const user = userEvent.setup()
+    const first = deferred<ReflectionSaveOutcome>()
+    const retry = deferred<ReflectionSaveOutcome>()
+    const { onSave, onFitChange, onReturn } = renderReflection([result('love'), result('gratitude')], {
+      route: 'body', saveState: 'saving', onSave: () => first.promise,
+    })
+    const word = () => screen.getByRole('checkbox', { name: 'gratitude' })
+    const answer = (name: string) => screen.getByRole('button', { name, exact: true })
+    await user.click(word())
+    await user.click(answer('Yes'))
+    await user.click(answer('Done for now'))
+    const checkLock = async () => {
+      expect(word()).toBeDisabled()
+      expect(answer('Not really')).toBeDisabled()
+      await user.click(word())
+      await user.click(answer('Not really'))
+      expect(word()).toBeChecked()
+      expect(answer('Yes')).toHaveAttribute('aria-pressed', 'true')
+      expect(onFitChange).toHaveBeenCalledTimes(2)
+    }
+    await checkLock()
+    await act(async () => first.reject(new Error('blocked')))
+    expect(onReturn).not.toHaveBeenCalled()
+    onSave.mockReturnValueOnce(retry.promise)
+    await user.click(answer('Try saving again'))
+    await checkLock()
+    expect(onSave.mock.calls[1][0]).toEqual(onSave.mock.calls[0][0])
+    await act(async () => retry.resolve('saved'))
+    expect(onReturn).toHaveBeenCalledOnce()
+  })
+
   it('keeps the preview and submitted need aligned until a failed write can be retried', async () => {
     const user = userEvent.setup()
     let fail!: (error: Error) => void
