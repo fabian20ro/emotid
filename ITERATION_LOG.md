@@ -5061,3 +5061,22 @@ Passed npm run check (1029 tests), strict specs and 314 production browser
 cases without retries. Both engines, EN/RO, both themes, 320px screenshots,
 shared and distinct sources, filtering and Happy + Sad attribution.
 Next: verify deployment, then reassess compatible dependency fixes and review.
+
+### [2026-12-21] Cross-review after #86
+
+Pages 50825223290 deployed c93af76. Smoke and 72/72 live regressions passed
+without retries. No compatible fixes for three moderate development alerts;
+production audit clean. Four independent reviewers, 32 votes and local
+browser probes in docs/cross-review-86.md. Next: map hit testing and focus.
+
+### [2026-12-21] Affect map targets and focus (review B/E)
+
+Red: clearing lost keyboard focus; pointer tests missed Excited and found
+only two distinct centers for three suggestions around Content and Relief.
+Paint expanded targets below markers, offset coincident dots only in the
+view, ignore crosshair hits and focus the active placement control on clear.
+
+Passed npm run check (1030 tests), strict specs and 318 production cases
+without retries after correcting the keyboard focus test. Both engines,
+EN/RO, both themes, mouse, touch and keyboard. Additional local hit-test
+probe: 114/114 centers per engine. Next: lock edits during finalization (D).

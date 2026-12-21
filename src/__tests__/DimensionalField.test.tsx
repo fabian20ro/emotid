@@ -225,6 +225,17 @@ describe('DimensionalField', () => {
     expect(onSelect).not.toHaveBeenCalled()
   })
 
+  it('returns focus to the map after clearing a placement', () => {
+    renderField({ progressive: true })
+    const field = screen.getByRole('group', { name: 'Energy and pleasantness map' })
+    fireEvent.keyDown(field, { key: 'ArrowUp' })
+    const clear = screen.getByRole('button', { name: 'Clear placement' })
+    clear.focus()
+    fireEvent.click(clear)
+    expect(field).toHaveFocus()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
   it('places the state with arrow keys and exposes a live readout', () => {
     renderField({ progressive: true })
     const field = screen.getByRole('group', { name: 'Energy and pleasantness map' })

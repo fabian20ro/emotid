@@ -14,6 +14,10 @@
 
 ## Architecture & Design Decisions
 
+**[2026-12-21]** For SVG keyboard focus, move with Tab and assert the
+intended focus stroke. Programmatic focus after a pointer click may not
+activate :focus-visible, and an unpainted SVG stroke can have nonzero width.
+
 **[2026-12-20]** For paged focus return, test a missed deletion across a page
 boundary while holding the independent preview read. Resolve the target page
 when the list becomes available, not when unrelated content finishes loading:

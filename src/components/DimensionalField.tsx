@@ -52,15 +52,19 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
   )
   const showAxisLabels = progressive || !isMobile || !hasInteracted
 
+  const markers = useMemo(() => dimEmotions.map(emotion => {
+    // Separate coincident markers without changing placement or nearest-word scoring.
+    const peers = dimEmotions.filter(e => e.valence === emotion.valence && e.arousal === emotion.arousal)
+    const offset = (peers.indexOf(emotion) - (peers.length - 1) / 2) * 32
+    return { emotion, px: toPixel(emotion.valence) + offset, py: toPixel(-emotion.arousal) }
+  }), [dimEmotions])
+
   // Compute label y-offsets with collision avoidance
   const labelOffsets = useMemo(() => {
     const MIN_GAP = 14
-    const entries = dimEmotions.map((e) => {
-      const px = toPixel(e.valence)
-      const py = toPixel(-e.arousal)
-      const isSelected = selectedIds.has(e.id)
-      return { id: e.id, x: px, baseY: py - (isSelected ? 22 : 16) }
-    })
+    const entries = markers.map(({ emotion, px, py }) => ({
+      id: emotion.id, x: px, baseY: py - (selectedIds.has(emotion.id) ? 22 : 16),
+    }))
     // Sort by y then x for greedy pass
     entries.sort((a, b) => a.baseY - b.baseY || a.x - b.x)
     const adjusted = new Map<string, number>()
@@ -78,7 +82,7 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
       placed.push({ x: entry.x, y: labelY })
     }
     return adjusted
-  }, [dimEmotions, selectedIds])
+  }, [markers, selectedIds])
 
   const svgRef = useRef<SVGSVGElement>(null)
   const [placement, setPlacement] = useDraftState('placement', null)
@@ -91,6 +95,8 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
     : [], [placement, emotionMap])
   const suggestionTrayRef = useRef<HTMLDivElement>(null)
   const suggestedIds = useMemo(() => new Set(suggestions.map((suggestion) => suggestion.id)), [suggestions])
+  const dots = markers.filter(({ emotion }) =>
+    !progressive || selectedIds.has(emotion.id) || suggestedIds.has(emotion.id))
 
   useEffect(() => {
     if (sliders || suggestions.length === 0) return
@@ -274,14 +280,18 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
             </>
           )}
 
-          {/* Reference emotion dots and labels */}
-          {dimEmotions.map((emotion) => {
-            const px = toPixel(emotion.valence)
-            const py = toPixel(-emotion.arousal) // Invert: top = intense
+          {/* Paint expanded targets first so they never cover a neighboring dot. */}
+          {dots.map(({ emotion, px, py }) => (
+            <circle key={emotion.id} aria-hidden="true" cx={px} cy={py} r={32}
+              fill="transparent" cursor="pointer"
+              onClick={event => {
+                event.stopPropagation()
+                handleSuggestionClick(emotion)
+              }}
+            />
+          ))}
+          {dots.map(({ emotion, px, py }) => {
             const isSelected = selectedIds.has(emotion.id)
-            const isSuggested = suggestedIds.has(emotion.id)
-
-            if (progressive && !isSelected && !isSuggested) return null
 
             return (
               <g
@@ -301,15 +311,8 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
                   }
                 }}
               >
-                {/* Invisible hit area for touch targets (~44px at mobile scale) */}
                 <circle
                   className="dimensional-emotion-dot"
-                  cx={px}
-                  cy={py}
-                  r={32}
-                  fill="transparent"
-                />
-                <circle
                   cx={px}
                   cy={py}
                   r={isSelected ? 14 : 11}
@@ -337,7 +340,7 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
 
           {/* Crosshair */}
           {crosshair && (
-            <>
+            <g pointerEvents="none" aria-hidden="true">
               <line
                 x1={crosshair.x - 8} y1={crosshair.y}
                 x2={crosshair.x + 8} y2={crosshair.y}
@@ -352,7 +355,7 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
                 cx={crosshair.x} cy={crosshair.y}
                 r={3} fill="#818CF8" fillOpacity={0.6}
               />
-            </>
+            </g>
           )}
           </svg>
         </div>}
@@ -391,7 +394,9 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
                 aria-label={dimensionalT.clearPlacement}
                 onClick={() => {
                   setPlacement(null)
-                  energyRef.current?.focus()
+                  const target = sliders ? energyRef.current : svgRef.current
+                  target?.focus()
+                  target?.scrollIntoView?.({ block: 'nearest' })
                 }}
                 className="dimensional-clear min-h-[48px]"
               >

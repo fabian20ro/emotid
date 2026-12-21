@@ -8,6 +8,55 @@ import ro from '../src/i18n/ro.json' with { type: 'json' }
 test.use({ viewport: { width: 320, height: 568 }, serviceWorkers: 'block' })
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  for (const input of ['mouse', 'touch'] as const) {
+    test(`visible map centers select their own word by ${input}: ${language} ${theme}`, async ({ page }) => {
+      const copy = language === 'en' ? en : ro
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await openApp(page, { language, theme })
+      await page.getByRole('button', { name: copy.today.placeFeeling, exact: true }).click()
+      const plot = page.getByRole('group', { name: copy.dimensional.fieldLabel })
+      const dots = plot.getByRole('button')
+      const tray = page.getByTestId('dimensional-suggestion-tray')
+      const hit = async (x: number, y: number) => {
+        await plot.scrollIntoViewIfNeeded()
+        const point = await plot.evaluate((svg, coords) => {
+          const p = new DOMPoint(coords.x, coords.y).matrixTransform((svg as SVGSVGElement).getScreenCTM()!)
+          return { x: p.x, y: p.y }
+        }, { x, y })
+        if (input === 'touch') await page.touchscreen.tap(point.x, point.y)
+        else await page.mouse.click(point.x, point.y)
+      }
+      // Content and Relief share model coordinates; Excited overlaps a neighbor's hit area.
+      for (const [x, y] of [[360, 338], [404, 74]]) {
+        await hit(x, y)
+        await expect(dots).toHaveCount(3)
+        await expect(tray).toHaveCSS('opacity', '1')
+        const centers = await dots.evaluateAll(nodes => nodes.map(node => {
+          const c = node.querySelector('.dimensional-emotion-dot')!
+          return { x: Number(c.getAttribute('cx')), y: Number(c.getAttribute('cy')) }
+        }))
+        expect(new Set(centers.map(p => p.x + ':' + p.y)).size).toBe(3)
+        for (const [index, dot] of (await dots.all()).entries()) {
+          const name = (await dot.getAttribute('aria-label'))!
+          const chip = tray.getByRole('button', { name, exact: true })
+          const center = centers[index]
+          for (const pressed of [true, false]) {
+            await hit(center.x, center.y)
+            await expect(chip).toHaveAttribute('aria-pressed', String(pressed))
+            await expect(plot.getByRole('button', { pressed: true })).toHaveCount(pressed ? 1 : 0)
+          }
+        }
+      }
+      // Outside the visible radius but within the expanded target above Excited.
+      await hit(404, 51)
+      const excited = page.getByTestId('dimensional-suggestion-chip-excited')
+      await expect(excited).toHaveAttribute('aria-pressed', 'true')
+      await excited.press('Enter')
+      await hit(250, 250)
+      await expect(page.getByTestId('affect-readout')).toContainText(copy.dimensional.readoutNeutralEnergy)
+    })
+  }
+
   test(`explicit observation without a word: ${language} ${theme}`, async ({ page }) => {
     const copy = language === 'en' ? en : ro
     const t = copy.dimensional
@@ -106,6 +155,12 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     const plot = page.getByRole('group', { name: t.fieldLabel })
     await plot.press('ArrowUp')
     await plot.press('ArrowLeft')
+    await expect(chips).toHaveText(words)
+    await button(t.clearPlacement).press('Enter')
+    await expect(plot).toBeFocused()
+    await expect(plot).toBeInViewport({ ratio: 0.99 })
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('ArrowLeft')
     await expect(chips).toHaveText(words)
     await button(t.sliders).click()
     await expect(energy).toHaveValue('0.2')
