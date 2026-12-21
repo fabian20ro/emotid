@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { holdReads, releaseRead, waitForRead } from './held-reads'
 import { expect, test, type Page } from '@playwright/test'
 import { seedHistory } from '../e2e-performance/history-browser'
 import { makeHistoryFixture } from '../e2e-performance/history-fixtures'
@@ -17,6 +18,53 @@ async function openPrivacy(page: Page, baseURL: string, language: 'en' | 'ro', t
 }
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  for (const back of ['browser', 'button'] as const) for (const partial of [false, true]) {
+    test(`cancel pending export via ${back} then export once partial=${partial} ${language}/${theme}`, async ({ page, baseURL }) => {
+      const t = await openPrivacy(page, baseURL!, language, theme)
+      const button = page.getByRole('button', { name: t.export, exact: true })
+      await holdReads(page, 'emot-id-sessions')
+      let downloads = 0
+      page.on('download', () => downloads++)
+      const attempts = await page.evaluateHandle(() => {
+        let count = 0
+        const click = HTMLAnchorElement.prototype.click
+        HTMLAnchorElement.prototype.click = function () {
+          if (this.download) count++
+          click.call(this)
+        }
+        return () => count
+      })
+      await button.click()
+      await waitForRead(page)
+      const warning = page.getByText(t.exportPendingHint)
+      await expect(warning).toBeVisible()
+      await expect(warning).toHaveAttribute('aria-live', 'polite')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+      if (back === 'browser') await page.goBack()
+      else await page.locator('.screen-back').click()
+      await expect(page.getByTestId('settings-screen')).toBeVisible()
+      if (back === 'browser') await releaseRead(page)
+      const copy = language === 'en' ? en : ro
+      await page.getByRole('button', { name: copy.settingsScreen.privacy, exact: true }).click()
+      await button.click()
+      await waitForRead(page, back === 'browser' ? 1 : 2)
+      if (back === 'button') await releaseRead(page)
+      expect(await attempts.evaluate(count => count())).toBe(0)
+      await expect(page.getByRole('button', { name: t.exporting })).toBeDisabled()
+      if (partial) await page.evaluate(() => {
+        Storage.prototype.getItem = () => { throw new DOMException('Denied', 'SecurityError') }
+      })
+      const [file] = await Promise.all([page.waitForEvent('download'), releaseRead(page)])
+      expect(JSON.parse(await readFile((await file.path())!, 'utf8'))).toMatchObject({
+        ...makeHistoryFixture(2), preferences: partial ? null : { language, theme },
+      })
+      await expect(warning).toHaveCount(0)
+      await expect(page.getByTestId('privacy-screen').getByRole('status')).toHaveText(partial ? t.exportPartial : t.exportSuccess)
+      expect(await attempts.evaluate(count => count())).toBe(1)
+      expect(downloads).toBe(1)
+    })
+  }
+
   for (const fault of ['getter', 'getItem'] as const) {
     test(`export without preferences: ${fault} ${language}/${theme}`, async ({ page, baseURL }) => {
       const t = await openPrivacy(page, baseURL!, language, theme)

@@ -5010,3 +5010,16 @@ Passed npm run check (1027 tests), strict specs, 152 production browser
 cases and 24 PWA cases without retries, including offline map activation.
 Back and reopen at 320px in both engines: one request, no overflow.
 Next: prevent delayed exports after leaving the screen (review F).
+
+### [2026-12-21] Cancel pending exports on exit (review F)
+
+Pages 50696839482 deployed 9b02877; smoke and 72/72 live regressions passed.
+Red: missing warning in the unit test and four late download attempts after
+browser or in-app Back. Tie the export signal to Privacy, announce the rule
+in EN/RO and check cancellation before creating a Blob. Reads may finish;
+downloads already handed to the browser are unaffected.
+
+Passed npm run check (1028 tests), strict specs and 332 production browser
+cases without retries. Both engines, both themes, both languages, re-entry
+with outstanding reads and exactly one fresh complete or partial download.
+Next: vocabulary progress and recent reflection visibility (review B/D).

@@ -164,8 +164,9 @@ function AppContent() {
     completeCheckIn('quick', 'quick-check-in', [selection], [result], startedPrivate ? 'new-private' : 'new')
   }, [completeCheckIn])
 
-  const exportData = useCallback(async () => {
+  const exportData = useCallback(async (signal: AbortSignal) => {
     const { json, preferencesUnavailable } = await exportStoredUserDataJSON()
+    signal.throwIfAborted()
     const blob = new Blob([json], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')

@@ -28,6 +28,17 @@ describe('PrivacyDataScreen', () => {
       .toHaveAccessibleDescription(/sends the full question shown.*Google Search/)
   })
 
+  it('warns while preparing and cancels the pending export on exit', () => {
+    const onExport = vi.fn((_signal: AbortSignal) => new Promise<{ preferencesUnavailable: boolean }>(() => {}))
+    const { unmount } = renderPrivacy({ onExport })
+    fireEvent.click(screen.getByRole('button', { name: 'Export my data' }))
+    expect(screen.getByText(/leaving this screen cancels/i)).toHaveAttribute('aria-live', 'polite')
+    const [signal] = onExport.mock.calls[0]
+    expect(signal.aborted).toBe(false)
+    unmount()
+    expect(signal.aborted).toBe(true)
+  })
+
   it('explains the separate copy before exporting once', async () => {
     const { props } = renderPrivacy()
     const button = screen.getByRole('button', { name: 'Export my data' })

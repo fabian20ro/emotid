@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { Download, Trash2 } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { ScreenHeader } from '../components/ScreenHeader'
@@ -14,7 +14,7 @@ interface PrivacyDataScreenProps {
   onBack: () => void
   onSaveSessionsChange: (enabled: boolean) => void
   onExternalAIChange: (enabled: boolean) => void
-  onExport: () => Promise<{ preferencesUnavailable: boolean }>
+  onExport: (signal: AbortSignal) => Promise<{ preferencesUnavailable: boolean }>
   onClear: () => Promise<void>
   onResetPreferences: () => boolean
 }
@@ -31,15 +31,21 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
   const clearTriggerRef = useRef<HTMLButtonElement>(null)
   const focusTrapRef = useFocusTrap(confirmOpen, closeConfirm, undefined, clearTriggerRef)
 
+  const pendingExport = useRef<AbortController | null>(null)
+  useLayoutEffect(() => () => pendingExport.current?.abort(), [])
+
   const exportData = async () => {
+    const controller = new AbortController()
+    pendingExport.current = controller
     setPending('export')
     setFeedback(null)
     try {
-      const { preferencesUnavailable } = await onExport()
+      const { preferencesUnavailable } = await onExport(controller.signal)
       setFeedback({ type: 'status', key: preferencesUnavailable ? 'exportPartial' : 'exportSuccess' })
     } catch {
-      setFeedback({ type: 'alert', key: 'dataError' })
+      if (!controller.signal.aborted) setFeedback({ type: 'alert', key: 'dataError' })
     } finally {
+      pendingExport.current = null
       setPending(null)
     }
   }
@@ -81,7 +87,10 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
           <Toggle checked={allowExternalAI} label={t.external} describedBy="privacy-external-hint" onChange={onExternalAIChange} unconfirmed={unconfirmedAI} />
         </div>
       </div>
-      <p id="privacy-export-hint" className="muted text-sm mt-6 mb-2">{t.exportHint}</p>
+      <p id="privacy-export-hint" className="muted text-sm mt-6 mb-2">
+        {pending !== 'export' && t.exportHint}
+        <span aria-live="polite">{pending === 'export' && t.exportPendingHint}</span>
+      </p>
       <button type="button" className="secondary-button" aria-describedby="privacy-export-hint" disabled={pending !== null} onClick={() => { void exportData() }}><Download size={19} aria-hidden="true" />{pending === 'export' ? t.exporting : t.export}</button>
       <button ref={clearTriggerRef} type="button" className="danger-button mt-3" disabled={pending !== null} onClick={() => { setFeedback(null); setConfirmOpen(true) }}><Trash2 size={19} aria-hidden="true" />{t.clear}</button>
       {feedback && !confirmOpen && <p className="privacy-feedback" role={feedback.type}>{t[feedback.key]}</p>}

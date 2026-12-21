@@ -504,6 +504,7 @@
     "exportHint": "Fișierul conține reflecțiile tale, exercițiile din jurnal și preferințele disponibile. Dacă ștergi datele din aplicație, fișierul rămâne.",
     "exportPartial": "Fișierul conține reflecțiile tale și exercițiile din jurnal. Nu am putut citi preferințele, așa că nu le-am inclus.",
     "exporting": "Se pregătește exportul…",
+    "exportPendingHint": "Dacă ieși din acest ecran înainte să înceapă descărcarea, exportul se anulează.",
     "exportSuccess": "Exportul datelor este gata.",
     "clear": "Șterge toate datele locale",
     "confirmTitle": "Ștergi toate datele locale?",

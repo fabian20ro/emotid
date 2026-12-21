@@ -504,6 +504,7 @@
     "exportHint": "The file includes your reflections, journal exercises and available preferences. Deleting data in the app does not delete the file.",
     "exportPartial": "The file includes your reflections and journal exercises. We couldn’t read your preferences, so they’re not included.",
     "exporting": "Preparing export…",
+    "exportPendingHint": "Leaving this screen cancels the export if the download hasn’t started yet.",
     "exportSuccess": "Your data export is ready.",
     "clear": "Delete all local data",
     "confirmTitle": "Delete all local data?",
