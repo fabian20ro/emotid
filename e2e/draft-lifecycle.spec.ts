@@ -244,7 +244,7 @@ test('browser Back leaves a failed optional save without losing the choices', as
   const need = page.getByRole('group', { name: en.reflectionScreen.needPrompt }).getByRole('button').first()
   const selectedNeed = await need.textContent()
   await need.click()
-  await page.getByRole('button', { name: 'Try one small step' }).click()
+  await page.getByRole('button', { name: en.reflectionScreen.reviewStep }).click()
   await expect(choice).toHaveAttribute('aria-pressed', 'true')
   await expect(choice).toBeEnabled()
   await page.getByRole('button', { name: en.reflectionScreen.keepStep }).click()

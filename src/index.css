@@ -562,6 +562,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .reflection-actions { margin-top: 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .reflection-actions button { min-width: 0; width: 100%; padding-inline: 10px; }
 .journal-need { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding-left: 12px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 8px; }
+.next-step-options + .journal-need { margin-top: 16px; }
+.pending-step { grid-column: 1 / -1; display: grid; gap: 8px; line-height: 1.45; }
+.pending-step p { margin: 0; overflow-wrap: anywhere; }
 .journal-need span { flex: 1; overflow-wrap: anywhere; }
 .journal-need button { width: 48px; display: grid; place-items: center; }
 .reflection-exploration-screen .screen-lede { margin-bottom: 20px; }

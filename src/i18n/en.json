@@ -390,6 +390,8 @@
     "stepConnect": "Contact someone you trust, if that would feel supportive.",
     "keepStep": "Keep this step",
     "finishWithoutSaving": "Finish without saving",
+    "pendingStep": "If you finish now, this step won’t be saved: {step}",
+    "reviewStep": "Review step",
     "journalNeed": "For your journal: {need}",
     "removeNeed": "Remove need: {need}",
     "finishWithoutStep": "Finish without a step"

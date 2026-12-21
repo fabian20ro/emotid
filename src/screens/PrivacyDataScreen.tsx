@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { Download, Trash2 } from 'lucide-react'
+import { exportStoredUserDataJSON } from '../data/user-data'
 import { useLanguage } from '../context/LanguageContext'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ModalShell } from '../components/ModalShell'
@@ -14,12 +15,28 @@ interface PrivacyDataScreenProps {
   onBack: () => void
   onSaveSessionsChange: (enabled: boolean) => void
   onExternalAIChange: (enabled: boolean) => void
-  onExport: (signal: AbortSignal) => Promise<{ preferencesUnavailable: boolean }>
+  onExport?: typeof downloadJournal
   onClear: () => Promise<void>
   onResetPreferences: () => boolean
 }
 
-export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSaving, unconfirmedAI, onBack, onSaveSessionsChange, onExternalAIChange, onExport, onClear, onResetPreferences }: PrivacyDataScreenProps) {
+async function downloadJournal(signal: AbortSignal) {
+  const { json, preferencesUnavailable } = await exportStoredUserDataJSON()
+  signal.throwIfAborted()
+  const blob = new Blob([json], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = 'emot-id-data.json'
+  try {
+    anchor.click()
+    return { preferencesUnavailable }
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSaving, unconfirmedAI, onBack, onSaveSessionsChange, onExternalAIChange, onExport = downloadJournal, onClear, onResetPreferences }: PrivacyDataScreenProps) {
   const { section } = useLanguage()
   const t = section('privacyData')
   const [confirmOpen, setConfirmOpen] = useState(false)

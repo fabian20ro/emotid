@@ -5104,3 +5104,18 @@ Passed npm run check (1033 tests), strict spec types and 392 production
 Playwright cases without retries. Both engines, EN/RO, both themes, 320px
 layout, journal reload, summary thresholds, withdrawal and Google preview.
 Next: clarify pending needs and unconfirmed steps before finishing (C + H).
+
+### [2026-12-21] Reflection finish preview (C + H)
+
+Pages 50859856043 deployed 2b7077d; smoke and 72/72 live regressions passed.
+Red: three unit failures and two browser failures before adding previews.
+Share the removable journal need across all exits. After Back, describe
+the omitted step and offer review without saving it implicitly. Keep
+private sessions free of journal promises. No persistence changes.
+
+Initial JS exceeded the gzip budget by 46 bytes. Load export with privacy
+instead of startup: 149771/150000 bytes, thresholds unchanged.
+Passed npm run check (1034 tests), strict spec types and 340 production
+Playwright cases without retries, Chromium/WebKit, EN/RO, both themes.
+Covered keyboard focus, 320px, private mode, reload, retries and export.
+Next: reconcile newly committed sessions across tabs (F).

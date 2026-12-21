@@ -292,6 +292,22 @@ describe('ReflectionScreen need selection', () => {
     expect(screen.queryByText(/grounding/)).not.toBeInTheDocument()
   })
 
+  it('can remove the journal need on the step screen without changing the step', async () => {
+    const user = userEvent.setup()
+    const { onSave } = renderReflection([result('anxiety', 'grounding')])
+    const t = en.reflectionScreen
+    const button = (name: string) => screen.getByRole('button', { name, exact: true })
+    for (const name of [t.exploreMore, 'grounding', t.nextStep, t.stepWrite]) await user.click(button(name))
+    for (const name of [t.keepStep, t.finishWithoutStep]) {
+      expect(button(name)).toHaveAccessibleDescription('For your journal: grounding')
+    }
+    await user.click(button(t.removeNeed.replace('{need}', 'grounding')))
+    expect(button(t.finishWithoutStep)).toHaveFocus()
+    expect(button(t.keepStep)).not.toHaveAttribute('aria-describedby')
+    await user.click(button(t.keepStep))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ selectedNeedId: undefined, nextStepId: 'write' }))
+  })
+
   it.each([0, 1, 2])('omits a previewed step after %i back actions but keeps the chosen need', async (backs) => {
     const user = userEvent.setup()
     const { onSave } = renderReflection([result('anxiety', 'grounding')])
@@ -302,6 +318,11 @@ describe('ReflectionScreen need selection', () => {
     await click(t.nextStep)
     await click(t.stepWrite)
     for (let i = 0; i < backs; i++) await click(en.navigation.back)
+    if (backs) {
+      expect(screen.getByRole('button', { name: t.done })).toHaveAccessibleDescription(/If you finish now, this step won’t be saved/)
+      expect(screen.getByRole('button', { name: 'Review step' })).toBeEnabled()
+      expect(onSave).not.toHaveBeenCalled()
+    }
     await click(backs ? t.done : 'Finish without a step')
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
       selectedNeedId: 'grounding', nextStepId: undefined, nextStep: undefined,
@@ -616,7 +637,7 @@ describe('ReflectionScreen need selection', () => {
     await user.click(quietOption)
     await user.click(screen.getByRole('button', { name: 'Try one small step' }))
     expect(screen.getByRole('heading', { name: 'Try one small step' })).toBeInTheDocument()
-    expect(screen.getByText(`What might help: ${quiet.en}`)).toBeInTheDocument()
+    expect(screen.getByText(`For your journal: ${quiet.en}`)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Done for now' }))
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ selectedNeed: quiet.en }))
