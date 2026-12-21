@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { sessionHistory } from '../data/session-repo'
 import type { Session } from '../data/types'
@@ -45,6 +45,22 @@ function RecentSummary({ session }: { session: Session }) {
   const t = section('today')
   const [presentation, setPresentation] = useState<Presentation | null>(null)
   const [failed, setFailed] = useState(false)
+  const summaryRef = useRef<HTMLDivElement>(null)
+
+  const origin = useRef<{ focus: Element | null; scrollTop: number } | null>(null)
+  useLayoutEffect(() => {
+    const summary = summaryRef.current
+    const main = summary?.closest('main')
+    if (!summary || !main) return
+    if (!presentation) {
+      origin.current = { focus: document.activeElement, scrollTop: main.scrollTop }
+      return
+    }
+    if (document.hidden || document.activeElement !== origin.current?.focus || main.scrollTop !== origin.current.scrollTop) return
+    if (summary.getBoundingClientRect().bottom > main.getBoundingClientRect().bottom) {
+      summary.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+  }, [presentation])
 
   useEffect(() => {
     let active = true
@@ -60,7 +76,7 @@ function RecentSummary({ session }: { session: Session }) {
   }, [session.id])
 
   return (
-    <div className="recent-thread-main">
+    <div ref={summaryRef} className="recent-thread-main">
       {presentation ? <>
         <span className="muted text-xs">{new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(session.timestamp)}</span>
         <strong>{presentation.getSessionResultHeading(session, language, t.rejectedResult, section('reflectionScreen').initialChoice, section('dimensional'))}</strong>

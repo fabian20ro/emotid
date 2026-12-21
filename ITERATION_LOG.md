@@ -5023,3 +5023,16 @@ Passed npm run check (1028 tests), strict specs and 332 production browser
 cases without retries. Both engines, both themes, both languages, re-entry
 with outstanding reads and exactly one fresh complete or partial download.
 Next: vocabulary progress and recent reflection visibility (review B/D).
+
+### [2026-12-21] Vocabulary progress and recent reflection visibility (review B/D)
+
+Pages 50701499010 deployed 7bb51cb; smoke and 72/72 live regressions passed.
+Red: one unit and four browser failures. Both engines showed a missing step
+description and 64px of clipping. Reuse visible progress as the bar name
+and prompt description. Reveal the revalidated preview with nearest scrolling
+only when clipped below main and focus and scroll have not moved.
+
+Passed npm run check (1028 tests), strict specs and 194 production browser
+cases without retries. Both engines, EN/RO, both themes, restart, touch,
+keyboard, delayed reads and privacy regressions. Screen reader audio untested.
+Next: review partial-fit Google wording without changing the query (E).

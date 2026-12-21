@@ -14,23 +14,29 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await tabTo(page.getByTestId('explore-practice'))
     await page.keyboard.press('Enter')
     const prompt = page.getByRole('heading', { name: copy.granularity.prompt })
-    await expect(prompt).toBeFocused()
-    for (let step = 0; step < Object.keys(copy.granularity.contrasts).length; step += 1) {
+    const total = Object.keys(copy.granularity.contrasts).length
+    const expectStep = async (step: number) => {
+      const label = copy.granularity.progress.replace('{current}', String(step)).replace('{total}', String(total))
+      await expect(prompt).toBeFocused()
+      await expect(prompt).toBeInViewport()
+      await expect(prompt).toHaveAccessibleDescription(label)
+      const bar = page.getByRole('progressbar', { name: label })
+      await expect(bar).toHaveAttribute('value', String(step))
+      await expect(bar).toHaveAttribute('max', String(total))
+    }
+    for (let step = 1; step <= total; step += 1) {
+      await expectStep(step)
       await tabTo(page.getByRole('button', { name: copy.granularity.notSure }))
       await page.keyboard.press('Space')
       await pressTab(page)
       await expect(page.getByRole('button', { name: copy.granularity.continue })).toBeFocused()
       await page.keyboard.press('Enter')
-      if (step < Object.keys(copy.granularity.contrasts).length - 1) {
-        await expect(prompt).toBeFocused()
-        await expect(prompt).toBeInViewport()
-      }
     }
     await expect(page.getByRole('heading', { name: copy.granularity.completedTitle })).toBeFocused()
     await pressTab(page)
     await expect(page.getByRole('button', { name: copy.granularity.restart })).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(prompt).toBeFocused()
+    await expectStep(1)
     await pressTab(page)
     await expect(page.locator('.guided-options button').first()).toBeFocused()
   })

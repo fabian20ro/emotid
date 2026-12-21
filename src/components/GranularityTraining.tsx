@@ -111,10 +111,10 @@ export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProp
       {totalSteps > 0 && !completed && currentSet && (
         <section id="granularity-body" className="guided-step" aria-labelledby="granularity-prompt">
           <div className="guided-progress">
-            <span>{formatTemplate(granularityT.progress ?? 'Step {current} of {total}', { current: String(stepIndex + 1), total: String(totalSteps) })}</span>
-            <progress value={stepIndex + 1} max={totalSteps} />
+            <span id="granularity-progress">{formatTemplate(granularityT.progress ?? 'Step {current} of {total}', { current: String(stepIndex + 1), total: String(totalSteps) })}</span>
+            <progress aria-labelledby="granularity-progress" value={stepIndex + 1} max={totalSteps} />
           </div>
-          <h2 ref={stepHeadingRef} tabIndex={-1} id="granularity-prompt">{granularityT.prompt ?? 'Which word feels closest?'}</h2>
+          <h2 ref={stepHeadingRef} tabIndex={-1} id="granularity-prompt" aria-describedby="granularity-progress">{granularityT.prompt ?? 'Which word feels closest?'}</h2>
           {learning && <div className="practice-contrast"><p>{learning.meaning}</p><p>{learning.example}</p></div>}
           <div className="guided-options">
             {currentSet.options.map((option) => {

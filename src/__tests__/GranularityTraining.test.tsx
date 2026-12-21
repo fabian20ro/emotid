@@ -60,6 +60,8 @@ describe('GranularityTraining', () => {
     renderTraining()
 
     expect(screen.getByText('Step 1 of 5')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAccessibleName('Step 1 of 5')
+    expect(screen.getByRole('heading', { name: en.granularity.prompt })).toHaveAccessibleDescription('Step 1 of 5')
     expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
   })
 
