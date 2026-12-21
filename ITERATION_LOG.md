@@ -5092,3 +5092,15 @@ Passed npm run check (1032 tests), strict spec types and 324 production
 Playwright cases without retries. Both engines, EN/RO, both themes, delayed
 acknowledgments, failed writes, retry, write counts and journal reload.
 Next: clarify group fit responses for unchecked suggestions (review G).
+
+### [2026-12-21] Explicit group fit answers (review G)
+
+Pages 50843735338 deployed d6342eb; smoke and 72/72 live regressions passed.
+Red: one unit test and eight browser cases failed on missing group labels.
+Use All / Some / None only for multiple unchecked suggestions. Some does
+not select individual words, count them as confirmed or enable Google.
+
+Passed npm run check (1033 tests), strict spec types and 392 production
+Playwright cases without retries. Both engines, EN/RO, both themes, 320px
+layout, journal reload, summary thresholds, withdrawal and Google preview.
+Next: clarify pending needs and unconfirmed steps before finishing (C + H).

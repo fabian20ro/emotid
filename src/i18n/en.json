@@ -343,7 +343,12 @@
     "eyebrow": "A possibility, not a verdict",
     "title": "What seems to fit?",
     "fit": "Does this word fit?",
-    "allFit": "Do all these words fit?",
+    "allFit": "How many of these words fit?",
+    "groupAnswers": {
+      "yes": "All",
+      "partly": "Some",
+      "no": "None"
+    },
     "selectedFit": "Does your selection fit?",
     "yes": "Yes",
     "partly": "Partly",

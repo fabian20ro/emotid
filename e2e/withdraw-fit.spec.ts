@@ -17,7 +17,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       const count = answer === 'yes' ? 0 : answer === 'partly' ? 1 : 4
       for (let i = 0; i < count; i++) await choices.nth(i).check()
       const button = (name: string) => page.getByRole('button', { name, exact: true })
-      const fit = button(t[answer])
+      const fit = button(count ? t[answer] : t.groupAnswers[answer])
       await fit.click()
       await expect(fit).toHaveAttribute('aria-pressed', 'true')
       if (theme === 'dark') await fit.press('Space')
@@ -49,7 +49,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
 
 test('withdrawing while saving is off creates no records', async ({ page }) => {
   await openChestWarmthSuggestions(page, 'ro', 'dark', false)
-  const fit = page.getByRole('button', { name: ro.reflectionScreen.yes, exact: true })
+  const fit = page.getByRole('button', { name: ro.reflectionScreen.groupAnswers.yes, exact: true })
   await fit.click()
   await fit.click()
   await expect(fit).toHaveAttribute('aria-pressed', 'false')

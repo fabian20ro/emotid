@@ -10,19 +10,21 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
   const t = copy.reflectionScreen
   const summary = copy.journalScreen.relationship.groupPartial
 
-  test(`partial fit contributes only to body observations at the summary threshold (${language}/${theme})`, async ({ page }) => {
+  for (const scope of ['checked', 'group'] as const)
+  test(`partial fit contributes only to body observations at the summary threshold (${language}/${theme}/${scope})`, async ({ page }) => {
     const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
-    for (const answer of [t.yes, t.yes, t.partly]) {
+    for (const answer of ['yes', 'yes', 'partly'] as const) {
       await openChestWarmthSuggestions(page, language, theme)
-      await page.getByRole('checkbox').first().check()
-      await click(answer)
+      const group = scope === 'group' && answer === 'partly'
+      if (!group) await page.getByRole('checkbox').first().check()
+      await click(group ? t.groupAnswers.partly : t[answer])
       await finishReflection(page)
     }
     await page.reload()
     await click(copy.navigation.journal)
     const rows = page.locator('.journal-list button')
     await expect(rows).toHaveCount(3)
-    await expect(rows.first()).toContainText(copy.journalScreen.relationship.partial)
+    await expect(rows.first()).toContainText(scope === 'group' ? summary : copy.journalScreen.relationship.partial)
     const patterns = page.getByRole('region', { name: copy.journalScreen.patterns })
     await expect(patterns).toContainText(copy.history.somaticTitle)
     await expect(patterns).toContainText('(3)')
@@ -61,12 +63,23 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await expect(detail.getByText(copy.sessionDetail.groupFit)).toHaveCount(0)
   })
 
-  test(`partial fit applies to the whole group after reload (${language}/${theme})`, async ({ page }) => {
+  test(`partial fit applies to the whole group after reload (${language}/${theme})`, async ({ page }, testInfo) => {
     await openChestWarmthSuggestions(page, language, theme)
     const words = await page.locator('.result-choice strong').allTextContents()
     expect(words).toHaveLength(4)
     const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
-    await click(t.partly)
+    const group = page.getByRole('group', { name: language === 'ro'
+      ? 'Câte dintre aceste cuvinte ți se potrivesc?' : 'How many of these words fit?' })
+    const labels = language === 'ro' ? ['Toate', 'Unele', 'Niciunul'] : ['All', 'Some', 'None']
+    await expect(group.getByRole('button')).toHaveText(labels)
+    await group.getByRole('button', { name: labels[2] }).press('Enter')
+    await expect(page.getByText(t.mismatchTitle)).toBeVisible()
+    await expect(page.getByRole('button', { name: t.exploreMore })).toHaveCount(0)
+    await group.getByRole('button', { name: labels[1] }).press('Enter')
+    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
+    await expect(page.getByText(t.mismatchTitle)).toHaveCount(0)
+    expect(await group.getByRole('button').evaluateAll(nodes => nodes.every(el => el.scrollWidth <= el.clientWidth))).toBe(true)
+    await group.screenshot({ path: testInfo.outputPath('group-fit.png') })
     await click(t.exploreMore)
     await expect(page.getByTestId('external-ai-link')).toHaveCount(0)
     await click(t.done)

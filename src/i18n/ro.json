@@ -343,7 +343,12 @@
     "eyebrow": "O posibilitate, nu un verdict",
     "title": "Ce pare să se potrivească?",
     "fit": "Ți se potrivește cuvântul?",
-    "allFit": "Ți se potrivesc toate cuvintele?",
+    "allFit": "Câte dintre aceste cuvinte ți se potrivesc?",
+    "groupAnswers": {
+      "yes": "Toate",
+      "partly": "Unele",
+      "no": "Niciunul"
+    },
     "selectedFit": "Ți se potrivește ce ai ales?",
     "yes": "Da",
     "partly": "Parțial",
