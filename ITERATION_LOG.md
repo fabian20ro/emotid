@@ -5036,3 +5036,16 @@ Passed npm run check (1028 tests), strict specs and 194 production browser
 cases without retries. Both engines, EN/RO, both themes, restart, touch,
 keyboard, delayed reads and privacy regressions. Screen reader audio untested.
 Next: review partial-fit Google wording without changing the query (E).
+
+### [2026-12-21] Partial-fit Google wording (review E)
+
+Pages 50795042719 deployed 851ee8b; smoke and 72/72 live regressions passed.
+Red: one unit and eight browser failures for missing context. Explain the
+standard first-person wording only after Partly, in the existing description.
+No query, eligibility or warning changes. Keep new scenarios in a separate
+spec to preserve the bounded live matrix.
+
+Passed npm run check (1028 tests), strict spec types and 184 production
+Playwright cases without retries. Both engines, EN/RO, both themes, 320px
+screenshots and exact URL checks before and after switching to Yes.
+Next: prototype optional need provenance for multiple emotions (review H).

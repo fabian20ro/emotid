@@ -668,7 +668,8 @@ describe('ReflectionScreen need selection', () => {
     expect(link).toHaveAttribute('href', expect.stringContaining('https://www.google.com/search?udm=50&q='))
     const query = 'I feel anxiety. What does this emotion mean and how can I understand it better?'
     expect(screen.getByText(query)).toBeVisible()
-    expect(link).toHaveAccessibleDescription(`${en.analyze.aiDisclosure} ${query}`)
+    expect(link).toHaveAccessibleDescription(`You chose “Partly”. “I feel” is the standard wording for this search. ${en.analyze.aiDisclosure} ${query}`)
+    expect(link).toHaveAttribute('href', `https://www.google.com/search?udm=50&q=${encodeURIComponent(query)}`)
     expect(screen.getByText(/not a substitute for professional support/i)).toBeInTheDocument()
   })
 
