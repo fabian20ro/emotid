@@ -49,7 +49,7 @@ for (const language of ['en', 'ro'] as const) {
     for (const answer of ['yes', 'no'] as const) {
       test(`body revision requires renewed ${answer} and persists an unconfirmed result: ${language} ${theme}`, async ({ page }) => {
         await openChestWarmthSuggestions(page, language, theme)
-        await page.getByRole('button', { name: t[answer], exact: true }).click()
+        await page.getByRole('button', { name: t.groupAnswers[answer], exact: true }).click()
         await expect(page.getByTestId('session-save-status')).toHaveClass(/is-saved/)
         await page.getByRole('button', { name: copy.navigation.back, exact: true }).click()
         await page.getByRole('button', { name: language === 'en' ? 'Edit Chest' : 'Editează Piept', exact: true }).click()
@@ -62,7 +62,7 @@ for (const language of ['en', 'ro'] as const) {
         await expect(message).toBeVisible()
         await expect(message).not.toHaveText(attributedChoice)
         for (const fit of ['yes', 'partly', 'no'] as const) {
-          await expect(page.getByRole('button', { name: t[fit], exact: true })).toHaveAttribute('aria-pressed', 'false')
+          await expect(page.getByRole('button', { name: t.groupAnswers[fit], exact: true })).toHaveAttribute('aria-pressed', 'false')
         }
         await page.getByRole('button', { name: t.exploreMore }).click()
         await expect(page.getByTestId('external-ai-link')).toHaveCount(0)

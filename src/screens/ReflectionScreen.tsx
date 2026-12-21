@@ -59,8 +59,9 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   const named = isNamedRoute(completion.route)
   const displayLabel = (label: string) => formatResultLabel(label, language, completion.route)
   const multipleSuggestions = !named && completion.results.length > 1
-  const fitPrompt = named ? t.optionalFit : !multipleSuggestions ? t.fit
-    : selectedResultIds?.length ? t.selectedFit : t.allFit
+  const groupFit = multipleSuggestions && !selectedResultIds?.length
+  const fitPrompt = groupFit ? t.allFit : multipleSuggestions ? t.selectedFit : named ? t.optionalFit : t.fit
+  const fitAnswers = groupFit ? t.groupAnswers : t
   const requiresAcknowledge = completion.crisisTier === 'tier4' && !tier4Acknowledged
   const rejected = fit === 'no'
   const observation = completion.outcome || completion.placement
@@ -432,7 +433,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
             <div>
               {(['yes', 'partly', 'no'] as const).map((answer) => (
                 <button type="button" key={answer} className={fit === answer ? 'is-active' : ''} aria-pressed={fit === answer} onClick={() => chooseFit(answer)}>
-                  {answer === 'yes' ? t.yes : answer === 'partly' ? t.partly : t.no}
+                  {fitAnswers[answer]}
                 </button>
               ))}
             </div>
