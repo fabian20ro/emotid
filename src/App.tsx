@@ -13,7 +13,6 @@ import { useChainDraft } from './hooks/useChainDraft'
 import { useLanguage } from './context/LanguageContext'
 import { storage } from './data/storage'
 import { usePrivacyPreference } from './hooks/usePrivacyPreference'
-import { exportStoredUserDataJSON } from './data/user-data'
 import { sessionHistory } from './data/session-repo'
 import { exerciseHistory } from './data/chain-analysis-repo'
 import type { AnalysisResult, BaseEmotion } from './models/types'
@@ -164,22 +163,6 @@ function AppContent() {
     completeCheckIn('quick', 'quick-check-in', [selection], [result], startedPrivate ? 'new-private' : 'new')
   }, [completeCheckIn])
 
-  const exportData = useCallback(async (signal: AbortSignal) => {
-    const { json, preferencesUnavailable } = await exportStoredUserDataJSON()
-    signal.throwIfAborted()
-    const blob = new Blob([json], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = 'emot-id-data.json'
-    try {
-      anchor.click()
-      return { preferencesUnavailable }
-    } finally {
-      URL.revokeObjectURL(url)
-    }
-  }, [])
-
   const clearData = useCallback(async () => {
     await runExclusiveReset(async () => {
       const results = await Promise.allSettled([clearAllSessions(), clearAllChains()])
@@ -297,7 +280,7 @@ function AppContent() {
           }} />
         )
       case 'privacy':
-        return <PrivacyDataScreen unconfirmedSaving={unconfirmedSaving} unconfirmedAI={unconfirmedAI} saveSessions={saveSessions} allowExternalAI={allowExternalAI} onBack={navigation.back} onSaveSessionsChange={setSaving} onExternalAIChange={setExternalAI} onExport={exportData} onClear={clearData} onResetPreferences={resetPreferences} />
+        return <PrivacyDataScreen unconfirmedSaving={unconfirmedSaving} unconfirmedAI={unconfirmedAI} saveSessions={saveSessions} allowExternalAI={allowExternalAI} onBack={navigation.back} onSaveSessionsChange={setSaving} onExternalAIChange={setExternalAI} onClear={clearData} onResetPreferences={resetPreferences} />
       case 'support':
         return <SupportScreen onBack={navigation.back} />
       case 'granularity':
@@ -310,7 +293,7 @@ function AppContent() {
       default:
         return null
     }
-  }, [allowExternalAI, canSaveCheckIn, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, deleteJournalSession, destination, exercisesLoading, exportData, finishCheckIn, journalPagination, journalLoading, navigation, openExercise, retryBaseSave, returnId, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
+  }, [allowExternalAI, canSaveCheckIn, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, deleteJournalSession, destination, exercisesLoading, finishCheckIn, journalPagination, journalLoading, navigation, openExercise, retryBaseSave, returnId, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
 
   if (onboardingMode === 'initial') {
     return (
