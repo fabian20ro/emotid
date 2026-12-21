@@ -5119,3 +5119,19 @@ Passed npm run check (1034 tests), strict spec types and 340 production
 Playwright cases without retries, Chromium/WebKit, EN/RO, both themes.
 Covered keyboard focus, 320px, private mode, reload, retries and export.
 Next: reconcile newly committed sessions across tabs (F).
+
+### [2026-12-21] Cross-tab session creation (F)
+
+Pages 50866624362 deployed 1266699; smoke and 72/72 live regressions passed.
+Red: empty peer journal in both engines with and without notifications.
+Unit tests also reproduced missed hydration and out-of-order local completion;
+both browsers confirmed the ordering bug before the final correction.
+Extend the existing atomic edit marker to creations. Merge confirmed rows
+by identity and timestamp, ignore superseded reads, retain edit-only handling
+for ordinary updates. No polling, schema migration or session text in messages.
+
+Passed npm run check (1036 tests), strict changed spec types, initial JS
+149880 bytes gzip. Production Playwright 310/310 plus 48/48; one initial
+WebKit debugger parent error with three workers, then 3/3 isolated and
+48/48 with two workers. Six new cases repeated 36/36 with one worker.
+Next: refresh seven-day evidence on expiry, foreground and peer arrivals (A).

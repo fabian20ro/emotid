@@ -15,6 +15,21 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('session repository with real IndexedDB transaction semantics', () => {
+  it('distinguishes a new session from a replacement and reads it only once', async () => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const writer = createGuardedStore('shared', 'rows')
+    const cache = createGuardedStore('shared', 'rows')
+    await cache.values()
+    const refresh = vi.fn()
+    cache.history.subscribe(vi.fn(), refresh)
+    const reads = vi.spyOn(IDBObjectStore.prototype, 'getAll')
+    await writer.put(session.id, session, undefined, 'create')
+    await cache.history.check()
+    await cache.history.check()
+    expect(refresh).toHaveBeenCalledExactlyOnceWith([session], true)
+    expect(reads).not.toHaveBeenCalled()
+  })
+
   it('refreshes an edited record without scanning history or relying on notifications', async () => {
     const { createGuardedStore } = await import('../data/guarded-store')
     const writer = createGuardedStore('shared', 'rows')
@@ -44,7 +59,7 @@ describe('session repository with real IndexedDB transaction semantics', () => {
     cache.history.subscribe(vi.fn(), refresh)
     for (const id of ['a', 'b']) await writer.put(id, { id, edited: true }, undefined, 'update')
     await cache.history.check()
-    expect(refresh).toHaveBeenCalledExactlyOnceWith([{ id: 'a', edited: true }, { id: 'b', edited: true }])
+    expect(refresh).toHaveBeenCalledExactlyOnceWith([{ id: 'a', edited: true }, { id: 'b', edited: true }], true)
   })
 
   it('discards the last edited identifier on single deletion, even without clear', async () => {

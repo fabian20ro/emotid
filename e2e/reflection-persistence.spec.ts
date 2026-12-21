@@ -112,6 +112,18 @@ async function captureSessionWriteDiagnostics(page: Page) {
 }
 
 test.describe('Reflection persistence trust', () => {
+  test('a journal check cannot publish a local creation before acknowledgment', async ({ page }) => {
+    await holdTransactionCompletions(page)
+    await openApp(page)
+    await completeQuick(page)
+    await expect.poll(() => page.evaluate(() => (window as InstrumentedWindow).__pendingSessionTransactions)).toBe(1)
+    await page.getByRole('button', { name: 'Back', exact: true }).click()
+    await page.getByRole('button', { name: 'Journal', exact: true }).click()
+    await expect(page.getByText(en.journalScreen.emptyTitle)).toBeVisible()
+    await page.evaluate(() => (window as InstrumentedWindow).__releaseSessionTransactions())
+    await expect(page.locator('.journal-list button')).toHaveCount(1)
+  })
+
   for (const scenario of ['delayed', 'retry'] as const) {
     test(`withdrawn fit survives reload after a ${scenario} write`, async ({ page }) => {
       if (scenario === 'delayed') await holdTransactionCompletions(page)

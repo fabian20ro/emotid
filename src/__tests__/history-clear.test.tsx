@@ -36,6 +36,29 @@ it('does not repopulate history when a recovery read finishes after clear', asyn
   expect(result.current.error).toBe(false)
 })
 
+it('merges confirmed additions in timestamp order during hydration without duplicating them', async () => {
+  type Row = { id: string; timestamp: number }
+  let notify!: (rows: unknown[], additions?: boolean) => void
+  const history = {
+    subscribe: (_: unknown, update?: typeof notify) => { notify = update!; return () => {} },
+    check: vi.fn(),
+  }
+  let finish!: (rows: Row[]) => void
+  const pending = new Promise<Row[]>(resolve => { finish = resolve })
+  const load = () => pending
+  const decode = (rows: unknown[]) => rows as Row[]
+  const { result } = renderHook(() => useHistoryRecords(load, history, decode))
+  const recent = { id: 'new', timestamp: 3 }
+  const earlier = { id: 'older', timestamp: 1 }
+  act(() => notify([earlier, recent], true))
+  await act(async () => finish([{ id: 'middle', timestamp: 2 }, earlier]))
+  expect(result.current.records.map(r => r.id)).toEqual(['new', 'middle', 'older'])
+  act(() => notify([recent], true))
+  expect(result.current.records).toHaveLength(3)
+  await act(() => result.current.save(earlier, async () => {}))
+  expect(result.current.records.map(r => r.id)).toEqual(['new', 'middle', 'older'])
+})
+
 it('keeps edits received during hydration and ignores late edits of removed records', async () => {
   type Row = { id: string; value: string }
   let edit!: (rows: unknown[]) => void
