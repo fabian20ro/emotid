@@ -90,11 +90,11 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     screenRef.current?.scrollIntoView?.({ block: 'start' })
     const previousView = previousViewRef.current
     previousViewRef.current = view
-    if (previousView === 'step' && view === 'exploration') {
+    if (previousView === 'step' && stepButtonRef.current) {
       focusDestination(stepButtonRef.current)
       return
     }
-    if (previousView === 'exploration' && view === 'result') {
+    if (previousView !== 'result' && view === 'result') {
       focusDestination(screenRef.current?.querySelector<HTMLElement>('[data-testid="reflection-explore-more"]') ?? null)
       return
     }
@@ -187,12 +187,29 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     )
   }
 
+  const journalNeed = selectedNeedId && saveState !== 'disabled' ? needOptions[selectedNeedId][language] : undefined
+  const removeNeedLabel = journalNeed && t.removeNeed.replace('{need}', journalNeed)
+  const needPreview = journalNeed && (
+    <div className="journal-need">
+      <span id="journal-need">{t.journalNeed.replace('{need}', journalNeed)}</span>
+      <button type="button" className="text-button" disabled={finishState === 'saving'}
+        aria-label={removeNeedLabel} title={removeNeedLabel}
+        onClick={() => {
+          setSelectedNeedId(undefined)
+          focusDestination(doneRef.current)
+        }}>
+        <X size={18} aria-hidden="true" />
+      </button>
+    </div>
+  )
+  const needDescription = journalNeed ? 'journal-need' : undefined
+
   if (view === 'step') {
     return (
       <div ref={screenRef} className="screen" data-testid="next-step-screen" aria-busy={finishState === 'saving'}>
         <ScreenHeader title={t.nextStep} onBack={onBack} lede={t.nextStepChoicePrompt} />
         {support}
-        {selectedNeedId && <p className="next-step-need"><Lightbulb size={18} aria-hidden="true" />{t.need}: {needOptions[selectedNeedId][language]}</p>}
+        {selectedNeedId && saveState === 'disabled' && <p className="next-step-need"><Lightbulb size={18} aria-hidden="true" />{t.need}: {needOptions[selectedNeedId][language]}</p>}
         <div className="next-step-options" role="group" aria-label={t.nextStepChoicePrompt}>
           {nextStepIds.map((option) => (
             <button
@@ -213,11 +230,12 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
             {t.finishWithoutSaving}
           </button>
         ) : <>
-          <button type="button" className="primary-button mt-5" disabled={!nextStepId || finishState === 'saving'} onClick={() => finish(nextStepId)}>
+          {needPreview}
+          <button type="button" className="primary-button mt-5" aria-describedby={needDescription} disabled={!nextStepId || finishState === 'saving'} onClick={() => finish(nextStepId)}>
             {finishState === 'saving' ? <LoaderCircle size={19} aria-hidden="true" /> : <Check size={19} aria-hidden="true" />}
             {finishState === 'saving' ? t.finishing : t.keepStep}
           </button>
-          <button type="button" className="text-button w-full mt-2" disabled={finishState === 'saving'} onClick={() => finish()}>
+          <button ref={doneRef} type="button" className="text-button w-full mt-2" aria-describedby={needDescription} disabled={finishState === 'saving'} onClick={() => finish()}>
             {nextStepId ? t.finishWithoutStep : t.done}
           </button>
         </>}
@@ -225,24 +243,24 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     )
   }
 
-  const journalNeed = selectedNeedId && saveState !== 'disabled' ? needOptions[selectedNeedId][language] : undefined
-  const removeNeedLabel = journalNeed && t.removeNeed.replace('{need}', journalNeed)
+  const pendingStep = nextStepId && saveState !== 'disabled' && getNextStepLabel(nextStepId, t)
+  const finishDescription = [needDescription, pendingStep && 'pending-step'].filter(Boolean).join(' ')
+  const stepButton = (
+    <button ref={stepButtonRef} type="button" className="secondary-button" disabled={finishState === 'saving'}
+      aria-describedby={pendingStep ? 'pending-step' : undefined} onClick={() => onViewChange('step')}>
+      {pendingStep ? t.reviewStep : t.nextStep}
+    </button>
+  )
   const finishActions = (
     <>
-      {journalNeed && (
-        <div className="journal-need">
-          <span id="journal-need">{t.journalNeed.replace('{need}', journalNeed)}</span>
-          <button type="button" className="text-button" disabled={finishState === 'saving'}
-            aria-label={removeNeedLabel} title={removeNeedLabel}
-            onClick={() => {
-              setSelectedNeedId(undefined)
-              focusDestination(doneRef.current)
-            }}>
-            <X size={18} aria-hidden="true" />
-          </button>
+      {needPreview}
+      {pendingStep && (
+        <div className="pending-step">
+          <p id="pending-step">{t.pendingStep.replace('{step}', pendingStep)}</p>
+          {stepButton}
         </div>
       )}
-      <button ref={doneRef} type="button" className="primary-button" aria-describedby={journalNeed ? 'journal-need' : undefined}
+      <button ref={doneRef} type="button" className="primary-button" aria-describedby={finishDescription || undefined}
         disabled={finishState === 'saving'} onClick={() => finish()}>
         {finishState === 'saving' && <LoaderCircle size={18} aria-hidden="true" />}
         {finishState === 'saving' ? t.finishing : t.done}
@@ -299,7 +317,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
           </fieldset>
         )}
 
-        <button ref={stepButtonRef} type="button" className="secondary-button" disabled={finishState === 'saving'} onClick={() => onViewChange('step')}>{t.nextStep}</button>
+        {!pendingStep && stepButton}
 
         {meanings.length > 0 && (
           <section className="meaning-block">

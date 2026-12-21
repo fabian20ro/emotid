@@ -32,7 +32,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await page.getByRole('button', { name: copy.navigation.back, exact: true }).click()
     const chosen = page.getByRole('button', { name: need, exact: true })
     await expect(chosen).toHaveAttribute('aria-pressed', 'true')
-    await page.getByRole('button', { name: copy.reflectionScreen.nextStep }).click()
+    await page.getByRole('button', { name: copy.reflectionScreen.reviewStep }).click()
     await expect(page.getByRole('button', { name: copy.reflectionScreen.stepWrite })).toHaveAttribute('aria-pressed', 'true')
     await expectAccessibleTextContrast(page, `localized choices ${language}/${theme}`)
     await page.screenshot({ path: testInfo.outputPath('localized-step.png') })

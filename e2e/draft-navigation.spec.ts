@@ -66,7 +66,12 @@ for (const language of ['en', 'ro'] as const) {
         await button(t.exploreMore).click()
         await button(t.nextStep).click()
         await expect(page.getByTestId('next-step-screen')).toBeVisible()
-        if (select) await button(t.stepWrite).click()
+        if (select) {
+          await button(t.stepWrite).click()
+          await page.goBack()
+          await expect(button(language === 'ro' ? 'Revino la pas' : 'Review step')).toHaveCount(0)
+          await button(t.nextStep).click()
+        }
         await expect(button(t.keepStep)).toHaveCount(0)
         await expect(button(t.finishWithoutStep)).toHaveCount(0)
         await expect(button(t.done)).toHaveCount(0)
@@ -83,8 +88,8 @@ for (const language of ['en', 'ro'] as const) {
       expect(await recordCounts(page)).toEqual([0, 0])
     })
 
-    for (const exit of ['skip', 'back', 'keepNeed', 'removeNeed'] as const) {
-      test(`previewed step stays out of the Journal after ${exit}: ${language} ${theme}`, async ({ page }, testInfo) => {
+    for (const exit of ['skip', 'back', 'keepNeed', 'removeNeed', 'review'] as const) {
+      test(`step requires explicit confirmation after ${exit}: ${language} ${theme}`, async ({ page }, testInfo) => {
         await page.setViewportSize({ width: 320, height: 568 })
         await openApp(page, { language, theme })
         await completeQuick(page, 'anxiety')
@@ -94,17 +99,22 @@ for (const language of ['en', 'ro'] as const) {
         await need.click()
         await page.getByRole('button', { name: t.nextStep }).click()
         await page.getByRole('button', { name: t.stepWrite }).click()
+        const summary = t.journalNeed.replace('{need}', chosenNeed)
+        const keep = page.getByRole('button', { name: t.keepStep })
+        const remove = page.getByRole('button', { name: t.removeNeed.replace('{need}', chosenNeed) })
+        const pending = language === 'ro' ? 'Dacă închei acum, pasul nu se salvează: ' : 'If you finish now, this step won’t be saved: '
+        const review = page.getByRole('button', { name: language === 'ro' ? 'Revino la pas' : 'Review step' })
+        await expect(keep).toHaveAccessibleDescription(summary)
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
         if (exit !== 'skip') {
           await page.goBack()
           await expect(page.getByTestId('reflection-exploration-screen')).toBeVisible()
           const done = page.getByRole('button', { name: t.done, exact: true })
+          await expect(done).toHaveAccessibleDescription(summary + ' ' + pending + t.stepWrite)
           if (exit !== 'back') {
             await page.goBack()
-            const summary = t.journalNeed.replace('{need}', chosenNeed)
             await expect(page.getByText(summary, { exact: true })).toBeVisible()
-            await expect(done).toHaveAccessibleDescription(summary)
-            const remove = page.getByRole('button', { name: t.removeNeed.replace('{need}', chosenNeed) })
+            await expect(done).toHaveAccessibleDescription(summary + ' ' + pending + t.stepWrite)
             await expect(remove).toBeVisible()
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
             if (exit === 'removeNeed') {
@@ -115,7 +125,13 @@ for (const language of ['en', 'ro'] as const) {
               await expect(page.getByText(summary)).toHaveCount(0)
             }
           }
-          await done.click()
+          if (exit === 'review') {
+            await review.press('Enter')
+            await expect(page.getByRole('button', { name: t.stepWrite })).toHaveAttribute('aria-pressed', 'true')
+            await remove.press('Enter')
+            await expect(page.getByRole('button', { name: t.finishWithoutStep })).toBeFocused()
+            await keep.click()
+          } else await done.click()
         } else {
           await page.getByRole('button', { name: t.finishWithoutStep }).click()
         }
@@ -125,9 +141,10 @@ for (const language of ['en', 'ro'] as const) {
         await page.locator('.journal-list button').click()
         const detail = page.getByTestId('session-detail-screen')
         await expect(detail).toBeVisible()
-        if (exit === 'removeNeed') await expect(detail).not.toContainText(chosenNeed)
+        if (exit === 'removeNeed' || exit === 'review') await expect(detail).not.toContainText(chosenNeed)
         else await expect(detail).toContainText(chosenNeed)
-        await expect(detail).not.toContainText(t.stepWrite)
+        if (exit === 'review') await expect(detail).toContainText(t.stepWrite)
+        else await expect(detail).not.toContainText(t.stepWrite)
       })
     }
 
@@ -143,7 +160,7 @@ for (const language of ['en', 'ro'] as const) {
       await page.getByRole('button', { name: step, exact: true }).click()
       await page.goBack()
       await expect(page.getByTestId('reflection-exploration-screen')).toBeVisible()
-      const opener = page.getByRole('button', { name: t.nextStep, exact: true })
+      const opener = page.getByRole('button', { name: t.reviewStep, exact: true })
       await expect(opener).toBeFocused()
       await expect(opener).toBeInViewport({ ratio: 1 })
       await expect(need).toHaveAttribute('aria-pressed', 'true')

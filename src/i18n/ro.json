@@ -390,6 +390,8 @@
     "stepConnect": "Contactează o persoană de încredere, dacă acest lucru te-ar ajuta.",
     "keepStep": "Păstrează acest pas",
     "finishWithoutSaving": "Încheie fără salvare",
+    "pendingStep": "Dacă închei acum, pasul nu se salvează: {step}",
+    "reviewStep": "Revino la pas",
     "journalNeed": "Pentru jurnal: {need}",
     "removeNeed": "Elimină nevoia: {need}",
     "finishWithoutStep": "Încheie fără să păstrezi pasul"
