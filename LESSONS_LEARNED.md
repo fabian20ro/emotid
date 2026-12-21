@@ -14,6 +14,10 @@
 
 ## Architecture & Design Decisions
 
+**[2026-12-21]** Inject IndexedDB failures by object store, not global put
+count. Session writes also update lifecycle metadata in the same transaction.
+Use the shared J6 injector for the second session write across browser drivers.
+
 **[2026-12-21]** For SVG keyboard focus, move with Tab and assert the
 intended focus stroke. Programmatic focus after a pointer click may not
 activate :focus-visible, and an unpainted SVG stroke can have nonzero width.

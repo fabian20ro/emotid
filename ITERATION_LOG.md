@@ -5135,3 +5135,12 @@ Passed npm run check (1036 tests), strict changed spec types, initial JS
 WebKit debugger parent error with three workers, then 3/3 isolated and
 48/48 with two workers. Six new cases repeated 36/36 with one worker.
 Next: refresh seven-day evidence on expiry, foreground and peer arrivals (A).
+
+### [2026-12-21] PR #91 save recovery test correction
+
+Both CI shards and both local browsers reproduced J6 failing at base save:
+the second global put now writes lifecycle metadata. Share a session-only,
+one-shot fault across Playwright, Android and iOS. Other counted session
+faults already filter by store. No application changes.
+Passed npm run check (1036 tests), strict spec types, 186/186 production
+browser tests and the Android J6 adapter in mobile Chromium EN/RO.
