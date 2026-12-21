@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { openApp, openArrival } from './helpers'
+import { openApp, openArrival, pressTab } from './helpers'
 import { expectAccessibleTextContrast } from './contrast'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
@@ -136,10 +136,10 @@ for (const viewport of viewports) {
       await expectAccessibleTextContrast(page, `Affect selected at ${viewport.width}px`)
 
       const focusedDot = page.locator('.dimensional-emotion-control').first()
-      await focusedDot.focus()
+      await plot.focus()
+      await pressTab(page)
       await expect(focusedDot).toBeFocused()
-      expect(await focusedDot.locator('.dimensional-emotion-dot').evaluate((dot) => getComputedStyle(dot).strokeWidth))
-        .not.toBe('0px')
+      await expect(focusedDot.locator('.dimensional-emotion-dot')).toHaveCSS('stroke-width', '5px')
       await expectNoHorizontalOverflow(page)
     })
 
