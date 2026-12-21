@@ -15,6 +15,13 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     }
     await page.locator('.route-action button').click()
     await expect(page.locator('.emotion-heading span')).toHaveCount(2)
+    await page.getByRole('button', { name: copy.reflectionScreen.exploreMore }).click()
+    await page.getByText(copy.reflectionScreen.needSources).click()
+    const needs = page.getByRole('group', { name: copy.reflectionScreen.needPrompt })
+    await expect(needs.locator('dt')).toHaveText(language === 'en' ? 'compassion' : 'compasiune')
+    await expect(needs.locator('dd')).toHaveText(language === 'en' ? /^sad$/i : /^trist$/i)
+    await expect(needs.getByRole('button', { pressed: true })).toHaveCount(0)
+    await page.getByRole('button', { name: copy.navigation.back, exact: true }).click()
     await page.getByRole('button', { name: copy.reflectionScreen.done }).click()
     await revealRecent(page)
     await expect(page.locator('.recent-thread')).toContainText(copy.journalScreen.relationship.chosen)

@@ -353,6 +353,8 @@
     "need": "What might help",
     "needPrompt": "What might help most right now?",
     "needHint": "Keep the suggestion that fits best, or leave this open.",
+    "needSources": "Why these suggestions?",
+    "needSourcesHint": "The app links some words to possible needs. You decide what fits, if anything.",
     "nextStep": "Try one small step",
     "done": "Done for now",
     "exploreMore": "Explore further",

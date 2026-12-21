@@ -1,5 +1,50 @@
 import { test, expect } from '@playwright/test'
-import { chooseWordOption, completeQuick, finishReflection, openApp, openArrival } from './helpers'
+import { chooseWordOption, completeQuick, finishReflection, openApp, openArrival, openChestWarmthSuggestions } from './helpers'
+import en from '../src/i18n/en.json' with { type: 'json' }
+import ro from '../src/i18n/ro.json' with { type: 'json' }
+
+for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  test(`need sources follow checked words without preselection (${language}/${theme})`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await openChestWarmthSuggestions(page, language, theme)
+    const copy = language === 'en' ? en : ro
+    const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+    const needs = page.getByRole('group', { name: copy.reflectionScreen.needPrompt })
+    const toggle = needs.locator('summary')
+    const sources = needs.locator('dd')
+    const words = page.getByRole('checkbox')
+    const explore = () => click(copy.reflectionScreen.exploreMore)
+    const back = () => click(copy.navigation.back)
+    await explore()
+    await expect(sources).toBeHidden()
+    await toggle.press('Enter')
+    await expect(toggle).toBeFocused()
+    await expect(sources).toBeVisible()
+    await expect(needs.locator('dt')).toHaveText(language === 'en' ? 'safe connection' : 'conexiune sigură')
+    await expect(sources).toHaveText(language === 'en' ? 'love, Tenderness' : 'iubire, tandrețe')
+    await expect(needs.getByRole('button', { pressed: false })).toHaveCount(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    await needs.screenshot({ path: testInfo.outputPath('need-sources.png') })
+    await toggle.press('Space')
+    await expect(sources).toBeHidden()
+    await back()
+    await words.first().check()
+    await explore()
+    await expect(needs).toBeVisible()
+    await expect(toggle).toHaveCount(0)
+    await back()
+    await words.nth(1).check()
+    await explore()
+    await toggle.click()
+    await expect(sources).toHaveText(language === 'en' ? 'love' : 'iubire')
+    await back()
+    await words.first().uncheck()
+    await words.last().check()
+    await explore()
+    await expect(page.getByTestId('reflection-exploration-screen')).toBeVisible()
+    await expect(needs).toHaveCount(0)
+  })
+}
 
 async function completeAffectAt(
   page: import('@playwright/test').Page,
