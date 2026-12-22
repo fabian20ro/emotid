@@ -5174,3 +5174,13 @@ Median ms: startup 56 -> 51, Body 46 -> 47, Affect 332 -> 332, Words
 49 -> 49, Plutchik 330 -> 330. No Motion request on these paths after.
 Timings diagnostic only, not a physical-device speed claim.
 Passed npm run check (1039 unit tests) and strict Playwright spec types.
+
+### [2026-12-22] Dependency review after #94
+
+Pages 51079253125 deployed 1533dc9. Smoke and 72/72 live cases passed.
+npm found one high beyond the two open Dependabot alerts. Update only
+jsdom's parse5 to 8.1.1 and its entities to 9.0.0. High cleared; four
+moderate npm entries remain on Workbox. Production zero. No forced fix.
+Passed npm ci, npm ls --all, npm run check (1039 unit), 36/36 production
+Playwright smoke, lazy routes and startup cases without retries.
+Initial JS unchanged at 109360 gzip bytes. See docs/dependency-security.md.

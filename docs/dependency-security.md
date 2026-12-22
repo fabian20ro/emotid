@@ -1,37 +1,36 @@
 # Dependency Security Review
 
-Reviewed December 20, 2026 against main `8122446` (#74), npm 11.19.0.
+Reviewed December 22, 2026 against main `1533dc9` (#94), npm 11.19.0.
 
 ## Current Disposition
 
-Full npm audit: **4 moderate entries**. Production-only: **zero**.
-npm includes indirect dependents and
-groups advisories by package. Dependabot reported three medium development alerts
-on main: #33 (glob), #29 and #26 (minimatch). All three remain open.
+Full npm audit: **1 high and 4 moderate entries before, 4 moderate after**.
+Production-only: **zero**. npm includes indirect dependents and groups advisories
+by package. Dependabot reported two moderate development alerts on main:
+#29 and #26 (minimatch). GitHub marked #33 withdrawn, not patched.
 Neither a clean runtime audit nor a development label makes the build chain risk-free.
 
 ## Compatibility Decision
 
-No compatible remediation. `npm audit fix --dry-run --ignore-scripts` left
-all findings in place. The forced proposal downgrades vite-plugin-pwa to
-1.1.0 outside the declared range. Plugin 2.0.0 still requests workbox-build
-`^7.4.1`, just like 1.3.0. Neither change is warranted.
+Updated jsdom's [parse5](https://github.com/advisories/GHSA-wp8c-jm64-5g84)
+from 8.0.0 to 8.1.1 within range. Its required entities 9.0.0 supports
+the existing Node floor (20.19.0). Both are development-only lockfile
+changes. No manifest changes or overrides.
 
-`npm outdated --all` and a targeted update dry run confirmed the affected
-glob and minimatch copies are at their highest allowed versions. The available
-minimatch 11.0.13 to 11.0.19 updates are in the already patched ESLint tree,
-not the vulnerable Workbox path. No manifest, lockfile or override changes.
+The remaining glob and minimatch copies are at their highest allowed
+versions. `npm audit fix --dry-run --ignore-scripts` left them unchanged.
+The forced proposal downgrades vite-plugin-pwa to 1.1.0 outside the
+declared range. Updating the separate ESLint tree would not fix Workbox.
 
 ## Remaining Workbox Path
 
 `vite-plugin-pwa@1.3.0 -> workbox-build@7.4.1 -> glob@11.1.0 -> minimatch@10.2.6`.
 
-- [glob cancellation](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) and
-  [absolute ignore patterns](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g):
+- [glob cancellation](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4):
   Workbox uses synchronous globbing without AbortSignal in
   `workbox-build/build/lib/get-file-details.js`. Do not rely on ignore rules to exclude
-  sensitive files from published assets. Workbox still requests ^11.0.1; both fixes
-  require glob 14.0.6 or newer.
+  sensitive files from published assets. Workbox still requests ^11.0.1;
+  no patched 11.x release is available.
 - [minimatch amplification](https://github.com/advisories/GHSA-g3hv-75wg-m249) and
   [escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4):
   glob requests ^10.1.1; #26 is fixed in 11.0.1 and #29 in 11.0.8.
