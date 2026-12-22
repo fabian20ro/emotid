@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { holdReads, releaseRead, waitForRead } from './held-reads'
+import { suppressNotifications } from './helpers'
 import { expect, test, type Page } from '@playwright/test'
 import { seedHistory } from '../e2e-performance/history-browser'
 import { makeHistoryFixture } from '../e2e-performance/history-fixtures'
@@ -22,7 +23,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     test(`cancel pending export via ${back} then export once partial=${partial} ${language}/${theme}`, async ({ page, baseURL }) => {
       const t = await openPrivacy(page, baseURL!, language, theme)
       const button = page.getByRole('button', { name: t.export, exact: true })
-      await holdReads(page, 'emot-id-sessions')
+      await holdReads(page, 'emot-id-sessions', 2)
       let downloads = 0
       page.on('download', () => downloads++)
       const attempts = await page.evaluateHandle(() => {
@@ -98,6 +99,63 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       await expect(feedback).toHaveText(t.exportSuccess)
     })
   }
+}
+
+for (const notifications of [true, false]) for (const target of ['sessions', 'chainEntries', 'reset'] as const) {
+  test(`stale export after peer deletion: ${target} notifications=${notifications}`, async ({ page, context, baseURL }) => {
+    if (!notifications) await suppressNotifications(page)
+    const copy = notifications ? en : ro
+    const t = await openPrivacy(page, baseURL!, notifications ? 'en' : 'ro', notifications ? 'light' : 'dark')
+    const peer = await context.newPage()
+    await peer.goto('./')
+    const click = (name: string) => peer.getByRole('button', { name, exact: true }).click()
+    let confirm: string
+    if (target === 'reset') {
+      await click(copy.navigation.settings)
+      await click(copy.settingsScreen.privacy)
+      await click(t.clear)
+      confirm = t.confirmAction
+    } else {
+      await click(copy.navigation.journal)
+      if (target === 'sessions') {
+        await peer.locator('.journal-list button').first().click()
+        await click(copy.sessionDetail.delete)
+        confirm = copy.sessionDetail.confirmAction
+      } else {
+        await peer.getByRole('button', { name: copy.journalScreen.openExercises }).click()
+        await peer.locator('.guided-recent-list button').first().click()
+        await click(copy.chainAnalysis.deleteOne)
+        confirm = copy.chainAnalysis.deleteOne
+      }
+    }
+
+    // Hold the deleted collection's completed snapshot, not its database lock.
+    await page.bringToFront()
+    await holdReads(page, target === 'chainEntries' ? 'emot-id-chain-analysis' : 'emot-id-sessions', 1)
+    let downloads = 0
+    page.on('download', () => downloads++)
+    const button = page.getByRole('button', { name: t.export, exact: true })
+    await button.click()
+    await waitForRead(page)
+    await peer.getByRole('dialog').getByRole('button', { name: confirm, exact: true }).click()
+    if (target === 'reset') await expect(peer.getByText(en.privacyData.clearSuccess)).toBeVisible()
+    else await expect(peer.locator(target === 'sessions' ? '.journal-list button' : '.guided-recent-list button')).toHaveCount(1)
+    await releaseRead(page)
+    if (target === 'reset') {
+      await expect(page.getByRole('button', { name: copy.storageRecovery.reload })).toBeVisible()
+      expect(downloads).toBe(0)
+      return
+    }
+    await expect(page.getByRole('alert')).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveText(t.exportChanged)
+    expect(downloads).toBe(0)
+    const [file] = await Promise.all([page.waitForEvent('download'), button.click()])
+    const expected = makeHistoryFixture(2)
+    expected[target].shift()
+    expect(JSON.parse(await readFile((await file.path())!, 'utf8'))).toMatchObject(expected)
+    expect(downloads).toBe(1)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
 }
 
 for (const store of ['sessions', 'entries']) {

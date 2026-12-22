@@ -23,6 +23,31 @@ async function stored(name: string, store: string) {
 }
 
 for (const [database, records] of [['emot-id-sessions', 'sessions'], ['emot-id-chain-analysis', 'entries']]) {
+  it(`${database}: export snapshot rejects peer deletion even after a history refresh`, async () => {
+    const { createGuardedStore, StaleStorageError } = await import('../data/guarded-store')
+    const reader = createGuardedStore(database, records)
+    const writer = createGuardedStore(database, records)
+    await writer.put('first', 1)
+    const snapshot = await reader.exportSnapshot()
+    expect(snapshot.values).toEqual([1])
+    await writer.delete('first')
+    await reader.history.check()
+    await expect(snapshot.verify()).rejects.toBeInstanceOf(StaleStorageError)
+    const retry = await reader.exportSnapshot()
+    expect(retry.values).toEqual([])
+    await retry.verify()
+    await reader.clear()
+    await expect(retry.verify()).rejects.toBeInstanceOf(StaleStorageError)
+  })
+
+  it(`${database}: failed export verification rejects even without a deletion`, async () => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const reader = createGuardedStore(database, records)
+    const snapshot = await reader.exportSnapshot()
+    vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementationOnce(() => { throw new Error('unavailable') })
+    await expect(snapshot.verify()).rejects.toThrow('unavailable')
+  })
+
   it.each(['throw', 'request', 'metadata', 'transaction'] as const)(`${records}: shares a failed %s open and retries only on demand`, async failure => {
     const { createGuardedStore } = await import('../data/guarded-store')
     const store = createGuardedStore(database, records)

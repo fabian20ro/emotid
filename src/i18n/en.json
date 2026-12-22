@@ -516,6 +516,7 @@
     "exporting": "Preparing export…",
     "exportPendingHint": "Leaving this screen cancels the export if the download hasn’t started yet.",
     "exportSuccess": "Your data export is ready.",
+    "exportChanged": "Your journal changed during export. No file was downloaded. Export again to get the current entries.",
     "clear": "Delete all local data",
     "confirmTitle": "Delete all local data?",
     "confirmClear": "Saved reflections and journal exercises will be permanently deleted. Your settings for saving reflections and Google AI Mode links won’t change. Other preferences will reset.",
