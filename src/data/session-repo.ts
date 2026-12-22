@@ -10,10 +10,18 @@ export async function saveSession(session: Session, signal?: AbortSignal, mode: 
   await store.put(session.id, session, signal, mode)
 }
 
-export async function getAllSessions(): Promise<Session[]> {
-  const allValues = await store.values()
+function sortedSessions(allValues: unknown[]): Session[] {
   const sessions = decodeSessions(allValues)
   return sessions.sort((a, b) => b.timestamp - a.timestamp)
+}
+
+export async function getAllSessions(): Promise<Session[]> {
+  return sortedSessions(await store.values())
+}
+
+export async function readSessionExport() {
+  const { values, verify } = await store.exportSnapshot()
+  return { sessions: sortedSessions(values), verify }
 }
 
 export async function deleteSession(id: string): Promise<void> {

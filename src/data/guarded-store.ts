@@ -209,6 +209,25 @@ export function createGuardedStore(database: string, records: string, canPut = (
       await initialize()
       return transact('readonly', (store) => store.getAll())
     },
+    async exportSnapshot() {
+      await initialize()
+      // Capture the row set and its deletion marker under one lock. History
+      // refreshes can advance the tab's cached marker while export is pending.
+      let marker!: IDBRequest<string | undefined>
+      let snapshotEpoch: string | undefined
+      const values = await transact<unknown[]>('readonly', (store, meta) => {
+        snapshotEpoch = epoch
+        marker = meta.get(DELETION)
+        return store.getAll()
+      })
+      const revision = marker.result
+      async function verify() {
+        // transact also checks the persisted epoch, even without notifications.
+        const current = await transact('readonly', (_, meta) => meta.get(DELETION))
+        if (epoch !== snapshotEpoch || current !== revision) throw new StaleStorageError()
+      }
+      return { values, verify }
+    },
     async put(key: string, value: unknown, signal?: AbortSignal, mode: 'create' | 'update' | 'upsert' = 'upsert') {
       if (signal?.aborted) throw signal.reason
       await initialize()

@@ -9,10 +9,18 @@ export async function saveChainAnalysis(entry: ChainAnalysisEntry): Promise<void
   await store.put(entry.id, entry)
 }
 
-export async function getAllChainAnalyses(): Promise<ChainAnalysisEntry[]> {
-  const allValues = await store.values()
+function sortedEntries(allValues: unknown[]): ChainAnalysisEntry[] {
   const entries = decodeChainEntries(allValues)
   return entries.sort((a, b) => b.timestamp - a.timestamp)
+}
+
+export async function getAllChainAnalyses(): Promise<ChainAnalysisEntry[]> {
+  return sortedEntries(await store.values())
+}
+
+export async function readExerciseExport() {
+  const { values, verify } = await store.exportSnapshot()
+  return { chainEntries: sortedEntries(values), verify }
 }
 
 export async function clearAllChainAnalyses(): Promise<void> {

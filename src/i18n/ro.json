@@ -516,6 +516,7 @@
     "exporting": "Se pregătește exportul…",
     "exportPendingHint": "Dacă ieși din acest ecran înainte să înceapă descărcarea, exportul se anulează.",
     "exportSuccess": "Exportul datelor este gata.",
+    "exportChanged": "Jurnalul s-a schimbat în timpul exportului. Nu s-a descărcat niciun fișier. Reia exportul pentru a obține datele actuale.",
     "clear": "Șterge toate datele locale",
     "confirmTitle": "Ștergi toate datele locale?",
     "confirmClear": "Reflecțiile salvate și exercițiile din jurnal se șterg definitiv. Setările pentru salvarea reflecțiilor și linkurile Google AI Mode rămân neschimbate. Celelalte preferințe se resetează.",

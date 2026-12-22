@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { Download, Trash2 } from 'lucide-react'
 import { exportStoredUserDataJSON } from '../data/user-data'
+import { StaleStorageError } from '../data/guarded-store'
 import { useLanguage } from '../context/LanguageContext'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ModalShell } from '../components/ModalShell'
@@ -21,7 +22,7 @@ interface PrivacyDataScreenProps {
 }
 
 async function downloadJournal(signal: AbortSignal) {
-  const { json, preferencesUnavailable } = await exportStoredUserDataJSON()
+  const { json, preferencesUnavailable } = await exportStoredUserDataJSON(signal)
   signal.throwIfAborted()
   const blob = new Blob([json], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
@@ -41,7 +42,7 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
   const t = section('privacyData')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [pending, setPending] = useState<'export' | 'clear' | null>(null)
-  const [feedback, setFeedback] = useState<{ type: 'status' | 'alert'; key: 'exportSuccess' | 'exportPartial' | 'dataError' | 'clearSuccess' | 'clearError' | 'resetError' } | null>(null)
+  const [feedback, setFeedback] = useState<{ type: 'status' | 'alert'; key: 'exportSuccess' | 'exportPartial' | 'exportChanged' | 'dataError' | 'clearSuccess' | 'clearError' | 'resetError' } | null>(null)
   const closeConfirm = useCallback(() => {
     if (pending !== 'clear') setConfirmOpen(false)
   }, [pending])
@@ -59,8 +60,10 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
     try {
       const { preferencesUnavailable } = await onExport(controller.signal)
       setFeedback({ type: 'status', key: preferencesUnavailable ? 'exportPartial' : 'exportSuccess' })
-    } catch {
-      if (!controller.signal.aborted) setFeedback({ type: 'alert', key: 'dataError' })
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setFeedback({ type: 'alert', key: error instanceof StaleStorageError ? 'exportChanged' : 'dataError' })
+      }
     } finally {
       pendingExport.current = null
       setPending(null)

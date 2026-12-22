@@ -5184,3 +5184,26 @@ moderate npm entries remain on Workbox. Production zero. No forced fix.
 Passed npm ci, npm ls --all, npm run check (1039 unit), 36/36 production
 Playwright smoke, lazy routes and startup cases without retries.
 Initial JS unchanged at 109360 gzip bytes. See docs/dependency-security.md.
+
+### [2026-12-22] Cross-review after #95
+
+Pages 51093503949 deployed b64e19c. Smoke and 72/72 live regressions passed.
+Four independent AI reviews and eight proposals scored by all four.
+Checked all eight on the local production build in Chromium and WebKit.
+See docs/cross-review-95.md. Map ranked first; prioritize the stale export
+after concurrent deletion, reproduced with and without notifications.
+No product changes.
+
+### [2026-12-22] #96 Guard export against concurrent deletion
+
+Red: both browsers reported success after peer deletion in either collection,
+including missed notifications. Reset without notifications also escaped.
+Capture the deletion marker with each collection, then recheck both markers
+and epochs after serialization. Abort before serialization on navigation.
+Single deletion allows explicit retry; reset retains the reload boundary.
+These are independent databases, not an atomic lock through download.
+
+Passed npm run check (1043 unit), strict spec types, 226/226 production
+Playwright cases, 24/24 single-worker repeats without retries. Original
+opposite-collection delay probe: zero downloads in Chromium and WebKit.
+Next: map overlap resolution (review F).
