@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { describePlacement } from '../models/dimensional/placement'
+import { MODEL_IDS } from '../models/constants'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ModalShell } from '../components/ModalShell'
 import { useFocusTrap } from '../hooks/useFocusTrap'
@@ -40,6 +41,8 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
     : relationship === 'rejected' && isNamedRoute(session.entryRoute) ? t.rejectedChoice
     : t.relationship[relationship]
   const fit = getExplicitFit(session)
+  const showPlutchikChoices = session.modelId === MODEL_IDS.PLUTCHIK &&
+    session.selections.some(choice => !session.results.some(result => result.id === choice.emotionId))
   const displayLabel = (result: Session['results'][number]) => getEmotionDisplayLabel(result, language, session.entryRoute)
   const choices = getReflectionChoiceLabels(session, language, section('reflectionScreen'))
   const bodySignals = session.selections.flatMap((selection) => {
@@ -71,6 +74,10 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
     <div className="screen" data-testid="session-detail-screen">
       <ScreenHeader title={t.title} onBack={onBack} lede={new Intl.DateTimeFormat(language, { dateStyle: 'long', timeStyle: 'short' }).format(session.timestamp)} />
       <dl className="detail-list">
+        {showPlutchikChoices && <div>
+          <dt>{t.chosenEmotions}</dt>
+          <dd>{session.selections.map(choice => choice.label[language]).join(', ')}</dd>
+        </div>}
         {session.placement && <div><dt>{resultTitle}</dt><dd>{describePlacement(session.placement, section('dimensional')).summary}</dd></div>}
         {session.results.length > 0 && <div>
           <dt>{resultTitle}</dt>

@@ -21,6 +21,43 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
   const need = language === 'en' ? 'grounding' : 'ancorare'
   const translatedNeed = otherLanguage === 'en' ? 'grounding' : 'ancorare'
 
+  for (const answer of ['yes', 'no'] as const) {
+    test(`Plutchik choices remain distinct from the blend (${answer}/${language}/${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await openApp(page, { language, theme })
+      const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+      await click(copy.navigation.explore)
+      await page.getByTestId('explore-plutchik').click()
+      await page.getByTestId('plutchik-emotion-joy').click()
+      await page.getByTestId('plutchik-emotion-trust').click()
+      await page.locator('.route-action button').click()
+      await click(copy.reflectionScreen[answer])
+      await click(answer === 'no' ? copy.reflectionScreen.finishWithoutLabel : copy.reflectionScreen.done)
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      await page.reload()
+      await click(copy.navigation.journal)
+      await page.locator('.journal-list button').click()
+      const detail = page.getByTestId('session-detail-screen')
+      const check = async (lang: 'en' | 'ro') => {
+        const t = lang === 'ro' ? ro : en
+        await expect(detail.locator('dt')).toHaveText([
+          lang === 'ro' ? 'Emoțiile alese' : 'Emotions you chose',
+          answer === 'no' ? t.sessionDetail.relationship.rejected : t.sessionDetail.relationship.fit,
+          t.sessionDetail.fit,
+        ])
+        await expect(detail.locator('dd')).toHaveText([
+          lang === 'ro' ? 'bucurie, încredere' : 'joy, trust',
+          lang === 'ro' ? 'iubire' : 'love',
+          t.reflectionScreen[answer],
+        ])
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+      }
+      await check(language)
+      await switchLanguage(page, language, otherLanguage)
+      await check(otherLanguage)
+    })
+  }
+
   test(`saved choice identity survives language switches, reload and export (${language}/${theme})`, async ({ page }, testInfo) => {
     await openApp(page, { language, theme })
     await completeQuick(page)
