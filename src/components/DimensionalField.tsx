@@ -17,6 +17,14 @@ function toPixel(value: number): number {
   return PADDING + ((value + 1) / 2) * INNER
 }
 
+function fieldPoint(svg: SVGSVGElement, clientX: number, clientY: number) {
+  const rect = svg.getBoundingClientRect()
+  return {
+    px: (clientX - rect.left) * (FIELD_SIZE / rect.width),
+    py: (clientY - rect.top) * (FIELD_SIZE / rect.height),
+  }
+}
+
 function readableEmotionInk(color: string): '#000000' | '#ffffff' {
   const match = /^#([0-9a-f]{6})$/i.exec(color)
   if (!match) return '#000000'
@@ -116,11 +124,7 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
       const svg = svgRef.current
       if (!svg) return
 
-      const rect = svg.getBoundingClientRect()
-      const scaleX = FIELD_SIZE / rect.width
-      const scaleY = FIELD_SIZE / rect.height
-      const px = (clientX - rect.left) * scaleX
-      const py = (clientY - rect.top) * scaleY
+      const { px, py } = fieldPoint(svg, clientX, clientY)
 
       const valence = Math.max(-1, Math.min(1, ((px - PADDING) / INNER) * 2 - 1))
       const arousal = Math.max(-1, Math.min(1, -(((py - PADDING) / INNER) * 2 - 1)))
@@ -161,6 +165,25 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
     },
     [onSelect, onDeselect, selectedIds]
   )
+
+  function handleExpandedTarget(event: React.MouseEvent<SVGCircleElement>) {
+    event.stopPropagation()
+    const svg = svgRef.current
+    if (!svg) return
+    const { px, py } = fieldPoint(svg, event.clientX, event.clientY)
+    // Equal-radius targets: the nearest displayed center also covers the hit.
+    // Keep the first dot on ties, independent of which circle received the click.
+    let nearest = dots[0]
+    let distance = Infinity
+    for (const dot of dots) {
+      const squared = (dot.px - px) ** 2 + (dot.py - py) ** 2
+      if (squared < distance) {
+        nearest = dot
+        distance = squared
+      }
+    }
+    handleSuggestionClick(nearest.emotion)
+  }
 
   const { valence, arousal } = placement ?? { valence: 0, arousal: 0 }
   const { energyText, pleasantnessText, summary } = describePlacement({ valence, arousal }, dimensionalT)
@@ -283,10 +306,7 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
           {dots.map(({ emotion, px, py }) => (
             <circle key={emotion.id} aria-hidden="true" cx={px} cy={py} r={32}
               fill="transparent" cursor="pointer"
-              onClick={event => {
-                event.stopPropagation()
-                handleSuggestionClick(emotion)
-              }}
+              onClick={handleExpandedTarget}
             />
           ))}
           {dots.map(({ emotion, px, py }) => {

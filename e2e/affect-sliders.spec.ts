@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { openApp, recordCounts, revealRecent } from './helpers'
+import { openApp, pressTab, recordCounts, revealRecent } from './helpers'
 import { expectAccessibleTextContrast } from './contrast'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
@@ -9,7 +9,7 @@ test.use({ viewport: { width: 320, height: 568 }, serviceWorkers: 'block' })
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   for (const input of ['mouse', 'touch'] as const) {
-    test(`visible map centers select their own word by ${input}: ${language} ${theme}`, async ({ page }) => {
+    test(`map centers and overlapping targets by ${input} and keyboard: ${language} ${theme}`, async ({ page }) => {
       const copy = language === 'en' ? en : ro
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await openApp(page, { language, theme })
@@ -46,6 +46,27 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
             await expect(plot.getByRole('button', { pressed: true })).toHaveCount(pressed ? 1 : 0)
           }
         }
+      }
+      // Both points are inside both expanded targets, on opposite sides of
+      // the bisector between Excited (404,74) and elated (426,96).
+      for (const [x, y, id] of [[413, 83, 'excited'], [417, 87, 'elated']] as const) {
+        await hit(x, y)
+        const chip = page.getByTestId(`dimensional-suggestion-chip-${id}`)
+        await expect(chip).toHaveAttribute('aria-pressed', 'true')
+        const dot = plot.getByRole('button', { name: (await chip.innerText()).trim(), exact: true })
+        await expect(dot).toHaveAttribute('aria-pressed', 'true')
+        await expect(plot.getByRole('button', { pressed: true })).toHaveCount(1)
+        await plot.focus()
+        await pressTab(page)
+        if (id === 'elated') await pressTab(page)
+        await expect(dot).toBeFocused()
+        await page.keyboard.press('Space')
+        await expect(chip).toHaveAttribute('aria-pressed', 'false')
+        await expect(dot).toBeFocused()
+        await page.keyboard.press('Enter')
+        await expect(chip).toHaveAttribute('aria-pressed', 'true')
+        await hit(x, y)
+        await expect(plot.getByRole('button', { pressed: true })).toHaveCount(0)
       }
       // Outside the visible radius but within the expanded target above Excited.
       await hit(404, 51)

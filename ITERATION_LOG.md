@@ -5207,3 +5207,15 @@ Passed npm run check (1043 unit), strict spec types, 226/226 production
 Playwright cases, 24/24 single-worker repeats without retries. Original
 opposite-collection delay probe: zero downloads in Chromium and WebKit.
 Next: map overlap resolution (review F).
+
+### [2026-12-23] #97 Nearest displayed map target (review F)
+
+Pages 51187627746 deployed 719f01d; smoke and 72/72 live cases passed.
+Red: two scaled overlap unit cases and all 16 browser variants failed.
+At SVG (413,83) the last painted hit area selected elated over Excited.
+Resolve transparent hits by displayed distance, first in map order on
+ties. Preserve visible dot activation, placement, radii and suggestion ranking.
+Passed npm run check (1046 unit), strict spec types, 254/254 production
+Playwright cases and 32/32 single-worker repeats without retries, covering
+mouse, touch, Tab, Space and Enter in RO/EN light/dark on both engines.
+Next: distinguish Plutchik inputs from the suggested blend in Journal (C).
