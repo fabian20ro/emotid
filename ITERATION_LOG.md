@@ -5157,3 +5157,20 @@ Keep vocabulary and body observations all-time and the three-entry minimum.
 Passed npm run check (1038 tests), strict spec types, 190/190 production
 Playwright cases and 32/32 single-worker repeats, EN/RO light/dark.
 Next: restore initial JS headroom (149876/150000 gzip bytes).
+
+### [2026-12-22] #94 Startup JS headroom
+
+Pages 51050141430 deployed #93 (3ccdb5b); smoke and 72/72 live cases passed.
+Red: guard missed a shared Motion import; 8/8 production onboarding/map
+cases requested vendor-motion. Keep MotionConfig local to lazy BubbleField.
+Use CSS entrances only with no motion preference for onboarding, suggestions
+and confirmations. Guard static imports; retain offline precaching.
+
+Before -> after, unchanged budgets (bytes): initial gzip 149876 -> 109360,
+entry gzip 49082 -> 49014, production assets 951972 -> 950640.
+Five production mobile-performance runs per revision (Chromium proxy, SW
+blocked): startup decoded bytes 525420 -> 403016, JS requests 4 -> 3.
+Median ms: startup 56 -> 51, Body 46 -> 47, Affect 332 -> 332, Words
+49 -> 49, Plutchik 330 -> 330. No Motion request on these paths after.
+Timings diagnostic only, not a physical-device speed claim.
+Passed npm run check (1039 unit tests) and strict Playwright spec types.

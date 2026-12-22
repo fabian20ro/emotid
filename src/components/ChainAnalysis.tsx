@@ -217,12 +217,6 @@ export function ChainAnalysis({
           labelledBy="clear-chain-title"
           describedBy="clear-chain-description"
           panelClassName="confirm-dialog"
-          panelProps={{
-            initial: { scale: 0.97, y: 8 },
-            animate: { scale: 1, y: 0 },
-            exit: { scale: 0.97, y: 8 },
-            transition: { duration: 0.14 },
-          }}
         >
           <h2 id="clear-chain-title">{confirmOpen === 'discard' ? chainT.discardTitle : selectedId ? chainT.deleteOneTitle : chainT.confirmTitle}</h2>
           <p id="clear-chain-description">{confirmOpen === 'discard' ? chainT.discardBody : selectedId ? chainT.deleteOneBody : deleteDescription}</p>

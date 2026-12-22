@@ -1,5 +1,4 @@
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MotionConfig } from 'framer-motion'
 import { AppShell } from './components/AppShell'
 import { StorageBoundary } from './components/StorageBoundary'
 import { Onboarding } from './components/Onboarding'
@@ -297,20 +296,18 @@ function AppContent() {
 
   if (onboardingMode === 'initial') {
     return (
-      <MotionConfig reducedMotion="user">
-        <Onboarding
-          mode="initial"
-          onComplete={() => setOnboardingMode(null)}
-          saveSessions={saveSessions}
-          unconfirmedSaving={unconfirmedSaving}
-          onSaveSessionsChange={setSaving}
-        />
-      </MotionConfig>
+      <Onboarding
+        mode="initial"
+        onComplete={() => setOnboardingMode(null)}
+        saveSessions={saveSessions}
+        unconfirmedSaving={unconfirmedSaving}
+        onSaveSessionsChange={setSaving}
+      />
     )
   }
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <AppShell
         activeTab={activeTab}
         isOffline={isOffline}
@@ -344,6 +341,6 @@ function AppContent() {
           returnFocusRef={onboardingReturnFocusRef}
         />
       )}
-    </MotionConfig>
+    </>
   )
 }

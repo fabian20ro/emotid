@@ -1,5 +1,5 @@
 import { memo, useRef, useState, useEffect } from 'react'
-import { AnimatePresence } from 'framer-motion'
+import { AnimatePresence, MotionConfig } from 'framer-motion'
 import { Bubble } from './Bubble'
 import {
   MOBILE_BREAKPOINT,
@@ -115,18 +115,20 @@ function BubbleFieldBase({
         ref={containerRef}
         className="relative w-full max-w-2xl h-full min-h-[200px] overflow-hidden"
       >
-        <AnimatePresence mode="popLayout">
-          {emotions.map((emotion, index) => (
-            <Bubble
-              key={emotion.id}
-              emotion={emotion}
-              onClick={onSelect}
-              index={index}
-              size={sizes.get(emotion.id) || 'medium'}
-              position={positions.get(emotion.id)}
-            />
-          ))}
-        </AnimatePresence>
+        <MotionConfig reducedMotion="user">
+          <AnimatePresence mode="popLayout">
+            {emotions.map((emotion, index) => (
+              <Bubble
+                key={emotion.id}
+                emotion={emotion}
+                onClick={onSelect}
+                index={index}
+                size={sizes.get(emotion.id) || 'medium'}
+                position={positions.get(emotion.id)}
+              />
+            ))}
+          </AnimatePresence>
+        </MotionConfig>
       </div>
     </div>
   )
