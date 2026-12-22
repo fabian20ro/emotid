@@ -361,6 +361,19 @@ describe('DimensionalField', () => {
     }
   })
 
+  it.each([[117, 'happy'], [118, 'happy'], [119, 'sad']] as const)(
+    'uses displayed centers for overlapping targets at client x=%i, breaking ties in map order', (clientX, id) => {
+      // Coincident model coordinates render at x=234 and 266, even when scaled.
+      const emotions = mockEmotions.slice(0, 2).map(e => ({ ...e, valence: 0, arousal: 0 }))
+      const { onSelect } = renderField({ emotions })
+      const svg = document.querySelector('svg')!
+      vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue(new DOMRect(18, 30, 200, 200))
+      const target = svg.querySelectorAll('circle[fill="transparent"]')[1]
+      fireEvent.click(target, { clientX, clientY: 130 })
+      expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id }))
+    },
+  )
+
   it('selects an unselected emotion dot via onSelect', () => {
     const { onSelect, onDeselect } = renderField()
     const buttons = document.querySelectorAll('g[role="button"]')
