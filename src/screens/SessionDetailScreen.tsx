@@ -116,12 +116,6 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
           labelledBy="delete-session-title"
           describedBy="delete-session-description"
           panelClassName="confirm-dialog"
-          panelProps={{
-            initial: { scale: 0.97, y: 8 },
-            animate: { scale: 1, y: 0 },
-            exit: { scale: 0.97, y: 8 },
-            transition: { duration: 0.14 },
-          }}
         >
           <h2 id="delete-session-title">{t.confirmTitle}</h2>
           <p id="delete-session-description">{t.confirmBody}</p>

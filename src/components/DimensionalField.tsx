@@ -1,5 +1,4 @@
 import { memo, useState, useCallback, useEffect, useMemo, useRef, type CSSProperties } from 'react'
-import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { findNearest } from '../models/dimensional'
@@ -367,11 +366,9 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
         )}
 
         {suggestions.length > 0 && (
-          <motion.div
+          <div
             ref={suggestionTrayRef}
             data-testid="dimensional-suggestion-tray"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
             className="dimensional-suggestion-tray"
           >
             <p>{dimensionalT.nearby}</p>
@@ -403,7 +400,7 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
                 <X size={19} aria-hidden="true" />
               </button>
             </div>
-          </motion.div>
+          </div>
         )}
       </div>
     </div>

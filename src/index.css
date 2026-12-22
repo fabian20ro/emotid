@@ -763,6 +763,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   opacity: 0;
 }
 
+@keyframes enter-content { from { opacity: 0; transform: translateY(8px); } }
+@keyframes enter-dialog { from { transform: translateY(8px) scale(.97); } }
+@keyframes enter-backdrop { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .onboarding-copy, .dimensional-suggestion-tray { animation: enter-content 180ms ease-out; }
+  .confirm-dialog { animation: enter-dialog 140ms ease-out; }
+  .dialog-backdrop { animation: enter-backdrop 140ms ease-out; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

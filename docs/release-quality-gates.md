@@ -194,8 +194,9 @@ platform steps, selectors, fixtures, and lifecycle remain in their adapters.
 - a primary feature screen is no longer a dynamic build entry.
 
 Session presentation must remain a dynamic entry. The build's catalog-startup guard also traverses
-static chunk imports and inspects Rollup's actual module ownership, rejecting the full catalog even
-through a different eager importer. An empty journal must not pull the complete catalog onto
+static chunk imports and inspects Rollup's actual module ownership, rejecting the full catalog
+and Motion runtime even through a different eager importer. This constrains startup execution,
+not the separate offline precache. An empty journal must not pull the complete catalog onto
 Today's critical path. Browser tests verify
 that no summary request occurs without history, plus delayed/failed loading with retained data.
 

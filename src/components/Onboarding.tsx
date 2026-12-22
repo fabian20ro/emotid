@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, ArrowRight, Compass, HeartHandshake, LockKeyhole, X } from 'lucide-react'
-import { motion } from 'framer-motion'
 import { useLanguage } from '../context/LanguageContext'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { storage } from '../data/storage'
@@ -88,7 +87,7 @@ export function Onboarding({ mode = 'initial', onComplete, saveSessions, unconfi
           {screens.map((_, index) => <span key={index} data-step={index} className={index === step ? 'is-active' : ''} />)}
         </div>
 
-        <motion.div key={step} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="onboarding-copy">
+        <div key={step} className="onboarding-copy">
           <span className="onboarding-icon"><current.Icon size={27} aria-hidden="true" /></span>
           <h1 ref={headingRef} id="onboarding-title" data-testid="onboarding-heading" tabIndex={-1}>{current.title}</h1>
           <p>{current.body}</p>
@@ -109,7 +108,7 @@ export function Onboarding({ mode = 'initial', onComplete, saveSessions, unconfi
               </div>
             </div>
           )}
-        </motion.div>
+        </div>
 
         <div className="onboarding-actions">
           {step > 0 ? (
