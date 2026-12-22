@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LanguageProvider } from '../context/LanguageContext'
 import { JournalScreen as JournalView } from '../screens/JournalScreen'
@@ -47,6 +47,31 @@ const noExercises = {
 
 describe('Journal data display', () => {
   beforeEach(() => localStorage.clear())
+
+  it('expires consecutive entries at exactly seven days without losing all-time evidence', () => {
+    vi.useFakeTimers()
+    try {
+      const boundary = Date.now() - 7 * 86400000
+      const sessions = [1, 2, 3, 4].map(offset => bodySession({
+        id: String(offset), timestamp: boundary + offset, reflectionAnswer: 'yes',
+        results: [{ ...bodySession().results[0], valence: 0.6 }],
+      }))
+      const { unmount } = withLanguage(<JournalScreen sessions={sessions} loading={false}
+        {...noExercises} saveSessions onOpenSession={vi.fn()} onOpenChain={vi.fn()} />)
+      const week = () => screen.queryByText(en.history.valenceTitle)
+      expect(week()?.parentElement).toHaveTextContent('4 entries')
+      act(() => vi.advanceTimersByTime(1))
+      expect(week()?.parentElement).toHaveTextContent('3 entries')
+      act(() => vi.advanceTimersByTime(1))
+      expect(week()).toBeNull()
+      expect(screen.getByText(en.history.somaticTitle)).toBeVisible()
+      expect(document.querySelector('.journal-stats strong')).toHaveTextContent(/^4$/)
+      unmount()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 
   const suggestions = ['first', 'second', 'third'].map(id => ({
     id, label: { en: id, ro: id }, color: '#000',

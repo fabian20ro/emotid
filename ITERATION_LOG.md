@@ -5144,3 +5144,16 @@ one-shot fault across Playwright, Android and iOS. Other counted session
 faults already filter by store. No application changes.
 Passed npm run check (1036 tests), strict spec types, 186/186 production
 browser tests and the Android J6 adapter in mobile Chromium EN/RO.
+
+### [2026-12-22] Rolling journal evidence (review A)
+
+Pages 50914994379 deployed 30e3df0; smoke and 72/72 live regressions passed.
+Red: a frozen journal clock kept expired counts and excluded a newly synced
+map entry in Chromium and WebKit. Unit test reproduced first expiry at 1 ms.
+Calculate the next valence boundary during aggregation. Refresh on that
+boundary, session changes, visibility return and pageshow. No polling.
+Keep vocabulary and body observations all-time and the three-entry minimum.
+
+Passed npm run check (1038 tests), strict spec types, 190/190 production
+Playwright cases and 32/32 single-worker repeats, EN/RO light/dark.
+Next: restore initial JS headroom (149876/150000 gzip bytes).
