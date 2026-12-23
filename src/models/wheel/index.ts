@@ -43,6 +43,13 @@ for (const [id, overlay] of Object.entries(allOverlays)) {
 
 const CENTER_IDS = rootIds
 
+function rootState(): ModelState {
+  return {
+    visibleEmotionIds: new Map(CENTER_IDS.map((id) => [id, 0])),
+    currentGeneration: 0,
+  }
+}
+
 function getHierarchyPath(selection: WheelEmotion): { ro: string; en: string }[] {
   const traversed = selection.navigationPath
   if (traversed?.length && traversed[traversed.length - 1] === selection.id) {
@@ -77,10 +84,7 @@ export const wheelModel: EmotionModel<WheelEmotion> = {
   allEmotions,
 
   get initialState(): ModelState {
-    return {
-      visibleEmotionIds: new Map(CENTER_IDS.map((id) => [id, 0])),
-      currentGeneration: 0,
-    }
+    return rootState()
   },
 
   onSelect(emotion: WheelEmotion, state: ModelState, selections: WheelEmotion[]): SelectionEffect {
@@ -102,32 +106,18 @@ export const wheelModel: EmotionModel<WheelEmotion> = {
       }
     }
 
-    // Leaf node: add to selections, then reset to root for next pick
+    // A leaf can be reached through multiple parents. Keep the first chosen path.
     return {
-      newState: {
-        visibleEmotionIds: new Map(CENTER_IDS.map((id) => [id, 0])),
-        currentGeneration: 0,
-      },
-      newSelections: [...selections, emotion],
+      newState: rootState(),
+      newSelections: selections.some(item => item.id === emotion.id) ? selections : [...selections, emotion],
     }
   },
 
-  onDeselect(_emotion: WheelEmotion, _state: ModelState): SelectionEffect {
-    // Reset to root — let the hook's default behavior remove only the deselected emotion
-    return {
-      newState: {
-        visibleEmotionIds: new Map(CENTER_IDS.map((id) => [id, 0])),
-        currentGeneration: 0,
-      },
-    }
+  onDeselect(_emotion: WheelEmotion, state: ModelState): SelectionEffect {
+    return { newState: state }
   },
 
-  onClear(): ModelState {
-    return {
-      visibleEmotionIds: new Map(CENTER_IDS.map((id) => [id, 0])),
-      currentGeneration: 0,
-    }
-  },
+  onClear: rootState,
 
   analyze(selections: WheelEmotion[]): AnalysisResult[] {
     return selections.map((s) => {

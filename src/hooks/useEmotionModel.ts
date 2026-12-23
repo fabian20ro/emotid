@@ -1,6 +1,6 @@
 import { useMemo, useCallback, useEffect, useRef } from 'react'
 import { useDraftState } from '../features/check-in/workflow/draft'
-import type { BaseEmotion, AnalysisResult, EmotionModel, ModelState } from '../models/types'
+import type { BaseEmotion, AnalysisResult, EmotionModel } from '../models/types'
 
 export function useEmotionModel(model: EmotionModel<BaseEmotion>) {
   const [selections, setSelections] = useDraftState('selections', [])
@@ -85,11 +85,6 @@ export function useEmotionModel(model: EmotionModel<BaseEmotion>) {
     [model, setModelState, setSelections]
   )
 
-  const restore = useCallback((savedSelections: BaseEmotion[], savedState: ModelState) => {
-    setSelections(savedSelections)
-    setModelState(savedState)
-  }, [setModelState, setSelections])
-
   const combos = useMemo(() => {
     return selections.length < 2 ? [] : model.analyze(selections).filter((r) => r.componentLabels)
   }, [model, selections])
@@ -113,7 +108,7 @@ export function useEmotionModel(model: EmotionModel<BaseEmotion>) {
     handleDeselect,
     handleClear,
     handleBreadcrumbSelect,
-    restore,
+    restoreNavigation: setModelState,
     analyze,
     analyzeSelections,
   }

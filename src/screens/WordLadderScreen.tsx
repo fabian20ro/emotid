@@ -70,7 +70,6 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
     if (hasChildren(emotion)) {
       setHistory((current) => [...current, {
         emotions: model.visibleEmotions,
-        selections: model.selections,
         state: model.modelState,
       }])
       setPath((current) => [...current, emotion])
@@ -95,7 +94,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
     const previous = history[history.length - 1]
     if (!previous) return
     returnWordId.current = currentWord?.id
-    model.restore(previous.selections, previous.state)
+    model.restoreNavigation(previous.state)
     setHistory((current) => current.slice(0, -1))
     setPath((current) => current.slice(0, -1))
   }

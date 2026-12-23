@@ -13,6 +13,50 @@ test.describe('Word Ladder confirmation', () => {
     const t = copy.wordLadder
     const chosen = language === 'en' ? ['Happy', 'Surprised', 'Disgusted'] : ['Fericit', 'Surprins', 'Dezgustat']
     const branch = language === 'en' ? ['Sad', 'Vulnerable'] : ['Trist', 'Vulnerabil']
+    for (const action of ['remove', 'repeat'] as const) {
+      test(`word choices survive navigation: ${action} (${language}/${theme})`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 })
+        await openApp(page, { language, theme })
+        await openArrival(page)
+        await page.getByTestId('arrival-words').click()
+        const button = (label: string, word = '') =>
+          page.getByRole('button', { name: label.replace('{word}', word), exact: true })
+        const playful = language === 'en' ? 'Playful' : 'Jucăuș'
+        const leaf = language === 'en' ? 'Energized' : 'Entuziasmat'
+        const pickLeaf = async () => {
+          await button(t.exploreWord, chosen[0]).click()
+          await button(t.exploreWord, playful).click()
+          await button(t.selectWord, leaf).click()
+        }
+        await pickLeaf()
+        if (action === 'remove') {
+          await button(t.exploreWord, chosen[1]).click()
+          await button(t.useWord, chosen[1]).click()
+          for (const word of branch) await button(t.exploreWord, word).click()
+          await button(t.removeWord, chosen[1]).click()
+          await expect(button(t.selectWord, language === 'en' ? 'Helpless' : 'Neajutorat')).toBeVisible()
+          for (const word of [...branch].reverse()) {
+            await button(t.backLevel).press('Enter')
+            await expect(button(t.exploreWord, word)).toBeFocused()
+            await expect(button(t.removeWord, chosen[1])).toHaveCount(0)
+          }
+        } else {
+          await pickLeaf()
+        }
+        await expect(button(t.removeWord, leaf)).toHaveCount(1)
+        await expect(page.locator('.checkin-step span').last()).toHaveText('1')
+        await button(t.continueWith, leaf).click()
+        await button(copy.reflectionScreen.done).click()
+        await expect(page.getByTestId('today-screen')).toBeVisible()
+        await page.reload()
+        await button(copy.navigation.journal).click()
+        await page.locator('.journal-list button').click()
+        const detail = page.getByTestId('session-detail-screen')
+        await expect(detail.getByText(leaf, { exact: true })).toBeVisible()
+        await expect(detail).not.toContainText(chosen[1])
+      })
+    }
+
     test(`back restores category focus at each level (${language}/${theme})`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 568 })
       await openApp(page, { language, theme })

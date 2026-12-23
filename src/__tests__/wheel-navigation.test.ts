@@ -7,10 +7,6 @@ const CENTER_IDS = [
   'happy', 'surprised', 'bad', 'fearful', 'angry', 'disgusted', 'sad',
 ]
 
-function getCenterMap() {
-  return new Map(CENTER_IDS.map((id) => [id, 0]))
-}
-
 describe('Wheel navigation', () => {
   it('initial state shows root emotions', () => {
     const state = wheelModel.initialState
@@ -53,16 +49,18 @@ describe('Wheel navigation', () => {
     expect(effect2.newSelections?.map(e => e.id)).toContain(leaf.id)
   })
 
-  it('deselecting resets to root without wiping other selections', () => {
-    const state = { visibleEmotionIds: getCenterMap(), currentGeneration: 0 }
+  it('keeps the original path and order when the same leaf is reached via another parent', () => {
+    const first = { ...e.helpless, navigationPath: ['sad', 'vulnerable', 'helpless'] }
+    const again = { ...e.helpless, navigationPath: ['fearful', 'scared', 'helpless'] }
+    const effect = wheelModel.onSelect(again, wheelModel.initialState, [first, e.happy])
+    expect(effect.newSelections).toEqual([first, e.happy])
+  })
+
+  it('deselecting preserves the explored branch and delegates removal to the hook', () => {
+    const state = wheelModel.onSelect(e.sad, wheelModel.initialState, [e.aroused]).newState
     const effect = wheelModel.onDeselect(e['aroused'], state)
-
-    // Should NOT have newSelections set (lets hook's default remove-one logic work)
     expect(effect.newSelections).toBeUndefined()
-
-    // Should show root
-    const visibleIds = Array.from(effect.newState.visibleEmotionIds.keys())
-    expect(visibleIds).toEqual(CENTER_IDS)
+    expect(effect.newState).toEqual(state)
   })
 
   it('onClear resets to initial state', () => {
