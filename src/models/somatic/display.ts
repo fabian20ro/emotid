@@ -1,4 +1,3 @@
-import { somaticRegions } from '.'
 import type { SensationType } from './types'
 
 export type DisplayLanguage = 'ro' | 'en'
@@ -19,10 +18,6 @@ export const INTENSITY_LABELS: Record<1 | 2 | 3, { ro: string; en: string; ancho
   1: { ro: 'Ușoară', en: 'Mild', anchor: { ro: 'abia perceptibilă', en: 'barely noticeable' } },
   2: { ro: 'Moderată', en: 'Moderate', anchor: { ro: 'clar prezentă', en: 'clearly present' } },
   3: { ro: 'Puternică', en: 'Strong', anchor: { ro: 'greu de ignorat', en: 'hard to ignore' } },
-}
-
-export function getSomaticRegionLabel(regionId: string, language: DisplayLanguage, fallback = regionId): string {
-  return somaticRegions[regionId]?.label?.[language] ?? fallback
 }
 
 export function getSensationLabel(value: unknown, language: DisplayLanguage): string | undefined {

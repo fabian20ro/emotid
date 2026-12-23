@@ -603,6 +603,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .meaning-block details p { margin: 0 0 12px; }
 .meaning-block p { margin: 5px 0 0; color: var(--ink-muted); font-size: 14px; line-height: 1.45; }
 .more-context { margin-top: 12px; border-block: 1px solid var(--line); padding: 7px 0; }
+.more-context .section-heading { margin: 12px 0 8px; }
 .more-context summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 680; }
 .more-context p { color: var(--ink-muted); font-size: 14px; line-height: 1.5; }
 .external-ai-link { text-decoration: none; }

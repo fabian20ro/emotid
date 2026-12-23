@@ -3,6 +3,9 @@ import { ArrowLeft, Check, ChevronDown, ExternalLink, HeartHandshake, Lightbulb,
 import { useLanguage } from '../context/LanguageContext'
 import { describePlacement } from '../models/dimensional/placement'
 import { CrisisBanner } from '../components/CrisisBanner'
+import { BodySignalList } from '../components/BodySignalList'
+import { isCompleteSomaticSelection } from '../models/somatic/selection'
+import { SENSATION_CONFIG, getIntensityLabel } from '../models/somatic/display'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { buildGoogleAiSearchUrl } from '../utils/google-ai-search'
 import { storage } from '../data/storage'
@@ -273,6 +276,14 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   if (view === 'exploration') {
     const meanings = results.filter(result => result.description?.[language])
     const contextResults = results.filter(result => !result.description?.[language] && result.needs?.[language])
+    const bodySignals = completion.route === 'body'
+      ? completion.selections.filter(isCompleteSomaticSelection).map(signal => ({
+          region: signal.label[language],
+          sensation: SENSATION_CONFIG[signal.selectedSensation].label[language],
+          intensity: getIntensityLabel(signal.selectedIntensity, language),
+        }))
+      : []
+    const components = bodySignals.length ? [] : results.filter(result => result.componentLabels?.length)
 
     return (
       <div ref={screenRef} className="screen reflection-exploration-screen" data-testid="reflection-exploration-screen" aria-busy={finishState === 'saving'}>
@@ -336,9 +347,14 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
           </section>
         )}
 
-        {(contextResults.length > 0 || results.some((result) => result.componentLabels?.length)) && <details className="more-context">
+        {(bodySignals.length > 0 || contextResults.length > 0 || components.length > 0) && <details className="more-context">
           <summary>{t.more}<ChevronDown size={18} aria-hidden="true" /></summary>
-          {results.filter((result) => result.componentLabels?.length).map((result) => <p key={result.id}><strong>{displayLabel(result.label[language])}:</strong> {result.componentLabels!.map((label) => label[language]).join(' + ')}</p>)}
+          {bodySignals.length > 0 && <>
+            <h2 className="section-heading">{t.observations}</h2>
+            <BodySignalList signals={bodySignals} />
+            {contextResults.length > 0 && <h2 className="section-heading">{t.possibleNeeds}</h2>}
+          </>}
+          {components.map((result) => <p key={result.id}><strong>{displayLabel(result.label[language])}:</strong> {result.componentLabels!.map((label) => label[language]).join(' + ')}</p>)}
           {contextResults.map((result) => <p key={result.id}><strong>{displayLabel(result.label[language])}:</strong> {result.needs?.[language]}</p>)}
         </details>}
 

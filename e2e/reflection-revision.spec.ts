@@ -11,6 +11,49 @@ for (const language of ['en', 'ro'] as const) {
     const copy = language === 'en' ? en : ro
     const t = copy.reflectionScreen
 
+    test(`body context follows revised observations, not checked words: ${language} ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await openChestWarmthSuggestions(page, language, theme)
+      const roMode = language === 'ro'
+      const chest = roMode ? 'Piept' : 'Chest'
+      const stomach = roMode ? 'Stomac / Intestine' : 'Stomach / Gut'
+      const warmth = roMode ? 'Căldură · Moderată' : 'Warmth · Moderate'
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      const context = page.locator('.more-context')
+      const openContext = async () => {
+        await button(t.exploreMore).click()
+        await context.locator('summary').press('Enter')
+      }
+      await openContext()
+      await expect(context.getByText(warmth, { exact: true })).toBeVisible()
+      await expect(context.getByText(chest, { exact: true })).toHaveCount(1)
+      await button(copy.navigation.back).click()
+      await button(copy.navigation.back).click()
+      await button(roMode ? 'Editează Piept' : 'Edit Chest').click()
+      await button(roMode ? 'Greutate' : 'Heaviness').click()
+      await page.getByRole('button', { name: /strong|puternică/i }).click()
+      await button(stomach).click()
+      await button(roMode ? 'Tensiune' : 'Tension').click()
+      await page.getByRole('button', { name: /moderate|moderată/i }).click()
+      await page.locator('.route-action button').click()
+      await page.getByRole('checkbox').first().check()
+      await openContext()
+      const signals = context.getByRole('listitem')
+      await expect(context.getByRole('heading', { name: t.observations })).toBeVisible()
+      await expect(signals).toHaveCount(2)
+      await expect(signals.filter({ hasText: chest })).toContainText(roMode ? 'Greutate · Puternică' : 'Heaviness · Strong')
+      await expect(signals.filter({ hasText: stomach })).toContainText(roMode ? 'Tensiune · Moderată' : 'Tension · Moderate')
+      await expect(context).not.toContainText(warmth)
+      const observed = await signals.allTextContents()
+      expect(await context.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+      await button(t.done).click()
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      await page.reload()
+      await button(copy.navigation.journal).click()
+      await page.locator('.journal-list button').click()
+      await expect(page.locator('.detail-signals li')).toHaveText(observed)
+    })
+
     test(`fit follows the checked words: ${language} ${theme}`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width: 320, height: 568 })
       await openChestWarmthSuggestions(page, language, theme)

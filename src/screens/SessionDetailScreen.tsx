@@ -6,7 +6,9 @@ import { MODEL_IDS } from '../models/constants'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { ModalShell } from '../components/ModalShell'
 import { useFocusTrap } from '../hooks/useFocusTrap'
-import { getIntensityLabel, getSensationLabel, getSomaticRegionLabel } from '../models/somatic/display'
+import { BodySignalList } from '../components/BodySignalList'
+import { getSomaticRegionLabel } from '../models/somatic'
+import { getIntensityLabel, getSensationLabel } from '../models/somatic/display'
 import type { Session } from '../data/types'
 import { getDetailRelationship, getEmotionDisplayLabel } from '../data/session-presentation'
 import { getExplicitFit, getSessionResults, isNamedRoute } from '../data/session-policy'
@@ -87,16 +89,7 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
         {bodySignals.length > 0 && (
           <div>
             <dt>{t.bodySignals}</dt>
-            <dd>
-              <ul className="detail-signals">
-                {bodySignals.map((signal, index) => (
-                  <li key={`${signal.region}-${index}`}>
-                    <strong>{signal.region}</strong>
-                    <span>{signal.sensation}{signal.intensity ? ` · ${signal.intensity}` : ''}</span>
-                  </li>
-                ))}
-              </ul>
-            </dd>
+            <dd><BodySignalList signals={bodySignals} /></dd>
           </div>
         )}
         {fit && <div><dt>{relationship === 'groupPartial' ? t.groupFit : t.fit}</dt><dd>{fitLabels[fit]}</dd></div>}

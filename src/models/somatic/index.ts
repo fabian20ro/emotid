@@ -1,6 +1,7 @@
 import type { EmotionModel, ModelState, SelectionEffect, AnalysisResult } from '../types'
 import { MODEL_IDS } from '../constants'
 import type { SomaticRegion } from './types'
+import type { DisplayLanguage } from './display'
 import { analyzeSomaticSelections } from './scoring'
 import headData from './data/head.json'
 import torsoFrontData from './data/torso-front.json'
@@ -17,6 +18,10 @@ const allEmotions = {
 } as unknown as Record<string, SomaticRegion>
 
 export { allEmotions as somaticRegions }
+
+export function getSomaticRegionLabel(regionId: string, language: DisplayLanguage, fallback = regionId): string {
+  return allEmotions[regionId]?.label?.[language] ?? fallback
+}
 
 const ALL_REGION_IDS = Object.keys(allEmotions)
 
