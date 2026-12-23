@@ -44,9 +44,13 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
   const [comparisonOpen, setComparisonOpen] = useState(false)
   const stopChoiceRef = useRef<HTMLButtonElement>(null)
   const choseWord = useRef(false)
+  const returnWordId = useRef<string | undefined>(undefined)
 
   useLayoutEffect(() => {
-    if (path.length > 0 || (choseWord.current && document.activeElement === document.body)) {
+    if (returnWordId.current) {
+      focusDestination(document.getElementById(`word-option-${returnWordId.current}`))
+      returnWordId.current = undefined
+    } else if (path.length > 0 || (choseWord.current && document.activeElement === document.body)) {
       focusDestination(stopChoiceRef.current)
     }
     choseWord.current = false
@@ -90,6 +94,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
   const backOneLevel = () => {
     const previous = history[history.length - 1]
     if (!previous) return
+    returnWordId.current = currentWord?.id
     model.restore(previous.selections, previous.state)
     setHistory((current) => current.slice(0, -1))
     setPath((current) => current.slice(0, -1))
@@ -265,7 +270,12 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
         <ul className="word-options" aria-label={t.level}>
           {model.visibleEmotions.map((emotion) => (
             <li key={emotion.id}>
-              <button type="button" aria-label={(hasChildren(emotion) ? t.exploreWord : t.selectWord).replace('{word}', emotion.label[language])} onClick={() => select(emotion)}>
+              <button
+                id={`word-option-${emotion.id}`}
+                type="button"
+                aria-label={(hasChildren(emotion) ? t.exploreWord : t.selectWord).replace('{word}', emotion.label[language])}
+                onClick={() => select(emotion)}
+              >
                 <span className="word-swatch" style={{ background: emotion.color }} aria-hidden="true" />
                 <span>
                   <strong>{emotion.label[language]}</strong>

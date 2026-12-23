@@ -13,6 +13,27 @@ test.describe('Word Ladder confirmation', () => {
     const t = copy.wordLadder
     const chosen = language === 'en' ? ['Happy', 'Surprised', 'Disgusted'] : ['Fericit', 'Surprins', 'Dezgustat']
     const branch = language === 'en' ? ['Sad', 'Vulnerable'] : ['Trist', 'Vulnerabil']
+    test(`back restores category focus at each level (${language}/${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await openApp(page, { language, theme })
+      await openArrival(page)
+      await page.getByTestId('arrival-words').press('Enter')
+      const explore = (word: string) => page.getByRole('button', {
+        name: t.exploreWord.replace('{word}', word), exact: true,
+      })
+      const back = page.getByRole('button', { name: t.backLevel, exact: true })
+      await expect(page.getByTestId('words-screen')).toBeVisible()
+      await expect(page.getByRole('list', { name: t.level }).locator(':focus')).toHaveCount(0)
+      for (const word of branch) {
+        await explore(word).press('Enter')
+        await back.press('Enter')
+        await expect(explore(word)).toBeFocused()
+        await expect(explore(word)).toBeInViewport({ ratio: 1 })
+        await page.keyboard.press('Enter')
+        await expect(page.getByRole('button', { name: t.continueWith.replace('{word}', word), exact: true })).toBeFocused()
+      }
+    })
+
     test(`focus follows explicit word choices without submitting (${language}/${theme})`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 568 })
       await openApp(page, { language, theme })
