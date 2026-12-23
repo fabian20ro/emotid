@@ -9,6 +9,26 @@ beforeEach(() => {
 })
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
+it('exercise saves signal a creation once and cannot overwrite an existing exercise', async () => {
+  const { createGuardedStore } = await import('../data/guarded-store')
+  const { saveChainAnalysis, getAllChainAnalyses } = await import('../data/chain-analysis-repo')
+  const peer = createGuardedStore('emot-id-chain-analysis', 'entries')
+  await peer.values()
+  const refresh = vi.fn()
+  peer.history.subscribe(vi.fn(), refresh)
+  const entry = {
+    id: 'one', version: 2 as const, timestamp: 1, situation: 'first', noticed: '', response: '', outcome: '',
+  }
+  const scans = vi.spyOn(IDBObjectStore.prototype, 'getAll')
+  await saveChainAnalysis(entry)
+  await peer.history.check()
+  await expect(saveChainAnalysis({ ...entry, situation: 'replacement' })).rejects.toThrow()
+  await peer.history.check()
+  expect(refresh).toHaveBeenCalledExactlyOnceWith([entry], true)
+  expect(scans).not.toHaveBeenCalled()
+  expect(await getAllChainAnalyses()).toEqual([entry])
+})
+
 async function stored(name: string, store: string) {
   return new Promise<unknown[]>((resolve, reject) => {
     const request = indexedDB.open(name)

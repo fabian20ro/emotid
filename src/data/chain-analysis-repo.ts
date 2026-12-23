@@ -6,7 +6,7 @@ const store = createGuardedStore('emot-id-chain-analysis', 'entries')
 export const exerciseHistory = store.history
 
 export async function saveChainAnalysis(entry: ChainAnalysisEntry): Promise<void> {
-  await store.put(entry.id, entry)
+  await store.put(entry.id, entry, undefined, 'create')
 }
 
 function sortedEntries(allValues: unknown[]): ChainAnalysisEntry[] {

@@ -5264,3 +5264,14 @@ Entry, forward navigation, selection and completion keep their existing behavior
 Passed npm run check (1058 unit), strict spec types, 230/230 production
 Playwright cases and 24/24 serial repeats without retries.
 Next: synchronize journal exercises across tabs despite missed notifications (review A).
+
+### [2026-12-23] #102 Synchronize journal exercises across tabs (review A)
+
+Pages 51364762756 deployed ef0722a (#101). Smoke and 72/72 live cases passed.
+One IndexedDB test exposed overwrites; four browser cases reproduced missing
+exercises. The only writer generates a fresh UUID. Use guarded creation and
+the existing decoded history subscription, including missed revision recovery.
+Verified ordering, deduplication and a stale read arriving after deletion.
+Passed npm run check (1059 unit), strict spec types, 338/338 production
+Playwright cases and 18/18 serial repeats without retries.
+Next: reassess remaining dependency alerts for compatible fixes.
