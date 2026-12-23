@@ -194,7 +194,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
             </div>
             <div>
               {model.selections.map((emotion) => (
-                <button type="button" key={emotion.id} aria-label={t.removeWord.replace('{word}', emotion.label[language])} onClick={() => deselect(emotion)}>
+                <button type="button" key={emotion.id} aria-label={selectionT.removeWord.replace('{word}', emotion.label[language])} onClick={() => deselect(emotion)}>
                   <i style={{ background: emotion.color }} aria-hidden="true" />
                   {emotion.label[language]}
                   <X size={15} aria-hidden="true" />

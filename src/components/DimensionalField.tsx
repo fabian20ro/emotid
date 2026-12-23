@@ -138,6 +138,7 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
   }, [placeFromClientPoint])
 
   const handleFieldKeyDown = useCallback((event: React.KeyboardEvent<SVGSVGElement>) => {
+    if (event.target !== event.currentTarget) return
     const delta = {
       ArrowLeft: { valence: -KEYBOARD_STEP, arousal: 0 },
       ArrowRight: { valence: KEYBOARD_STEP, arousal: 0 },

@@ -52,6 +52,7 @@ function PlutchikWheelBase({ emotions, selections = [], onSelect, onDeselect }: 
             <button
               type="button"
               key={emotion.id}
+              id={`plutchik-option-${emotion.id}`}
               data-testid={`plutchik-emotion-${emotion.id}`}
               className={`plutchik-emotion${isSelected ? ' is-selected' : ''}`}
               style={{

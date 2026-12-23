@@ -27,6 +27,7 @@
     "back": "Go back"
   },
   "selectionBar": {
+    "removeWord": "Remove {word}",
     "clear": "Clear all"
   },
   "analyze": {
@@ -315,7 +316,6 @@
     "useWord": "Choose {word} as the answer",
     "exploreWord": "Explore more specific words under {word}",
     "selectWord": "Select {word}",
-    "removeWord": "Remove {word}",
     "hideComparison": "Hide comparison",
     "compareHint": "Choose one word from the same level. The descriptions may help; neither word has to fit.",
     "compareWith": "Compare with {word}",

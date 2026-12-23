@@ -5312,3 +5312,14 @@ Removing a word keeps the branch; repeating a leaf keeps its first path and orde
 Passed npm run check (1065 unit), strict spec types, 438/438 production
 Playwright cases and 32/32 serial repeats without retries.
 Next: map marker keyboard handling and Plutchik removal focus (review G + A).
+
+### [2026-12-23] #106 Map and Plutchik keyboard controls (review G + A)
+
+Pages 51434995793 deployed 49e0a1d (#105). Smoke and 72/72 live cases passed.
+Five unit and 16 browser failures reproduced arrow propagation, missing
+removal labels, 40px targets and lost focus. Only the map handles placement
+arrows. Plutchik summary removal returns focus to the matching wheel option.
+Shared localized removal labels and 44px minimum summary button height.
+Passed npm run check (1070 unit), strict spec types, 522/522 production
+Playwright cases and 54/54 serial repeats without retries.
+Next: avoid redirecting after a late session deletion (review E).

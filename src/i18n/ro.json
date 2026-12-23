@@ -27,6 +27,7 @@
     "back": "Înapoi"
   },
   "selectionBar": {
+    "removeWord": "Elimină {word}",
     "clear": "Șterge tot"
   },
   "analyze": {
@@ -315,7 +316,6 @@
     "useWord": "Alege {word} ca răspuns",
     "exploreWord": "Explorează cuvinte mai precise sub {word}",
     "selectWord": "Alege {word}",
-    "removeWord": "Elimină {word}",
     "hideComparison": "Ascunde comparația",
     "compareHint": "Alege un cuvânt de la același nivel. Descrierile pot ajuta; niciun cuvânt nu trebuie să se potrivească.",
     "compareWith": "Compară cu {word}",

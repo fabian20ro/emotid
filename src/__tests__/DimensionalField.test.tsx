@@ -236,6 +236,18 @@ describe('DimensionalField', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
+  it.each(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'])('ignores %s on a map marker', key => {
+    const { onSelect } = renderField({ progressive: true })
+    const field = screen.getByRole('group', { name: 'Energy and pleasantness map' })
+    fireEvent.keyDown(field, { key: 'ArrowUp' })
+    const marker = field.querySelector('g[role="button"]')!
+    fireEvent.keyDown(marker, { key })
+    fireEvent.click(screen.getByRole('button', { name: 'Sliders' }))
+    expect(screen.getByRole('slider', { name: 'Energy' })).toHaveValue('0.2')
+    expect(screen.getByRole('slider', { name: 'Pleasantness' })).toHaveValue('0')
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
   it('places the state with arrow keys and exposes a live readout', () => {
     renderField({ progressive: true })
     const field = screen.getByRole('group', { name: 'Energy and pleasantness map' })
