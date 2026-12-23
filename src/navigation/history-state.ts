@@ -32,6 +32,9 @@ function isAppDestination(value: unknown): value is AppDestination {
       return (value.view === undefined || value.view === 'entries')
         && (value.entryId === undefined || (value.view === 'entries' && typeof value.entryId === 'string' && value.entryId.length > 0))
     case 'check-in':
+      if (value.bodyStep !== undefined) {
+        return value.route === 'body' && (value.bodyStep === 'sensation' || value.bodyStep === 'intensity')
+      }
       return value.route === 'body' || value.route === 'affect' || value.route === 'words' || value.route === 'plutchik'
     case 'session':
       return typeof value.sessionId === 'string'

@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useState } from 'react'
+import type { BodyStep } from '../navigation/types'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BodyCompassScreen } from '../screens/BodyCompassScreen'
@@ -9,9 +11,15 @@ import { somaticModel } from '../models/somatic'
 function renderScreen(saveSessions = true) {
   const onBack = vi.fn()
   const onComplete = vi.fn<(modelId: string, selections: BaseEmotion[], results: AnalysisResult[]) => void>()
+  function Flow() {
+    const [step, setStep] = useState<BodyStep>('region')
+    return <BodyCompassScreen model={somaticModel} saveSessions={saveSessions}
+      bodyStep={step} onBodyStepChange={setStep} onComplete={onComplete}
+      onBack={() => step === 'region' ? onBack() : setStep(step === 'intensity' ? 'sensation' : 'region')} />
+  }
   render(
     <LanguageProvider>
-      <BodyCompassScreen model={somaticModel} saveSessions={saveSessions} onBack={onBack} onComplete={onComplete} />
+      <Flow />
     </LanguageProvider>
   )
   return { onBack, onComplete }

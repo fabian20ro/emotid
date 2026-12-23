@@ -5,6 +5,7 @@ import { LazyRouteBoundary } from '../../../components/LazyRouteBoundary'
 import type { AnalysisResult, BaseEmotion } from '../../../models/types'
 import type {
   AppDestination,
+  BodyStep,
   CheckInCompletion,
   CheckInRoute,
   ReflectionDetail,
@@ -25,6 +26,7 @@ type CheckInDestination = Extract<
 
 interface CheckInFlowHostProps {
   destination: CheckInDestination
+  onBodyStepChange: (step: BodyStep) => void
   completion?: CheckInCompletion
   allowExternalAI: boolean
   saveSessions: boolean
@@ -47,6 +49,7 @@ interface CheckInFlowHostProps {
 
 export function CheckInFlowHost({
   destination,
+  onBodyStepChange,
   completion,
   allowExternalAI,
   saveSessions,
@@ -70,6 +73,8 @@ export function CheckInFlowHost({
       <CheckInFeatureBoundary
         saveSessions={saveSessions}
         route={destination.route}
+        bodyStep={destination.bodyStep}
+        onBodyStepChange={onBodyStepChange}
         onBack={onBack}
         onComplete={(modelId, selections, results) => {
           onComplete(destination.route, modelId, selections, results)

@@ -246,7 +246,7 @@ function AppContent() {
           return <TodayScreen sessions={sessions} sessionsLoading={sessionsLoading} sessionsError={sessionsError} saveSessions={saveSessions} onPlaceFeeling={() => startRoute('affect')} onHelpChoose={() => navigation.navigate({ name: 'arrival' })} onQuickComplete={completeQuick} onOpenJournal={() => navigation.reset({ name: 'journal' })} />
         }
         return (
-          <CheckInFlowHost destination={destination} completion={completion} allowExternalAI={allowExternalAI} saveSessions={canSaveCheckIn} saveState={sessionSaveState} sessionCaptured={sessionCaptured} onBack={navigation.back} onReflectionViewChange={(view) => { if (destination.name === 'reflection') navigation.navigate({ ...destination, view }) }} onGuideStepChange={(guideStep) => navigation.replace({ name: 'arrival', guideStep })} onChoose={startRoute} onComplete={completeCheckIn} onRetryBaseSave={retryBaseSave} onSaveReflection={saveReflection} onFinish={finishCheckIn} />
+          <CheckInFlowHost destination={destination} onBodyStepChange={navigation.changeBodyStep} completion={completion} allowExternalAI={allowExternalAI} saveSessions={canSaveCheckIn} saveState={sessionSaveState} sessionCaptured={sessionCaptured} onBack={navigation.back} onReflectionViewChange={(view) => { if (destination.name === 'reflection') navigation.navigate({ ...destination, view }) }} onGuideStepChange={(guideStep) => navigation.replace({ name: 'arrival', guideStep })} onChoose={startRoute} onComplete={completeCheckIn} onRetryBaseSave={retryBaseSave} onSaveReflection={saveReflection} onFinish={finishCheckIn} />
         )
       case 'explore':
         return <ExploreScreen onChoose={startRoute} onPractice={() => navigation.navigate({ name: 'granularity' })} />

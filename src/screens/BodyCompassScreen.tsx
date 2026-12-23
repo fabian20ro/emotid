@@ -10,9 +10,10 @@ import type { BodyGroup, SomaticRegion, SomaticSelection, SensationType } from '
 import type { BodySide } from '../components/BodyRegionMap'
 import type { BaseEmotion, EmotionModel } from '../models/types'
 import type { CheckInFeatureProps } from '../features/check-in/registry'
+import { useDraftState } from '../features/check-in/workflow/draft'
+import type { BodyStep } from '../navigation/types'
 import { focusDestination } from '../utils/focusDestination'
 
-type BodyStep = 'region' | 'sensation' | 'intensity'
 type BodyPickerMode = BodySide | 'list' | 'unavailable'
 type FocusTarget = { kind: 'signal'; id: string } | { kind: 'picker' } | null
 
@@ -43,14 +44,16 @@ interface BodyCompassScreenProps extends CheckInFeatureProps {
   model: EmotionModel<BaseEmotion>
 }
 
-export function BodyCompassScreen({ model: emotionModel, saveSessions, onBack, onComplete }: BodyCompassScreenProps) {
+export function BodyCompassScreen({
+  model: emotionModel, saveSessions, onBack, onComplete,
+  bodyStep: step = 'region', onBodyStepChange: setStep,
+}: BodyCompassScreenProps) {
   const { language, section } = useLanguage()
   const t = section('bodyCompass')
   const somaticT = section('somatic')
   const model = useEmotionModel(emotionModel)
-  const [step, setStep] = useState<BodyStep>('region')
-  const [activeRegion, setActiveRegion] = useState<SomaticRegion | null>(null)
-  const [draftSensation, setDraftSensation] = useState<SensationType | null>(null)
+  const [activeRegion, setActiveRegion] = useDraftState('activeRegion', null)
+  const [draftSensation, setDraftSensation] = useDraftState('draftSensation', null)
   const [pickerMode, setPickerMode] = useState<BodyPickerMode>('front')
   const showList = pickerMode === 'list' || pickerMode === 'unavailable'
   const [focusTarget, setFocusTarget] = useState<FocusTarget>(null)
@@ -69,7 +72,8 @@ export function BodyCompassScreen({ model: emotionModel, saveSessions, onBack, o
 
   useLayoutEffect(() => {
     if (step !== 'region') focusDestination(screenRef.current?.querySelector<HTMLElement>('#screen-title') ?? null)
-  }, [step])
+    else if (activeRegion && !focusTarget) pickerRef.current?.focus()
+  }, [step, activeRegion, focusTarget])
 
   useLayoutEffect(() => {
     if (step !== 'region' || !focusTarget) return
@@ -94,6 +98,13 @@ export function BodyCompassScreen({ model: emotionModel, saveSessions, onBack, o
     setStep('intensity')
   }
 
+  const returnToRegions = (id?: string) => {
+    setActiveRegion(null)
+    setDraftSensation(null)
+    setFocusTarget(id ? { kind: 'signal', id } : { kind: 'picker' })
+    setStep('region')
+  }
+
   const chooseIntensity = (selectedIntensity: 1 | 2 | 3) => {
     if (!activeRegion || !draftSensation) return
     const selection: SomaticSelection = {
@@ -102,29 +113,14 @@ export function BodyCompassScreen({ model: emotionModel, saveSessions, onBack, o
       selectedIntensity,
     }
     model.handleSelect(selection)
-    setActiveRegion(null)
-    setDraftSensation(null)
-    setFocusTarget({ kind: 'signal', id: selection.id })
-    setStep('region')
-  }
-
-  const returnToRegions = () => {
-    setActiveRegion(null)
-    setDraftSensation(null)
-    setFocusTarget({ kind: 'picker' })
-    setStep('region')
-  }
-
-  const handleBack = () => {
-    if (step === 'region') onBack()
-    else if (step === 'intensity') setStep('sensation')
-    else returnToRegions()
+    returnToRegions(selection.id)
   }
 
   const removeSelection = (selection: SomaticSelection) => {
     setNoSuggestion(false)
     const nextSelection = selections.find((candidate) => candidate.id !== selection.id)
     model.handleDeselect(selection)
+    if (activeRegion?.id === selection.id) return returnToRegions(nextSelection?.id)
     setFocusTarget(nextSelection ? { kind: 'signal', id: nextSelection.id } : { kind: 'picker' })
   }
 
@@ -149,7 +145,7 @@ export function BodyCompassScreen({ model: emotionModel, saveSessions, onBack, o
 
   return (
     <div ref={screenRef} className="screen checkin-screen body-compass-screen" data-testid="body-screen">
-      <ScreenHeader onBack={handleBack} eyebrow={t.eyebrow} title={titles[step]} lede={ledes[step]} />
+      <ScreenHeader onBack={onBack} eyebrow={t.eyebrow} title={titles[step]} lede={ledes[step]} />
 
       <ol className="body-progress" aria-label={t.progress}>
         {([t.region, t.sensation, t.intensity] as const).map((label, index) => {
@@ -286,14 +282,14 @@ export function BodyCompassScreen({ model: emotionModel, saveSessions, onBack, o
           {activeRegion.commonSensations.map((sensation) => {
             const config = SENSATION_CONFIG[sensation]
             return (
-              <button type="button" key={sensation} className={draftSensation === sensation ? 'is-selected' : ''} onClick={() => chooseSensation(sensation)}>
+              <button type="button" key={sensation} aria-pressed={draftSensation === sensation} className={draftSensation === sensation ? 'is-selected' : ''} onClick={() => chooseSensation(sensation)}>
                 <span className="body-choice-icon" aria-hidden="true">{config.icon}</span>
                 <strong>{config.label[language]}</strong>
                 <ChevronRight size={18} aria-hidden="true" />
               </button>
             )
           })}
-          <button type="button" className="text-button body-abandon" onClick={returnToRegions}>{t.chooseAnother}</button>
+          <button type="button" className="text-button body-abandon" onClick={() => returnToRegions()}>{t.chooseAnother}</button>
         </div>
       )}
 
@@ -312,7 +308,7 @@ export function BodyCompassScreen({ model: emotionModel, saveSessions, onBack, o
               <ChevronRight size={18} aria-hidden="true" />
             </button>
           ))}
-          <button type="button" className="text-button body-abandon" onClick={returnToRegions}>{t.chooseAnother}</button>
+          <button type="button" className="text-button body-abandon" onClick={() => returnToRegions()}>{t.chooseAnother}</button>
         </div>
       )}
 
