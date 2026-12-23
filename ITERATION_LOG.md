@@ -5275,3 +5275,12 @@ Verified ordering, deduplication and a stale read arriving after deletion.
 Passed npm run check (1059 unit), strict spec types, 338/338 production
 Playwright cases and 18/18 serial repeats without retries.
 Next: reassess remaining dependency alerts for compatible fixes.
+
+### [2026-12-23] Dependency review after #102
+
+Pages 51378356062 deployed 2c2d332. Smoke and 72/72 live cases passed.
+Dependabot #26 and #29 remain open. npm audit: four moderate entries,
+zero production. Checked npm outdated, installed paths, dry-run fix and
+upstream ranges: no compatible fix; even vite-plugin-pwa 2.0.0 still
+uses the affected Workbox path. No dependency changes. Policy checks passed.
+Next: interdisciplinary review; revisit alerts on a compatible upstream fix.
