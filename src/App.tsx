@@ -178,11 +178,6 @@ function AppContent() {
     return true
   }, [setLanguage])
 
-  const deleteJournalSession = useCallback(async (sessionId: string) => {
-    await removeSession(sessionId)
-    navigation.replace({ name: 'journal' })
-  }, [navigation, removeSession])
-
   const destination = navigation.destination
   const journalLoading = useJournalCheckPending(destination, sessionHistory)
   const exercisesLoading = useJournalCheckPending(destination, exerciseHistory)
@@ -269,7 +264,7 @@ function AppContent() {
         />
       case 'session':
         return verified === destination && selectedSession
-          ? <SessionDetailScreen session={selectedSession} onBack={navigation.back} onDelete={deleteJournalSession} />
+          ? <SessionDetailScreen session={selectedSession} onBack={navigation.back} onDelete={removeSession} />
           : null
       case 'settings':
         return (
@@ -292,7 +287,7 @@ function AppContent() {
       default:
         return null
     }
-  }, [allowExternalAI, canSaveCheckIn, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, deleteJournalSession, destination, exercisesLoading, finishCheckIn, journalPagination, journalLoading, navigation, openExercise, retryBaseSave, returnId, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
+  }, [allowExternalAI, canSaveCheckIn, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, destination, exercisesLoading, finishCheckIn, journalPagination, journalLoading, navigation, openExercise, retryBaseSave, returnId, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, removeSession, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
 
   if (onboardingMode === 'initial') {
     return (

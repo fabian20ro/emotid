@@ -112,6 +112,47 @@ async function captureSessionWriteDiagnostics(page: Page) {
 }
 
 test.describe('Reflection persistence trust', () => {
+  for (const language of ['en', 'ro'] as const) {
+    const copy = language === 'en' ? en : ro
+    test(`late deletion acknowledgment keeps a different reflection open (${language})`, async ({ page }) => {
+      await openApp(page, { language, theme: language === 'en' ? 'light' : 'dark' })
+      for (const emotion of ['anxiety', 'joy']) {
+        await completeQuick(page, emotion)
+        await finishReflection(page)
+      }
+
+      // Install the gate only after saving both entries, so only deletion is held.
+      await holdTransactionCompletions(page)
+      await page.reload()
+      const journal = page.getByRole('button', { name: copy.navigation.journal, exact: true })
+      const rows = page.locator('.journal-list button')
+      const detail = page.getByTestId('session-detail-screen')
+      const kept = language === 'en' ? 'anxiety' : 'anxietate'
+      await journal.click()
+      await expect(rows).toHaveCount(2)
+      await rows.first().click()
+      await page.getByRole('button', { name: copy.sessionDetail.delete, exact: true }).click()
+      await page.getByRole('dialog').getByRole('button', { name: copy.sessionDetail.confirmAction }).click()
+      await page.waitForFunction(() => (window as InstrumentedWindow).__pendingSessionTransactions === 1)
+      await page.goBack()
+      await rows.filter({ hasText: kept }).click()
+      await expect(detail).toContainText(kept)
+      const before = await page.evaluate(() => history.state)
+      await page.evaluate(async () => {
+        (window as InstrumentedWindow).__releaseSessionTransactions()
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      })
+      expect(await page.evaluate(() => history.state)).toEqual(before)
+      await expect(detail).toContainText(kept)
+      await page.goBack()
+      await expect(rows).toHaveCount(1)
+      await expect(rows).toBeFocused()
+      await page.reload()
+      await journal.click()
+      await expect(rows).toHaveText([new RegExp(kept)])
+    })
+  }
+
   test('a journal check cannot publish a local creation before acknowledgment', async ({ page }) => {
     await holdTransactionCompletions(page)
     await openApp(page)

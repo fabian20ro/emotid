@@ -5323,3 +5323,14 @@ Shared localized removal labels and 44px minimum summary button height.
 Passed npm run check (1070 unit), strict spec types, 522/522 production
 Playwright cases and 54/54 serial repeats without retries.
 Next: avoid redirecting after a late session deletion (review E).
+
+### [2026-12-23] #107 Preserve navigation after delayed deletion (review E)
+
+Pages 51447033363 deployed 8113db2 (#106). Smoke and 72/72 live cases passed.
+Four Playwright cases reproduced a late delete acknowledgment replacing
+a different open session with Journal. Removed the unconditional redirect;
+the existing verified-destination check handles a missing active session.
+Checked browser history, return focus and the remaining entry after reload.
+Passed npm run check (1070 unit), strict spec types, 486/486 production
+Playwright cases and 20/20 serial repeats without retries.
+Next: show the observed body signals alongside suggestion context (review D).
