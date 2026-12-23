@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { openChestWarmthSuggestions, recordCounts, revealRecent } from './helpers'
+import { finishReflection, openChestWarmthSuggestions, recordCounts, revealRecent } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
@@ -8,6 +8,33 @@ test.use({ viewport: { width: 320, height: 568 }, serviceWorkers: 'block' })
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   const copy = language === 'en' ? en : ro
   const t = copy.reflectionScreen
+  for (const reject of [true, false]) {
+    test(`correct checked suggestions after rejection=${reject} (${language}/${theme})`, async ({ page }) => {
+      await openChestWarmthSuggestions(page, language, theme)
+      const choices = page.getByRole('checkbox')
+      const words = await page.locator('.result-choice strong').allTextContents()
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      await choices.first().check()
+      if (reject) await button(t.no).click()
+      await choices.nth(1).check()
+      await expect(choices.first()).toBeChecked({ checked: !reject })
+      await expect(choices.nth(1)).toBeChecked()
+      await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
+      await button(t.done).click()
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      await page.reload()
+      await button(copy.navigation.journal).click()
+      const row = page.locator('.journal-list button')
+      const selected = reject ? words[1] : words.slice(0, 2).join(', ')
+      await expect(row.locator('strong')).toHaveText(selected)
+      await row.click()
+      const detail = page.getByTestId('session-detail-screen')
+      await expect(detail.getByText(copy.sessionDetail.relationship.chosen, { exact: true })).toBeVisible()
+      await expect(detail.getByText(selected, { exact: true })).toBeVisible()
+      await expect(detail.getByText(words.join(', '), { exact: true })).toBeVisible()
+    })
+  }
+
   for (const answer of ['yes', 'partly', 'no'] as const) {
     test(`withdraw ${answer} without changing words (${language}/${theme})`, async ({ page }) => {
       await openChestWarmthSuggestions(page, language, theme)
@@ -46,6 +73,21 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     })
   }
 }
+
+test('only the replacement word contributes to journal patterns', async ({ page }) => {
+  for (let i = 0; i < 3; i++) {
+    await openChestWarmthSuggestions(page, 'ro', 'dark')
+    const choices = page.getByRole('checkbox')
+    await choices.first().check()
+    await page.getByRole('button', { name: ro.reflectionScreen.no, exact: true }).click()
+    await choices.nth(1).check()
+    await finishReflection(page)
+  }
+  await page.reload()
+  await page.getByRole('button', { name: ro.navigation.journal, exact: true }).click()
+  await expect(page.locator('.journal-stats strong')).toHaveText(['3', '1'])
+  await expect(page.locator('.pattern-words b')).toHaveText(['3'])
+})
 
 test('withdrawing while saving is off creates no records', async ({ page }) => {
   await openChestWarmthSuggestions(page, 'ro', 'dark', false)

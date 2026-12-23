@@ -226,6 +226,40 @@ describe('ReflectionScreen word ownership', () => {
     expect(onSave.mock.calls[1][0]).toEqual(onSave.mock.calls[0][0])
   })
 
+  it.each([
+    { toggle: 'pride', expected: ['pride'] },
+    { toggle: 'love', expected: undefined },
+  ])('does not silently accept rejected words when toggling $toggle', async ({ toggle, expected }) => {
+    const user = userEvent.setup()
+    const { onSave, onFitChange } = renderReflection([result('love'), result('gratitude'), result('pride')], { route: 'body' })
+    const word = (name: string) => screen.getByRole('checkbox', { name })
+    const button = (name: string) => screen.getByRole('button', { name, exact: true })
+    await user.click(word('love'))
+    await user.click(word('gratitude'))
+    await user.click(button(en.reflectionScreen.no))
+    await user.click(word(toggle))
+    expect(word('love')).not.toBeChecked()
+    expect(word('gratitude')).not.toBeChecked()
+    expect(onFitChange).toHaveBeenLastCalledWith({ selectedResultIds: expected })
+    await user.click(button(en.reflectionScreen.done))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      reflectionAnswer: undefined, selectedResultIds: expected,
+    }))
+  })
+
+  it('lets the user explicitly choose a previously rejected word again', async () => {
+    const user = userEvent.setup()
+    const { onFitChange } = renderReflection([result('love'), result('gratitude')], { route: 'body' })
+    const word = screen.getByRole('checkbox', { name: 'love' })
+    await user.click(word)
+    await user.click(screen.getByRole('button', { name: en.reflectionScreen.no, exact: true }))
+    await user.click(word)
+    expect(word).not.toBeChecked()
+    await user.click(word)
+    expect(word).toBeChecked()
+    expect(onFitChange).toHaveBeenLastCalledWith({ selectedResultIds: ['love'] })
+  })
+
   it.each(['yes', 'partly', 'no'] as const)('withdraws %s without dropping a checked word', async answer => {
     const user = userEvent.setup()
     const { onFitChange, onSave } = renderReflection([result('love'), result('gratitude')], { route: 'body' })
