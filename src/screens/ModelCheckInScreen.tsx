@@ -5,6 +5,7 @@ import { useEmotionModel } from '../hooks/useEmotionModel'
 import { MODEL_IDS } from '../models/constants'
 import { ModelVisualization } from '../components/ModelVisualization'
 import { ScreenHeader } from '../components/ScreenHeader'
+import { focusDestination } from '../utils/focusDestination'
 import type { AnalysisResult, BaseEmotion, EmotionModel } from '../models/types'
 import type { CheckInRoute } from '../navigation/types'
 
@@ -26,6 +27,7 @@ export function ModelCheckInScreen({ route, model: emotionModel, onBack, onCompl
   const model = useEmotionModel(emotionModel)
   const affectT = section('affectMap')
   const plutchikT = section('plutchik')
+  const selectionT = section('selectionBar')
 
   const copy = route === 'affect'
       ? { eyebrow: affectT.eyebrow, title: affectT.title, lede: affectT.lede, step: affectT.step, action: affectT.continue }
@@ -45,6 +47,11 @@ export function ModelCheckInScreen({ route, model: emotionModel, onBack, onCompl
     })
     return () => window.cancelAnimationFrame(frame)
   }, [readyToComplete])
+
+  const removeSelection = (selection: BaseEmotion) => {
+    if (route === 'plutchik') focusDestination(document.getElementById(`plutchik-option-${selection.id}`))
+    model.handleDeselect(selection)
+  }
 
   const finish = () => {
     if (observation) return onComplete(modelId, [], [])
@@ -75,7 +82,12 @@ export function ModelCheckInScreen({ route, model: emotionModel, onBack, onCompl
       {model.selections.length > 0 && (
         <div className="selection-summary" aria-live="polite">
           {model.selections.map((selection) => (
-            <button type="button" key={selection.id} onClick={() => model.handleDeselect(selection)}>
+            <button
+              type="button"
+              key={selection.id}
+              aria-label={selectionT.removeWord.replace('{word}', selection.label[language])}
+              onClick={() => removeSelection(selection)}
+            >
               <span style={{ background: selection.color }} aria-hidden="true" />
               {selection.label[language]}
             </button>

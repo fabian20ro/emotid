@@ -393,7 +393,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .route-action { position: sticky; bottom: 0; padding-top: 14px; background: linear-gradient(to bottom, transparent, var(--surface) 22%); z-index: 5; }
 .checkin-screen-affect .route-action, .checkin-screen-plutchik .route-action { position: static; background: none; }
 .selection-summary { display: flex; gap: 7px; overflow-x: auto; padding: 9px 0 2px; }
-.selection-summary button { flex: 0 0 auto; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); color: var(--ink); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.selection-summary button { flex: 0 0 auto; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); color: var(--ink); font-size: 12px; display: flex; align-items: center; gap: 6px; }
 .selection-summary button span { width: 8px; height: 8px; border-radius: 50%; }
 
 .dimensional-field { width: 100%; padding: 8px; }

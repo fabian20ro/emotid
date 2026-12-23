@@ -33,17 +33,17 @@ test.describe('Word Ladder confirmation', () => {
           await button(t.exploreWord, chosen[1]).click()
           await button(t.useWord, chosen[1]).click()
           for (const word of branch) await button(t.exploreWord, word).click()
-          await button(t.removeWord, chosen[1]).click()
+          await button(copy.selectionBar.removeWord, chosen[1]).click()
           await expect(button(t.selectWord, language === 'en' ? 'Helpless' : 'Neajutorat')).toBeVisible()
           for (const word of [...branch].reverse()) {
             await button(t.backLevel).press('Enter')
             await expect(button(t.exploreWord, word)).toBeFocused()
-            await expect(button(t.removeWord, chosen[1])).toHaveCount(0)
+            await expect(button(copy.selectionBar.removeWord, chosen[1])).toHaveCount(0)
           }
         } else {
           await pickLeaf()
         }
-        await expect(button(t.removeWord, leaf)).toHaveCount(1)
+        await expect(button(copy.selectionBar.removeWord, leaf)).toHaveCount(1)
         await expect(page.locator('.checkin-step span').last()).toHaveText('1')
         await button(t.continueWith, leaf).click()
         await button(copy.reflectionScreen.done).click()

@@ -28,6 +28,26 @@ function renderWheel(selections = primaryEmotions.slice(0, 0)) {
 }
 
 describe('PlutchikWheel', () => {
+  it('returns focus from each removed summary button to its unpressed wheel option', async () => {
+    const { container } = render(
+      <LanguageProvider>
+        <ModelCheckInScreen route="plutchik" model={plutchikModel} onBack={vi.fn()} onComplete={vi.fn()} />
+      </LanguageProvider>,
+    )
+    const joy = await screen.findByTestId('plutchik-emotion-joy')
+    const trust = screen.getByTestId('plutchik-emotion-trust')
+    fireEvent.click(joy)
+    fireEvent.click(trust)
+    for (const option of [joy, trust]) {
+      const remove = container.querySelector<HTMLButtonElement>('.selection-summary button')!
+      remove.focus()
+      fireEvent.click(remove)
+      expect(option).toHaveFocus()
+      expect(option).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.queryByTestId('plutchik-combination')).not.toBeInTheDocument()
+    }
+  })
+
   it('previews every interpretation and removes stale ones when the pair changes', async () => {
     render(
       <LanguageProvider>
