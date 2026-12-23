@@ -11,6 +11,7 @@ import en from '../i18n/en.json'
 import ro from '../i18n/ro.json'
 import { useState } from 'react'
 import { quickEmotions } from '../models/catalog/quick'
+import { somaticRegions } from '../models/somatic'
 import { needOptions, type NeedOptionId } from '../models/catalog/guidance/need-options'
 import type { ReflectionView } from '../navigation/types'
 
@@ -62,6 +63,7 @@ function renderReflection(
   results: AnalysisResult[],
   options: {
     route?: CheckInCompletion['route']
+    selections?: CheckInCompletion['selections']
     crisisTier?: CheckInCompletion['crisisTier']
     language?: 'en' | 'ro'
     saveSessions?: boolean
@@ -81,7 +83,7 @@ function renderReflection(
     <LanguageProvider>
       <ChangeLanguage />
       <ReflectionHarness
-        completion={{ ...completion(results, options.crisisTier), route: options.route ?? 'affect' }}
+        completion={{ ...completion(results, options.crisisTier), route: options.route ?? 'affect', selections: options.selections ?? results }}
         allowExternalAI={options.allowExternalAI ?? false}
         saveState={options.saveState ?? (options.saveSessions === false ? 'disabled' : 'saved')}
         sessionCaptured={options.sessionCaptured ?? options.saveSessions !== false}
@@ -638,6 +640,27 @@ describe('ReflectionScreen need selection', () => {
     expect(screen.getByText('anxiety', { selector: 'summary' })).toBeVisible()
     expect(screen.queryByText('empty', { selector: 'summary' })).not.toBeInTheDocument()
     expect(screen.queryByText('empty:')).not.toBeInTheDocument()
+  })
+
+  it('shows complete body observations once, separate from potential needs and localized on demand', async () => {
+    const user = userEvent.setup()
+    const chest = { ...somaticRegions.chest, selectedSensation: 'warmth', selectedIntensity: 2 }
+    const words = ['love', 'pride'].map(id => ({
+      ...result(id, 'rest'), description: undefined, componentLabels: [chest.label],
+    }))
+    renderReflection(words, { route: 'body', selections: [chest, somaticRegions.stomach] })
+    expect(screen.queryByText('Warmth · Moderate')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Explore further' }))
+    await user.click(screen.getByText('More context'))
+    expect(screen.getByText('Warmth · Moderate')).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Possible needs' })).toBeVisible()
+    expect(screen.getAllByText(/Chest/)).toHaveLength(1)
+    expect(screen.queryByText(/Stomach/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Change language' }))
+    expect(screen.getByText('Piept')).toBeVisible()
+    expect(screen.getByText('Căldură · Moderată')).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Nevoi posibile' })).toBeVisible()
+    expect(screen.queryByText(/Warmth/)).not.toBeInTheDocument()
   })
 
   it('keeps needs and body regions in context, never as substitute meanings', async () => {

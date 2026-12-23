@@ -5334,3 +5334,15 @@ Checked browser history, return focus and the remaining entry after reload.
 Passed npm run check (1070 unit), strict spec types, 486/486 production
 Playwright cases and 20/20 serial repeats without retries.
 Next: show the observed body signals alongside suggestion context (review D).
+
+### [2026-12-24] #108 Show observed body signals in context (review D)
+
+Pages 51458787503 deployed f7f338c (#107). Smoke and 72/72 live cases passed.
+One unit and eight browser failures reproduced missing sensation and intensity.
+Show complete signals once before possible needs. Share the journal list;
+region lookup stays outside the reflection dependency graph.
+Verified edits, multiple regions and journal parity after reload in EN/RO,
+light/dark. Passed 1071 unit tests in isolated forks after threaded timeouts
+and exit 139, lint, policies, live config, strict spec types, build, budgets,
+434/434 production Playwright cases and 24/24 serial repeats without retries.
+Next: invalidate stale exercise save confirmation after cross-tab deletion (review B).
