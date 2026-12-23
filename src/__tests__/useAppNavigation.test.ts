@@ -3,6 +3,17 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { useAppNavigation } from '../hooks/useAppNavigation'
 
 describe('useAppNavigation', () => {
+  it('rejects unknown body steps and body steps on unrelated routes', () => {
+    const { result } = renderHook(() => useAppNavigation())
+    const initial = window.history.state.emotIdNavigation
+    for (const invalid of [{ route: 'body', bodyStep: 'unknown' }, { route: 'words', bodyStep: 'intensity' }]) {
+      act(() => window.dispatchEvent(new PopStateEvent('popstate', { state: {
+        emotIdNavigation: { ...initial, stack: [...initial.stack, { name: 'check-in', ...invalid }] },
+      } })))
+      expect(result.current.destination).toEqual({ name: 'today' })
+    }
+  })
+
   it('restores reflection steps and rejects malformed step payloads', () => {
     const { result } = renderHook(() => useAppNavigation())
     act(() => result.current.navigate({ name: 'reflection', sessionId: 'current', view: 'exploration' }))

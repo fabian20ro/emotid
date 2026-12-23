@@ -1,10 +1,13 @@
 import { createContext, useContext, useLayoutEffect, useState } from 'react'
 import type { BaseEmotion, ModelState } from '../../../models/types'
+import type { SomaticRegion, SensationType } from '../../../models/somatic/types'
 import type { ReflectionAnswer } from '../../../navigation/types'
 import type { NextStepId } from '../../../data/reflection-choices'
 import type { NeedOptionId } from '../../../models/catalog/guidance/need-options'
 
 interface DraftFields {
+  activeRegion: SomaticRegion | null
+  draftSensation: SensationType | null
   selections: BaseEmotion[]
   modelState: ModelState
   wordPath: BaseEmotion[]

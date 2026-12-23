@@ -5231,3 +5231,16 @@ Passed npm run check (1051 unit), strict spec types, 270/270 production
 Playwright cases and 32/32 single-worker repeats without retries, covering
 accepted and rejected blends, reload and language changes RO/EN light/dark.
 Next: align browser Back with Body Compass steps (review H).
+
+### [2026-12-23] #99 Body Compass step history (review H)
+
+Pages 51295104025 deployed 227d53e. Smoke and 72/72 live cases passed.
+Red: Back from intensity exited the route in all eight browser variants.
+Validate step names in navigation snapshots; keep region and sensation in
+the in-memory draft only. Browser and header Back share history. Re-enter
+the region picker on commit or discard to prune stale Forward entries.
+Both engines also reproduced a blank step after removing a signal under
+edit. Prune that branch while preserving unrelated drafts.
+Passed npm run check (1052 unit), strict spec types, 344/344 production
+Playwright cases and 40/40 single-worker repeats without retries.
+Next: preserve compatible pending steps between Yes and Partly (review D).

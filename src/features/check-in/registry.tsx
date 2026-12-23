@@ -2,11 +2,13 @@ import type { ComponentType } from 'react'
 import { MODEL_IDS, type ModelId } from '../../models/constants'
 import { loadModel, preloadVisualization } from '../../models/registry'
 import type { AnalysisResult, BaseEmotion, EmotionModel } from '../../models/types'
-import type { CheckInRoute } from '../../navigation/types'
+import type { BodyStep, CheckInRoute } from '../../navigation/types'
 
 export type FeatureRoute = Exclude<CheckInRoute, 'quick'>
 
 export interface CheckInFeatureProps {
+  bodyStep?: BodyStep
+  onBodyStepChange: (step: BodyStep) => void
   saveSessions: boolean
   onBack: () => void
   onComplete: (modelId: string, selections: BaseEmotion[], results: AnalysisResult[]) => void
