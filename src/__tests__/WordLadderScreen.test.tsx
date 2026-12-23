@@ -18,6 +18,34 @@ function renderScreen() {
 }
 
 describe('WordLadderScreen', () => {
+  it('does not restore the last removed choice when backing out of another branch', async () => {
+    const user = userEvent.setup()
+    renderScreen()
+    const button = (name: string) => screen.getByRole('button', { name, exact: true })
+    await user.click(button('Explore more specific words under Happy'))
+    await user.click(button('Choose Happy as the answer'))
+    await user.click(button('Explore more specific words under Sad'))
+    await user.click(button('Remove Happy'))
+    await user.click(button('Back one level'))
+    expect(button('Explore more specific words under Sad')).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Remove Happy' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Continue with Happy' })).not.toBeInTheDocument()
+  })
+
+  it('removes a repeated leaf with a single action', async () => {
+    const user = userEvent.setup()
+    renderScreen()
+    const button = (name: string) => screen.getByRole('button', { name, exact: true })
+    for (let i = 0; i < 2; i++) {
+      await user.click(button('Explore more specific words under Happy'))
+      await user.click(button('Explore more specific words under Playful'))
+      await user.click(button('Select Energized'))
+    }
+    await user.click(button('Remove Energized'))
+    expect(screen.queryByRole('region', { name: 'Selected words' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Continue with/ })).not.toBeInTheDocument()
+  })
+
   it('hands focus to Continue after a branch answer and a leaf without submitting', async () => {
     const user = userEvent.setup()
     const { onComplete } = renderScreen()

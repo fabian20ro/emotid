@@ -5302,3 +5302,13 @@ checked words. Original suggestions and historical records remain intact.
 Passed npm run check (1062 unit), strict spec types, 464/464 production
 Playwright cases and 36/36 serial repeats without retries.
 Next: Word Ladder removal and duplicate choices (review H + C).
+
+### [2026-12-23] #105 Word Ladder choices independent of navigation (review H + C)
+
+Pages 51422173244 deployed f79fca2 (#104). Smoke and 72/72 live cases passed.
+Four unit and 16 browser failures reproduced lost navigation, restored
+removals and duplicate leaves. Back restores only the explored level.
+Removing a word keeps the branch; repeating a leaf keeps its first path and order.
+Passed npm run check (1065 unit), strict spec types, 438/438 production
+Playwright cases and 32/32 serial repeats without retries.
+Next: map marker keyboard handling and Plutchik removal focus (review G + A).

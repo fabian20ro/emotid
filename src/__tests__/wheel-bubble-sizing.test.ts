@@ -94,7 +94,7 @@ describe('Wheel bubble sizing', () => {
     }
   })
 
-  it('maintains sizing through onDeselect reset', () => {
+  it('maintains sizing in the current branch after deselection', () => {
     const state = wheelModel.initialState
     // Simulate a deep drill-down with multiple generations
     let currentState: ModelState = state
@@ -108,13 +108,11 @@ describe('Wheel bubble sizing', () => {
       currentState = (effect.newState ?? {}) as ModelState
     }
 
-    // Now deselect — should reset to root state
     const rootEmotion = wheelModel.allEmotions[[...state.visibleEmotionIds.keys()][0]]!
     const effect = wheelModel.onDeselect(rootEmotion, currentState)
-    const afterReset = effect.newState ?? currentState
 
-    for (const [id] of afterReset.visibleEmotionIds) {
-      expect(wheelModel.getEmotionSize!(id, afterReset)).toBe('large')
+    for (const [id] of effect.newState.visibleEmotionIds) {
+      expect(wheelModel.getEmotionSize!(id, effect.newState)).toBe('large')
     }
   })
 
