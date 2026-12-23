@@ -5284,3 +5284,21 @@ zero production. Checked npm outdated, installed paths, dry-run fix and
 upstream ranges: no compatible fix; even vite-plugin-pwa 2.0.0 still
 uses the affected Workbox path. No dependency changes. Policy checks passed.
 Next: interdisciplinary review; revisit alerts on a compatible upstream fix.
+
+### [2026-12-23] Interdisciplinary review after #103
+
+Four independent AI roles proposed two items each and scored all eight.
+Reproduced all eight on the local production build of 1d4e302 in mobile
+Chromium and WebKit. Confirmed F in RO dark after reload with a control.
+See docs/cross-review-103.md. No application changes.
+Next: F, prevent rejected suggestions returning as personal choices.
+
+### [2026-12-23] #104 Respect rejected suggestions (review F)
+
+Two unit failures and ten browser failures reproduced silent reacceptance
+and inflated vocabulary counts; eight multi-select controls passed before
+the fix. Editing a rejected set now starts fresh. Explicit withdrawal keeps
+checked words. Original suggestions and historical records remain intact.
+Passed npm run check (1062 unit), strict spec types, 464/464 production
+Playwright cases and 36/36 serial repeats without retries.
+Next: Word Ladder removal and duplicate choices (review H + C).

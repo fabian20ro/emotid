@@ -153,9 +153,10 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     })
   }
 
-  const chooseResult = (id: string) => {
-    const previous = selectedResultIds ?? []
-    const next = previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]
+  const chooseResult = (id: string, checked: boolean) => {
+    // Editing a rejected set starts fresh; withdrawing the rejection keeps it.
+    const previous = rejected ? [] : selectedResultIds ?? []
+    const next = checked ? [...previous, id] : previous.filter((item) => item !== id)
     const ids = next.length ? next : undefined
     setSelectedResultIds(ids)
     setFit(undefined)
@@ -434,7 +435,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
                 <label key={result.id} className="result-choice">
                   <input type="checkbox" checked={selectedResultIds?.includes(result.id) ?? false}
                     aria-labelledby={`word-${index}`} aria-describedby={result.matchStrength ? `match-${index}` : undefined}
-                    onChange={() => chooseResult(result.id)} />
+                    onChange={event => chooseResult(result.id, event.currentTarget.checked)} />
                   <strong id={`word-${index}`}>{displayLabel(result.label[language])}</strong>
                   {result.matchStrength && <small id={`match-${index}`}>{result.matchStrength[language]}</small>}
                 </label>
