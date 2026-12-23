@@ -5254,3 +5254,13 @@ withdrawal and word changes clear it. Only explicit confirmation saves it.
 Passed npm run check (1057 unit), strict spec types, 428/428 production
 Playwright cases and 32/32 single-worker repeats without retries.
 Next: restore category focus on returning to the root of Word Ladder (review B).
+
+### [2026-12-23] #101 Return focus to the Word Ladder category (review B)
+
+Pages 51355205110 deployed 61ec0bc (#100). Smoke and 72/72 live cases passed.
+Two unit and eight browser failures reproduced lost or misdirected focus.
+Back one level now focuses the category just exited after its button mounts.
+Entry, forward navigation, selection and completion keep their existing behavior.
+Passed npm run check (1058 unit), strict spec types, 230/230 production
+Playwright cases and 24/24 serial repeats without retries.
+Next: synchronize journal exercises across tabs despite missed notifications (review A).

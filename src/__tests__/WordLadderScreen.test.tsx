@@ -88,10 +88,25 @@ describe('WordLadderScreen', () => {
   it('starts at broad words without showing a premature completion action', () => {
     renderScreen()
 
+    expect(document.body).toHaveFocus()
     expect(screen.getByTestId('words-screen')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Explore more specific words under Happy' })).toBeInTheDocument()
     expect(screen.queryByText(/broad pleasant state/i)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Use my current choice' })).not.toBeInTheDocument()
+  })
+
+  it('returns focus to the category instead of Continue with an earlier selection', async () => {
+    const user = userEvent.setup()
+    const { onComplete } = renderScreen()
+    const button = (name: string) => screen.getByRole('button', { name, exact: true })
+    await user.click(button('Explore more specific words under Happy'))
+    await user.click(button('Choose Happy as the answer'))
+    await user.click(button('Explore more specific words under Sad'))
+    await user.click(button('Back one level'))
+    expect(button('Explore more specific words under Sad')).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(button('Continue with Happy, Sad')).toHaveFocus()
+    expect(onComplete).not.toHaveBeenCalled()
   })
 
   it('returns exactly one hierarchy level at a time', async () => {
@@ -106,11 +121,11 @@ describe('WordLadderScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Back one level' }))
     expect(screen.getByRole('button', { name: 'Choose Happy as the answer' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Choose Playful as the answer' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Explore more specific words under Playful' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Explore more specific words under Playful' })).toHaveFocus()
 
     await user.click(screen.getByRole('button', { name: 'Back one level' }))
     expect(screen.queryByRole('button', { name: 'Back one level' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Explore more specific words under Happy' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Explore more specific words under Happy' })).toHaveFocus()
   })
 
   it('selects any path level and completes through the wheel analyzer', async () => {
