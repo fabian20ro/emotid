@@ -5244,3 +5244,13 @@ edit. Prune that branch while preserving unrelated drafts.
 Passed npm run check (1052 unit), strict spec types, 344/344 production
 Playwright cases and 40/40 single-worker repeats without retries.
 Next: preserve compatible pending steps between Yes and Partly (review D).
+
+### [2026-12-23] #100 Preserve pending steps across fit corrections (review D)
+
+Pages 51328489913 deployed f4d54bf (#99). Smoke and 72/72 live cases passed.
+Two unit and 16 browser cases reproduced the missing warning before the fix.
+Keep the draft only between Yes and Partly with unchanged words. Rejection,
+withdrawal and word changes clear it. Only explicit confirmation saves it.
+Passed npm run check (1057 unit), strict spec types, 428/428 production
+Playwright cases and 32/32 single-worker repeats without retries.
+Next: restore category focus on returning to the root of Word Ladder (review B).

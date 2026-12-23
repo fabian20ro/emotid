@@ -9,6 +9,38 @@ for (const language of ['en', 'ro'] as const) {
     const copy = language === 'en' ? en : ro
     const t = copy.reflectionScreen
     const chain = copy.chainAnalysis
+    for (const confirm of [true, false]) {
+      test(`pending step survives fit correction: confirm=${confirm} ${language} ${theme}`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 })
+        await openApp(page, { language, theme })
+        await completeQuick(page, 'anxiety')
+        const button = (name: string) => page.getByRole('button', { name, exact: true })
+        const [from, to] = confirm ? [t.yes, t.partly] : [t.partly, t.yes]
+        for (const name of [from, t.exploreMore, t.nextStep, t.stepWrite]) await button(name).click()
+        await page.goBack()
+        await expect(page.getByTestId('reflection-exploration-screen')).toBeVisible()
+        await page.goBack()
+        await expect(button(from)).toHaveAttribute('aria-pressed', 'true')
+        await button(to).click()
+        const warning = t.pendingStep.replace('{step}', t.stepWrite)
+        await expect(button(t.done)).toHaveAccessibleDescription(warning)
+        await expect(button(t.reviewStep)).toHaveAccessibleDescription(warning)
+        if (confirm) {
+          await button(t.reviewStep).press('Enter')
+          await expect(button(t.stepWrite)).toHaveAttribute('aria-pressed', 'true')
+          await button(t.keepStep).click()
+        } else await button(t.done).click()
+        await expect(page.getByTestId('today-screen')).toBeVisible()
+        await page.reload()
+        await button(copy.navigation.journal).click()
+        await page.locator('.journal-list button').click()
+        const detail = page.getByTestId('session-detail-screen')
+        await expect(detail.getByText(to, { exact: true })).toBeVisible()
+        if (confirm) await expect(detail).toContainText(t.stepWrite)
+        else await expect(detail).not.toContainText(t.stepWrite)
+      })
+    }
+
     for (const mode of ['keep', 'remove', 'private'] as const) {
       test(`finish directly from exploration: ${mode} ${language} ${theme}`, async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 568 })

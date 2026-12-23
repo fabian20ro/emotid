@@ -97,6 +97,43 @@ function renderReflection(
 }
 
 describe('ReflectionScreen word ownership', () => {
+  it.each([['yes', 'partly'], ['partly', 'yes']] as const)(
+    'keeps the step pending on %s to %s without committing it', async (from, to) => {
+      const { onSave, onFitChange } = renderReflection([result('anxiety')], { route: 'quick' })
+      const t = en.reflectionScreen
+      const button = (name: string) => screen.getByRole('button', { name, exact: true })
+      const user = userEvent.setup()
+      for (const name of [t[from], t.exploreMore, t.nextStep, t.stepWrite, 'Back', 'Back', t[to]]) {
+        await user.click(button(name))
+      }
+      expect(button(t.done)).toHaveAccessibleDescription(t.pendingStep.replace('{step}', t.stepWrite))
+      expect(onFitChange.mock.lastCall?.[0]).toStrictEqual({ reflectionAnswer: to, selectedResultIds: undefined })
+      await user.click(button(t.done))
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+        reflectionAnswer: to, nextStep: undefined, nextStepId: undefined,
+      }))
+    },
+  )
+
+  it.each(['withdraw', 'reject', 'change words'])('clears a pending step after refinement: %s', async action => {
+    renderReflection([result('love'), result('gratitude')], { route: 'body' })
+    const user = userEvent.setup()
+    const t = en.reflectionScreen
+    const button = (name: string) => screen.getByRole('button', { name, exact: true })
+    await user.click(screen.getByRole('checkbox', { name: 'love' }))
+    for (const name of [t.yes, t.exploreMore, t.nextStep, t.stepWrite, 'Back', 'Back', t.partly]) {
+      await user.click(button(name))
+    }
+    expect(button(t.reviewStep)).toBeVisible()
+    if (action === 'change words') await user.click(screen.getByRole('checkbox', { name: 'gratitude' }))
+    else await user.click(button(action === 'withdraw' ? t.partly : t.no))
+    await user.click(button(t.yes))
+    expect(screen.queryByRole('button', { name: t.reviewStep })).not.toBeInTheDocument()
+    await user.click(button(t.exploreMore))
+    await user.click(button(t.nextStep))
+    expect(button(t.stepWrite)).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('distinguishes all, some and none without attributing individual choices', async () => {
     const user = userEvent.setup()
     const { onFitChange } = renderReflection([result('love'), result('gratitude')], { route: 'body' })
