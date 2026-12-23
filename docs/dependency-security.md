@@ -1,10 +1,10 @@
 # Dependency Security Review
 
-Reviewed December 22, 2026 against main `1533dc9` (#94), npm 11.19.0.
+Reviewed December 23, 2026 against main `2c2d332` (#102), npm 11.19.0.
 
 ## Current Disposition
 
-Full npm audit: **1 high and 4 moderate entries before, 4 moderate after**.
+Full npm audit: **4 moderate entries**, unchanged after a dry run.
 Production-only: **zero**. npm includes indirect dependents and groups advisories
 by package. Dependabot reported two moderate development alerts on main:
 #29 and #26 (minimatch). GitHub marked #33 withdrawn, not patched.
@@ -12,15 +12,12 @@ Neither a clean runtime audit nor a development label makes the build chain risk
 
 ## Compatibility Decision
 
-Updated jsdom's [parse5](https://github.com/advisories/GHSA-wp8c-jm64-5g84)
-from 8.0.0 to 8.1.1 within range. Its required entities 9.0.0 supports
-the existing Node floor (20.19.0). Both are development-only lockfile
-changes. No manifest changes or overrides.
-
-The remaining glob and minimatch copies are at their highest allowed
+The affected glob and minimatch copies are at their highest allowed
 versions. `npm audit fix --dry-run --ignore-scripts` left them unchanged.
 The forced proposal downgrades vite-plugin-pwa to 1.1.0 outside the
-declared range. Updating the separate ESLint tree would not fix Workbox.
+declared range. The 2.0.0 major still requests workbox-build ^7.4.1,
+which currently resolves to the same 7.4.1. Updating the separate ESLint
+tree would not fix Workbox. No dependency changes or overrides.
 
 ## Remaining Workbox Path
 
