@@ -449,6 +449,7 @@
     }
   },
   "sessionDetail": {
+    "chosenEmotions": "Emotions you chose",
     "rejectedChoice": "Your choice didn’t fit",
     "originalSuggestions": "Original suggestions",
     "title": "Saved reflection",

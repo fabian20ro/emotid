@@ -5219,3 +5219,15 @@ Passed npm run check (1046 unit), strict spec types, 254/254 production
 Playwright cases and 32/32 single-worker repeats without retries, covering
 mouse, touch, Tab, Space and Enter in RO/EN light/dark on both engines.
 Next: distinguish Plutchik inputs from the suggested blend in Journal (C).
+
+### [2026-12-23] #98 Original Plutchik choices in Journal (review C)
+
+Pages 51196469395 deployed 422befd. Smoke and 72/72 live cases passed.
+Red: a rejected blend unit case and all 16 browser variants omitted inputs.
+Show bilingual saved selections in order before the interpretation when
+Plutchik results do not already list them. Preserve rejection and legacy
+labels. No schema, export or analytics changes.
+Passed npm run check (1051 unit), strict spec types, 270/270 production
+Playwright cases and 32/32 single-worker repeats without retries, covering
+accepted and rejected blends, reload and language changes RO/EN light/dark.
+Next: align browser Back with Body Compass steps (review H).

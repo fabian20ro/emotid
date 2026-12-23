@@ -48,6 +48,47 @@ const noExercises = {
 describe('Journal data display', () => {
   beforeEach(() => localStorage.clear())
 
+  const plutchik: Session = {
+    id: 'blend', timestamp: 1, modelId: 'plutchik', entryRoute: 'plutchik', crisisTier: 'none',
+    selections: [
+      { emotionId: 'joy', label: { en: 'joy', ro: 'bucurie' } },
+      { emotionId: 'trust', label: { en: 'trust', ro: 'încredere' } },
+    ],
+    results: [{ id: 'love', label: { en: 'love', ro: 'iubire' }, color: '#000' }],
+  }
+
+  it('keeps the original emotions distinct from a rejected Plutchik blend', () => {
+    withLanguage(<SessionDetailScreen session={{ ...plutchik, reflectionAnswer: 'no' }}
+      onBack={vi.fn()} onDelete={vi.fn()} />, 'ro')
+    expect(screen.getByText('Emoțiile alese').nextElementSibling).toHaveTextContent('bucurie, încredere')
+    expect(screen.getByText(ro.sessionDetail.relationship.rejected).nextElementSibling).toHaveTextContent('iubire')
+  })
+
+  it('uses the saved labels and order for a legacy Plutchik blend without inferring agreement', () => {
+    const session = { ...plutchik, entryRoute: undefined, selections: [
+      { emotionId: 'trust', label: { en: 'Old trust label', ro: 'Încredere' } },
+      plutchik.selections[0],
+    ] }
+    withLanguage(<SessionDetailScreen session={session} onBack={vi.fn()} onDelete={vi.fn()} />)
+    expect(screen.getByText(en.sessionDetail.chosenEmotions).nextElementSibling).toHaveTextContent('Old trust label, joy')
+    expect(screen.getByText(en.sessionDetail.relationship.legacy).nextElementSibling).toHaveTextContent('love')
+    expect(screen.queryByText(en.sessionDetail.fit)).toBeNull()
+  })
+
+  it.each([1, 2])('does not repeat %i Plutchik choices already shown as results', count => {
+    const selections = plutchik.selections.slice(0, count)
+    const results = selections.map(({ emotionId, label }) => ({ id: emotionId, label, color: '#000' })).reverse()
+    withLanguage(<SessionDetailScreen session={{ ...plutchik, selections, results }} onBack={vi.fn()} onDelete={vi.fn()} />)
+    expect(screen.queryByText(en.sessionDetail.chosenEmotions)).toBeNull()
+    expect(screen.getByText(en.sessionDetail.relationship.suggested).nextElementSibling).toHaveTextContent(/joy/i)
+  })
+
+  it('does not reinterpret body signals as chosen emotions', () => {
+    withLanguage(<SessionDetailScreen session={bodySession()} onBack={vi.fn()} onDelete={vi.fn()} />)
+    expect(screen.getByText(en.sessionDetail.bodySignals)).toBeVisible()
+    expect(screen.queryByText(en.sessionDetail.chosenEmotions)).toBeNull()
+  })
+
   it('expires consecutive entries at exactly seven days without losing all-time evidence', () => {
     vi.useFakeTimers()
     try {

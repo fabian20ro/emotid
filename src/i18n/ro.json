@@ -449,6 +449,7 @@
     }
   },
   "sessionDetail": {
+    "chosenEmotions": "Emoțiile alese",
     "rejectedChoice": "Alegerea ta nu s-a potrivit",
     "originalSuggestions": "Sugestiile inițiale",
     "title": "Reflecție salvată",
