@@ -36,6 +36,32 @@ function renderWorkflow(
 }
 
 describe('useCheckInWorkflow', () => {
+  it('only withdraws an acknowledged reflection missing from verified history', async () => {
+    let acknowledge!: () => void
+    const save = vi.fn(() => new Promise<void>(resolve => { acknowledge = resolve }))
+    const { result, rerender } = renderHook((verifiedSessions: Session[] | undefined) => useCheckInWorkflow({
+      saveSessions: true, saveSession: save, verifiedSessions, onShowReflection: vi.fn(), onReturnToday: vi.fn(),
+    }), { initialProps: [] as Session[] | undefined })
+    act(() => { result.current.complete('words', 'wheel', [selection], [analysis]) })
+    await waitFor(() => expect(save).toHaveBeenCalledOnce())
+    expect(result.current.state).toMatchObject({ saveState: 'saving' })
+    const current = result.current.currentSession!
+    rerender(undefined)
+    await act(async () => acknowledge())
+    expect(result.current.state).toMatchObject({ saveState: 'saved' })
+    rerender([current])
+    expect(result.current.state).toMatchObject({ saveState: 'saved' })
+    rerender([{ ...current, id: 'unrelated' }])
+    expect(result.current.state).toMatchObject({ saveState: 'removed' })
+    rerender(undefined)
+    await act(async () => {
+      expect(await result.current.saveReflection({ reflectionAnswer: 'yes' })).toBe('not-saved')
+    })
+    act(() => result.current.retryBaseSave())
+    expect(result.current.state).toMatchObject({ saveState: 'removed' })
+    expect(save).toHaveBeenCalledOnce()
+  })
+
   it.each(['storage', 'local'] as const)('protects changes made during a temporary %s opt-out', async (source) => {
     const save = vi.fn().mockResolvedValue(undefined)
     const { result, rerender } = renderHook((saveSessions) => useCheckInWorkflow({

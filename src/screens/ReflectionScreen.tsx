@@ -168,7 +168,17 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     void onFitChange?.({ selectedResultIds: ids }).catch(() => {})
   }
 
-  if (finishState === 'error' && saveOriginView === view) {
+  const removed = saveState === 'removed'
+  const canSave = !removed && saveState !== 'disabled'
+  const noticeRef = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => {
+    if (removed && document.activeElement === document.body) focusDestination(noticeRef.current)
+  }, [removed])
+  const removalNotice = removed && (
+    <p ref={noticeRef} tabIndex={-1} className="session-save-status is-disabled" data-testid="session-save-status" role="status">{t.removed}</p>
+  )
+
+  if (!removed && finishState === 'error' && saveOriginView === view) {
     return (
       <div ref={screenRef} className="screen reflection-save-state" data-testid="reflection-save-error-screen">
         <span className="save-state-mark is-error"><TriangleAlert size={28} aria-hidden="true" /></span>
@@ -192,7 +202,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     )
   }
 
-  const journalNeed = selectedNeedId && saveState !== 'disabled' ? needOptions[selectedNeedId][language] : undefined
+  const journalNeed = selectedNeedId && canSave ? needOptions[selectedNeedId][language] : undefined
   const removeNeedLabel = journalNeed && t.removeNeed.replace('{need}', journalNeed)
   const needPreview = journalNeed && (
     <div className="journal-need">
@@ -214,7 +224,8 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
       <div ref={screenRef} className="screen" data-testid="next-step-screen" aria-busy={finishState === 'saving'}>
         <ScreenHeader title={t.nextStep} onBack={onBack} lede={t.nextStepChoicePrompt} />
         {support}
-        {selectedNeedId && saveState === 'disabled' && <p className="next-step-need"><Lightbulb size={18} aria-hidden="true" />{t.need}: {needOptions[selectedNeedId][language]}</p>}
+        {removalNotice}
+        {selectedNeedId && !canSave && <p className="next-step-need"><Lightbulb size={18} aria-hidden="true" />{t.need}: {needOptions[selectedNeedId][language]}</p>}
         <div className="next-step-options" role="group" aria-label={t.nextStepChoicePrompt}>
           {nextStepIds.map((option) => (
             <button
@@ -230,7 +241,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
             </button>
           ))}
         </div>
-        {saveState === 'disabled' ? (
+        {!canSave ? (
           <button type="button" className="primary-button mt-5" disabled={finishState === 'saving'} onClick={onReturn}>
             {t.finishWithoutSaving}
           </button>
@@ -248,7 +259,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     )
   }
 
-  const pendingStep = nextStepId && saveState !== 'disabled' && getNextStepLabel(nextStepId, t)
+  const pendingStep = nextStepId && canSave && getNextStepLabel(nextStepId, t)
   const finishDescription = [needDescription, pendingStep && 'pending-step'].filter(Boolean).join(' ')
   const stepButton = (
     <button ref={stepButtonRef} type="button" className="secondary-button" disabled={finishState === 'saving'}
@@ -289,6 +300,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
       <div ref={screenRef} className="screen reflection-exploration-screen" data-testid="reflection-exploration-screen" aria-busy={finishState === 'saving'}>
         <ScreenHeader title={t.exploreMore} onBack={onBack} lede={t.exploreHint} />
         {support}
+        {removalNotice}
 
         {needs.length > 0 && (
           <fieldset className="need-choice">
@@ -408,7 +420,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
 
       {support}
 
-      <div
+      {removalNotice || <div
           className={`session-save-status is-${saveState}`}
           data-testid="session-save-status"
           role={saveState === 'error' ? 'alert' : 'status'}
@@ -432,7 +444,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
               <RotateCcw size={16} aria-hidden="true" />{t.retrySave}
             </button>
           )}
-      </div>
+      </div>}
 
       {observation ? <>
         {completion.placement ? <p>{describePlacement(completion.placement, section('dimensional')).summary}</p> : <>

@@ -375,6 +375,7 @@
     "finishWithoutLabel": "Finish without confirming this label",
     "baseSaving": "Saving your reflection on this device…",
     "baseSaved": "Reflection saved. Everything below is optional.",
+    "removed": "This reflection is no longer in your journal. You can continue without saving.",
     "baseSaveError": "Your latest changes have not been saved yet.",
     "baseNotSaved": "This reflection will not be kept.",
     "changesNotSaved": "Automatic saving is off. Your earlier version is still in the journal. New changes won’t be saved.",

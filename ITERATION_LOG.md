@@ -5386,3 +5386,15 @@ without notifications, Back, reload and a fresh enabled check-in.
 Passed npm run check (1075 unit), strict spec types, 600 production browser
 cases and 48 serial repeats without retries.
 Next: withdraw stale reflection confirmation after cross-tab deletion (G).
+
+### [2026-12-24] #112 Withdraw deleted reflection confirmation (review G)
+
+Pages 51592780148 deployed 3fe7f7f (#111). Smoke and 72/72 live cases passed.
+One unit and eight browser failures reproduced stale success after deletion.
+Four more cases exposed lost focus when a step action disappeared.
+Only readable history excluding a previously acknowledged ID ends saving
+for this check-in. Keep the view and edits private. Without reconciliation
+the transaction guard still blocks stale writes. Verified both paths.
+Passed npm run check (1076 unit), strict spec types, 514 production browser
+cases and 48 serial repeats without retries.
+Next: clarify rejected selections and preserve pending steps (review F + D).

@@ -113,6 +113,7 @@ function AppContent() {
     finish: finishCheckIn,
     runExclusiveReset,
   } = useCheckInWorkflow({
+    verifiedSessions: sessionsLoading || sessionsError ? undefined : sessions,
     saveSessions,
     saveSession,
     onShowReflection: showReflection,
@@ -122,12 +123,12 @@ function AppContent() {
   const completion = checkInState.phase === 'reflecting'
     ? checkInState.completion
     : undefined
-  const sessionSaveState = saveSessions && !privateDraft && checkInState.phase === 'reflecting'
+  const sessionSaveState = checkInState.phase === 'reflecting' && (checkInState.saveState === 'removed' || (saveSessions && !privateDraft))
     ? checkInState.saveState
     : 'disabled'
   // A private reflection stays private on Back, even if another tab enables saving.
   const canSaveCheckIn = checkInState.phase === 'reflecting'
-    ? sessionSaveState !== 'disabled'
+    ? sessionSaveState !== 'disabled' && sessionSaveState !== 'removed'
     : saveSessions && !privateDraft
   const sessionCaptured = checkInState.phase === 'reflecting'
     ? checkInState.sessionCaptured

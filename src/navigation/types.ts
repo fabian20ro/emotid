@@ -9,7 +9,7 @@ export type ReflectionAnswer = 'yes' | 'partly' | 'no'
 export type ReflectionView = 'result' | 'exploration' | 'step'
 export type BodyStep = 'region' | 'sensation' | 'intensity'
 export type ReflectionSaveOutcome = 'saved' | 'not-saved'
-export type SessionSaveState = 'saving' | 'saved' | 'error' | 'disabled'
+export type SessionSaveState = 'saving' | 'saved' | 'error' | 'disabled' | 'removed'
 
 export interface ReflectionDetail {
   selectedResultIds?: string[]
