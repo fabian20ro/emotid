@@ -5410,3 +5410,15 @@ Passed npm run check (1079 unit), strict spec types, 522 production browser
 cases and 64 serial repeats without retries. Entry gzip 49843 -> 49864 bytes
 (limit 50000); initial gzip 110189 -> 110210; assets 955709 -> 955784.
 Next: show complete body signals on the observation-only result (review H).
+
+### [2026-12-24] #114 Show complete body observations without a label (review H)
+
+Pages 51620417174 deployed bc3cc28 (#113). Smoke and 72/72 live cases passed.
+One unit and 12 Chromium failures reproduced region-only feedback.
+Share the localized complete-signal mapping with exploration and reuse
+BodySignalList. Verified edits, one and two regions, saving off, parity
+with journal after reload and narrow EN/RO light/dark layouts.
+Passed npm run check (1080 unit), strict spec types, 570 production browser
+cases and 48 serial repeats without retries. Entry gzip 49864 -> 49875 bytes
+(limit 50000); initial gzip 110210 -> 110221; assets 955784 -> 955750.
+Next: Word Ladder removal focus and accessible clarification (review A + B).

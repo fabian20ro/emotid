@@ -283,16 +283,17 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     </>
   )
 
+  const bodySignals = completion.route === 'body' && (observation || view === 'exploration')
+    ? completion.selections.filter(isCompleteSomaticSelection).map(signal => ({
+        region: signal.label[language],
+        sensation: SENSATION_CONFIG[signal.selectedSensation].label[language],
+        intensity: getIntensityLabel(signal.selectedIntensity, language),
+      }))
+    : []
+
   if (view === 'exploration') {
     const meanings = results.filter(result => result.description?.[language])
     const contextResults = results.filter(result => !result.description?.[language] && result.needs?.[language])
-    const bodySignals = completion.route === 'body'
-      ? completion.selections.filter(isCompleteSomaticSelection).map(signal => ({
-          region: signal.label[language],
-          sensation: SENSATION_CONFIG[signal.selectedSensation].label[language],
-          intensity: getIntensityLabel(signal.selectedIntensity, language),
-        }))
-      : []
     const components = bodySignals.length ? [] : results.filter(result => result.componentLabels?.length)
 
     return (
@@ -448,7 +449,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
       {observation ? <>
         {completion.placement ? <p>{describePlacement(completion.placement, section('dimensional')).summary}</p> : <>
           <p>{bodyT.noSuggestionBody}</p>
-          <ul>{completion.selections.map((selection) => <li key={selection.id}>{selection.label[language]}</li>)}</ul>
+          <BodySignalList signals={bodySignals} />
         </>}
         <button type="button" className="primary-button" onClick={() => finish()}>{t.done}</button>
       </> : requiresAcknowledge ? (

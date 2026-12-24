@@ -115,6 +115,39 @@ test.describe('Body observation choices', () => {
       expect(requests).toBe(1)
     })
 
+    test(`edited body observation keeps both complete signals (${variant})`, async ({ page }) => {
+      await openApp(page, { language, theme })
+      await openBodyCompass(page)
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      const stomach = language === 'en' ? 'Stomach / Gut' : 'Stomac / Intestine'
+      const tension = language === 'en' ? 'Tension' : 'Tensiune'
+      await button(chest).click()
+      await button(tension).click()
+      await page.getByRole('button', { name: mild }).click()
+      await button(t.edit + ' ' + chest).click()
+      await button(pressure).click()
+      await page.getByRole('button', { name: mild }).click()
+      await button(stomach).click()
+      await button(language === 'en' ? 'Warmth' : 'Căldură').click()
+      await page.getByRole('button', { name: /moderate|moderată/i }).click()
+      await button(t.continue).click()
+      await button(t.keepObservation).click()
+      const result = page.getByTestId('reflection-screen')
+      const signals = result.getByRole('listitem')
+      await expect(signals).toHaveCount(2)
+      await expect(signals.filter({ hasText: chest })).toContainText(language === 'en' ? 'Pressure · Mild' : 'Presiune · Ușoară')
+      await expect(signals.filter({ hasText: stomach })).toContainText(language === 'en' ? 'Warmth · Moderate' : 'Căldură · Moderată')
+      await expect(result).not.toContainText(tension)
+      expect(await result.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+      const observed = await signals.allTextContents()
+      await button(copy.reflectionScreen.done).click()
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      await page.reload()
+      await button(copy.navigation.journal).click()
+      await page.locator('.journal-list button').click()
+      await expect(page.locator('.detail-signals li')).toHaveText(observed)
+    })
+
     for (const saveSessions of [false, true]) {
       test(`observation matches saving=${saveSessions} after reload (${variant})`, async ({ page }) => {
         await openApp(page, { language, theme, saveSessions })
@@ -130,7 +163,11 @@ test.describe('Body observation choices', () => {
         const r = copy.reflectionScreen
         await button(saveSessions ? t.keepObservation : r.continueWithoutSaving).click()
         await expect(page.locator('.session-save-status')).toContainText(saveSessions ? r.baseSaved : r.baseNotSaved)
+        const signal = page.getByTestId('reflection-screen').getByRole('listitem')
+        await expect(signal).toContainText(chest)
+        await expect(signal).toContainText(language === 'en' ? 'Pressure · Mild' : 'Presiune · Ușoară')
         await button(r.done).click()
+        await expect(page.getByTestId('today-screen')).toBeVisible()
         await page.reload()
         await button(copy.navigation.journal).click()
         const row = page.locator('.journal-list button')

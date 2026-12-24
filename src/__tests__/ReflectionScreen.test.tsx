@@ -63,6 +63,7 @@ function renderReflection(
   results: AnalysisResult[],
   options: {
     route?: CheckInCompletion['route']
+    outcome?: CheckInCompletion['outcome']
     selections?: CheckInCompletion['selections']
     crisisTier?: CheckInCompletion['crisisTier']
     language?: 'en' | 'ro'
@@ -83,7 +84,7 @@ function renderReflection(
     <LanguageProvider>
       <ChangeLanguage />
       <ReflectionHarness
-        completion={{ ...completion(results, options.crisisTier), route: options.route ?? 'affect', selections: options.selections ?? results }}
+        completion={{ ...completion(results, options.crisisTier), route: options.route ?? 'affect', outcome: options.outcome, selections: options.selections ?? results }}
         allowExternalAI={options.allowExternalAI ?? false}
         saveState={options.saveState ?? (options.saveSessions === false ? 'disabled' : 'saved')}
         sessionCaptured={options.sessionCaptured ?? options.saveSessions !== false}
@@ -658,6 +659,18 @@ describe('ReflectionScreen need selection', () => {
     expect(screen.getByText('anxiety', { selector: 'summary' })).toBeVisible()
     expect(screen.queryByText('empty', { selector: 'summary' })).not.toBeInTheDocument()
     expect(screen.queryByText('empty:')).not.toBeInTheDocument()
+  })
+
+  it('shows only complete signals on a body observation without interpreting them', async () => {
+    const chest = { ...somaticRegions.chest, selectedSensation: 'pressure', selectedIntensity: 1 }
+    renderReflection([], { route: 'body', outcome: 'body-observation', selections: [chest, somaticRegions.stomach] })
+    expect(screen.getByText('Pressure · Mild')).toBeVisible()
+    expect(screen.getByRole('listitem')).toHaveTextContent('Chest')
+    expect(screen.queryByRole('button', { name: en.reflectionScreen.exploreMore })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: en.reflectionScreen.yes })).not.toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Change language' }))
+    expect(screen.getByRole('listitem')).toHaveTextContent('Piept')
+    expect(screen.getByText('Presiune · Ușoară')).toBeVisible()
   })
 
   it('shows complete body observations once, separate from potential needs and localized on demand', async () => {
