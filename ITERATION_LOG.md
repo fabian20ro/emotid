@@ -5422,3 +5422,14 @@ Passed npm run check (1080 unit), strict spec types, 570 production browser
 cases and 48 serial repeats without retries. Entry gzip 49864 -> 49875 bytes
 (limit 50000); initial gzip 110210 -> 110221; assets 955784 -> 955750.
 Next: Word Ladder removal focus and accessible clarification (review A + B).
+
+### [2026-12-24] #115 Word Ladder keyboard removal and accessible clarification (A + B)
+
+Pages 51629553825 deployed 1340b84 (#114). Smoke and 72/72 live cases passed.
+Red: 6 unit and 16 browser failures. Removal now focuses the next or previous
+control, then the original category or Continue inside an open branch. Clear
+returns to the root category. Bad alone references its visible EN/RO clarification.
+Passed npm run check (1082 unit), strict spec types, 552 production browser
+cases and 48 serial repeats without retries. Entry gzip 49875 -> 49874 bytes
+(limit 50000); initial gzip 110221 -> 110220; assets 955750 -> 956119.
+Next: align vocabulary practice introduction with actual feedback (review E).
