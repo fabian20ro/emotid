@@ -1,12 +1,15 @@
 import { expect, type Locator, type Page, type Request, type Response } from '@playwright/test'
 
-export async function suppressNotifications(page: Page) {
-  await page.addInitScript(() => {
+export async function suppressNotifications(page: Page, allowManualPageShow = false) {
+  await page.addInitScript((manualPageShow) => {
     Object.defineProperty(window, 'BroadcastChannel', { value: undefined })
     for (const event of ['focus', 'pageshow', 'storage', 'visibilitychange']) {
-      window.addEventListener(event, (e) => e.stopImmediatePropagation(), true)
+      window.addEventListener(event, (e) => {
+        if (manualPageShow && event === 'pageshow' && !e.isTrusted) return
+        e.stopImmediatePropagation()
+      }, true)
     }
-  })
+  }, allowManualPageShow)
 }
 
 export async function recordCounts(page: Page) {

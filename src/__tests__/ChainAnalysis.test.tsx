@@ -33,6 +33,41 @@ function renderChain(overrides: Partial<TestProps> = {}) {
 }
 
 describe('ChainAnalysis', () => {
+  it('withdraws confirmation only when readable history excludes the saved ID', async () => {
+    const user = userEvent.setup()
+    const onSave = vi.fn<(entry: ChainAnalysisEntry) => Promise<void>>().mockResolvedValue(undefined)
+    const { props, rerender } = renderChain({ onSave, loading: true })
+    await user.type(screen.getByLabelText('What happened?'), 'New')
+    await user.click(screen.getByRole('button', { name: 'Save reflection' }))
+    const saved = screen.getByRole('heading', { name: 'Saved' })
+    expect(saved).toHaveFocus()
+    const entry = onSave.mock.calls[0][0]
+    const other = { ...entry, id: 'other' }
+    rerender(<ChainHarness {...props} loading={false} historyError />)
+    expect(saved).toBeVisible()
+    rerender(<ChainHarness {...props} loading={false} entries={[other, entry]} />)
+    rerender(<ChainHarness {...props} loading={false} entries={[entry]} />)
+    expect(saved).toBeVisible()
+    rerender(<ChainHarness {...props} loading={false} entries={[other]} />)
+    expect(saved).not.toBeInTheDocument()
+    expect(screen.getByLabelText('What happened?')).toHaveValue('')
+    expect(document.getElementById('screen-title')).toHaveFocus()
+    rerender(<ChainHarness {...props} loading={false} entries={[entry]} />)
+    expect(screen.queryByRole('heading', { name: 'Saved' })).not.toBeInTheDocument()
+  })
+
+  it('respects focus moved outside the withdrawn confirmation', async () => {
+    const user = userEvent.setup()
+    const { props, rerender } = renderChain({ loading: true })
+    await user.type(screen.getByLabelText('What happened?'), 'New')
+    await user.click(screen.getByRole('button', { name: 'Save reflection' }))
+    const back = screen.getByRole('button', { name: 'Back' })
+    back.focus()
+    rerender(<ChainHarness {...props} loading={false} />)
+    expect(screen.getByLabelText('What happened?')).toHaveValue('')
+    expect(back).toHaveFocus()
+  })
+
   it('returns focus to the empty history after clearing a later page', async () => {
     const user = userEvent.setup()
     const entries: ChainAnalysisEntry[] = Array.from({ length: 21 }, (_, index) => ({
@@ -126,7 +161,7 @@ describe('ChainAnalysis', () => {
   it('shows one four-part reflection and requires only what happened', async () => {
     const user = userEvent.setup()
     const onSave = vi.fn().mockResolvedValue(undefined)
-    renderChain({ onSave })
+    const { props, rerender } = renderChain({ onSave, loading: true })
 
     expect(screen.getAllByRole('textbox')).toHaveLength(4)
     expect(screen.getByLabelText('What happened?')).toBeRequired()
@@ -141,6 +176,7 @@ describe('ChainAnalysis', () => {
     await user.click(screen.getByRole('button', { name: 'Save reflection' }))
 
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+    rerender(<ChainHarness {...props} loading={false} entries={[onSave.mock.calls[0][0]]} />)
     const saved = screen.getByRole('heading', { name: 'Saved' })
     expect(saved).toHaveFocus()
     expect(saved.closest('[aria-live]')).toBeNull()
