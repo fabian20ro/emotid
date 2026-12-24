@@ -41,6 +41,21 @@ describe('GranularityTraining', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: en.granularity.prompt })).toHaveFocus())
   })
   for (const [language, copy] of [['en', en], ['ro', ro]] as const) {
+    it(`introduces comparison and the actual unsure option before answering (${language})`, () => {
+      localStorage.setItem('emot-id-language', language)
+      try {
+        renderTraining()
+        const intro = language === 'en'
+          ? 'Compare the words. Choose what feels closest or “Not sure yet”.'
+          : 'Compară cuvintele. Alege ce ți se potrivește sau „Nu știu încă”.'
+        expect(screen.getByText(intro)).toBeVisible()
+        expect(screen.getByRole('button', { name: copy.granularity.notSure })).toBeEnabled()
+        expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      } finally {
+        localStorage.removeItem('emot-id-language')
+      }
+    })
+
     it(`shows a distinct contrast and concrete example before each choice (${language})`, async () => {
       localStorage.setItem('emot-id-language', language)
       const user = userEvent.setup()
