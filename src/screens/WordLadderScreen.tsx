@@ -44,17 +44,17 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
   const [comparisonOpen, setComparisonOpen] = useState(false)
   const stopChoiceRef = useRef<HTMLButtonElement>(null)
   const choseWord = useRef(false)
-  const returnWordId = useRef<string | undefined>(undefined)
+  const returnFocusId = useRef<string | undefined>(undefined)
 
   useLayoutEffect(() => {
-    if (returnWordId.current) {
-      focusDestination(document.getElementById(`word-option-${returnWordId.current}`))
-      returnWordId.current = undefined
+    if (returnFocusId.current) {
+      focusDestination(document.getElementById(returnFocusId.current) ?? stopChoiceRef.current)
+      returnFocusId.current = undefined
     } else if (path.length > 0 || (choseWord.current && document.activeElement === document.body)) {
       focusDestination(stopChoiceRef.current)
     }
     choseWord.current = false
-  }, [path.length])
+  }, [path.length, model.selections.length])
 
   const prepareComparison = (selected: BaseEmotion, level: BaseEmotion[]) => {
     choseWord.current = true
@@ -93,13 +93,15 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
   const backOneLevel = () => {
     const previous = history[history.length - 1]
     if (!previous) return
-    returnWordId.current = currentWord?.id
+    returnFocusId.current = `word-option-${currentWord?.id}`
     model.restoreNavigation(previous.state)
     setHistory((current) => current.slice(0, -1))
     setPath((current) => current.slice(0, -1))
   }
 
   const clear = () => {
+    const first = model.selections[0]
+    returnFocusId.current = `word-option-${path[0]?.id ?? first.navigationPath?.[0] ?? first.id}`
     model.handleClear()
     setHistory([])
     setPath([])
@@ -108,7 +110,11 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
     setComparisonOpen(false)
   }
 
-  const deselect = (emotion: BaseEmotion) => {
+  const deselect = (emotion: BaseEmotion, index: number) => {
+    const adjacent = model.selections[index + 1] ?? model.selections[index - 1]
+    returnFocusId.current = adjacent
+      ? `remove-word-${adjacent.id}`
+      : `word-option-${emotion.navigationPath?.[0] ?? emotion.id}`
     model.handleDeselect(emotion)
     if (comparisonContext?.selected.id === emotion.id) {
       setComparisonContext(null)
@@ -193,8 +199,14 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
               </button>
             </div>
             <div>
-              {model.selections.map((emotion) => (
-                <button type="button" key={emotion.id} aria-label={selectionT.removeWord.replace('{word}', emotion.label[language])} onClick={() => deselect(emotion)}>
+              {model.selections.map((emotion, index) => (
+                <button
+                  type="button"
+                  key={emotion.id}
+                  id={`remove-word-${emotion.id}`}
+                  aria-label={selectionT.removeWord.replace('{word}', emotion.label[language])}
+                  onClick={() => deselect(emotion, index)}
+                >
                   <i style={{ background: emotion.color }} aria-hidden="true" />
                   {emotion.label[language]}
                   <X size={15} aria-hidden="true" />
@@ -273,12 +285,13 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
                 id={`word-option-${emotion.id}`}
                 type="button"
                 aria-label={(hasChildren(emotion) ? t.exploreWord : t.selectWord).replace('{word}', emotion.label[language])}
+                aria-describedby={emotion.id === 'bad' ? 'word-state-not-person' : undefined}
                 onClick={() => select(emotion)}
               >
                 <span className="word-swatch" style={{ background: emotion.color }} aria-hidden="true" />
                 <span>
                   <strong>{emotion.label[language]}</strong>
-                  {emotion.id === 'bad' && <small>{t.stateNotPerson}</small>}
+                  {emotion.id === 'bad' && <small id="word-state-not-person">{t.stateNotPerson}</small>}
                 </span>
                 {hasChildren(emotion) ? <ChevronRight size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
               </button>

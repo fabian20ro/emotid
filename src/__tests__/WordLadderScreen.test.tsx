@@ -18,6 +18,34 @@ function renderScreen() {
 }
 
 describe('WordLadderScreen', () => {
+  it('moves to the next removal, then the previous one, then the original category', async () => {
+    const user = userEvent.setup()
+    renderScreen()
+    const button = (name: string) => screen.getByRole('button', { name, exact: true })
+    for (const word of ['Happy', 'Sad', 'Surprised']) {
+      await user.click(button('Explore more specific words under ' + word))
+      await user.click(button('Choose ' + word + ' as the answer'))
+    }
+    button('Remove Sad').focus()
+    await user.keyboard('{Enter}')
+    expect(button('Remove Surprised')).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(button('Remove Happy')).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(button('Explore more specific words under Happy')).toHaveFocus()
+  })
+
+  it('returns to the open category at root after clearing all words', async () => {
+    const user = userEvent.setup()
+    renderScreen()
+    const button = (name: string) => screen.getByRole('button', { name, exact: true })
+    await user.click(button('Explore more specific words under Happy'))
+    await user.click(button('Choose Happy as the answer'))
+    await user.click(button('Explore more specific words under Sad'))
+    await user.click(button('Clear all'))
+    expect(button('Explore more specific words under Sad')).toHaveFocus()
+  })
+
   it('does not restore the last removed choice when backing out of another branch', async () => {
     const user = userEvent.setup()
     renderScreen()
@@ -26,6 +54,7 @@ describe('WordLadderScreen', () => {
     await user.click(button('Choose Happy as the answer'))
     await user.click(button('Explore more specific words under Sad'))
     await user.click(button('Remove Happy'))
+    expect(button('Continue with Sad')).toHaveFocus()
     await user.click(button('Back one level'))
     expect(button('Explore more specific words under Sad')).toHaveFocus()
     expect(screen.queryByRole('button', { name: 'Remove Happy' })).not.toBeInTheDocument()
@@ -42,6 +71,7 @@ describe('WordLadderScreen', () => {
       await user.click(button('Select Energized'))
     }
     await user.click(button('Remove Energized'))
+    expect(button('Explore more specific words under Happy')).toHaveFocus()
     expect(screen.queryByRole('region', { name: 'Selected words' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Continue with/ })).not.toBeInTheDocument()
   })
@@ -92,7 +122,9 @@ describe('WordLadderScreen', () => {
     const ro = language === 'ro'
     const user = userEvent.setup()
     renderScreen()
-    await user.click(screen.getByRole('button', { name: ro ? 'Explorează cuvinte mai precise sub Rău' : 'Explore more specific words under Bad' }))
+    const bad = screen.getByRole('button', { name: ro ? 'Explorează cuvinte mai precise sub Rău' : 'Explore more specific words under Bad', exact: true })
+    expect(bad).toHaveAccessibleDescription(ro ? 'O stare dificilă, nu o judecată despre tine' : 'A difficult state, not a judgment of you')
+    await user.click(bad)
     await user.click(screen.getByRole('button', { name: ro ? 'Explorează cuvinte mai precise sub Stresat' : 'Explore more specific words under Stressed' }))
     await user.click(screen.getByText(ro ? 'Sensurile acestor cuvinte' : 'Meanings of these words', { exact: true }))
     expect(screen.getByText(ro ? /senzația că emoțiile/ : /the feeling that emotions/)).toBeVisible()

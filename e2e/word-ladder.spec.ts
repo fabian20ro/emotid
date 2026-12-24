@@ -13,6 +13,40 @@ test.describe('Word Ladder confirmation', () => {
     const t = copy.wordLadder
     const chosen = language === 'en' ? ['Happy', 'Surprised', 'Disgusted'] : ['Fericit', 'Surprins', 'Dezgustat']
     const branch = language === 'en' ? ['Sad', 'Vulnerable'] : ['Trist', 'Vulnerabil']
+    test(`localized clarification only on Bad (${language}/${theme})`, async ({ page }) => {
+      await openApp(page, { language, theme })
+      await openArrival(page)
+      await page.getByTestId('arrival-words').press('Enter')
+      const explore = (word: string) => page.getByRole('button', {
+        name: t.exploreWord.replace('{word}', word), exact: true,
+      })
+      await expect(explore(language === 'en' ? 'Bad' : 'Rău')).toHaveAccessibleDescription(t.stateNotPerson)
+      await expect(explore(chosen[0])).toHaveAccessibleDescription('')
+    })
+
+    test(`keyboard removal keeps the next action in view (${language}/${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await openApp(page, { language, theme })
+      await openArrival(page)
+      await page.getByTestId('arrival-words').press('Enter')
+      const button = (label: string, word: string) =>
+        page.getByRole('button', { name: label.replace('{word}', word), exact: true })
+      const remove = (word: string) => button(copy.selectionBar.removeWord, word)
+      for (const word of chosen) {
+        await button(t.exploreWord, word).press('Enter')
+        await button(t.useWord, word).press('Enter')
+      }
+      await remove(chosen[1]).press('Enter')
+      await expect(remove(chosen[2])).toBeFocused()
+      await expect(remove(chosen[2])).toBeInViewport({ ratio: 1 })
+      await remove(chosen[0]).press('Enter')
+      await expect(remove(chosen[2])).toBeFocused()
+      await page.keyboard.press('Enter')
+      const origin = button(t.exploreWord, chosen[2])
+      await expect(origin).toBeFocused()
+      await expect(origin).toBeInViewport({ ratio: 1 })
+    })
+
     for (const action of ['remove', 'repeat'] as const) {
       test(`word choices survive navigation: ${action} (${language}/${theme})`, async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 568 })
