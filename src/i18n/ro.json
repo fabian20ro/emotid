@@ -336,6 +336,7 @@
   },
   "reflectionScreen": {
     "chooseWords": "Bifează ce ți se potrivește (opțional)",
+    "previousSelection": "Selecția anterioară",
     "namedTitle": "Ce ai ales",
     "namedMismatch": "Poți alege alt cuvânt sau te poți opri aici.",
     "initialChoice": "Alegerea inițială: {result}",

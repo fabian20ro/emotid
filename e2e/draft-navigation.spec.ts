@@ -9,18 +9,21 @@ for (const language of ['en', 'ro'] as const) {
     const copy = language === 'en' ? en : ro
     const t = copy.reflectionScreen
     const chain = copy.chainAnalysis
-    for (const confirm of [true, false]) {
-      test(`pending step survives fit correction: confirm=${confirm} ${language} ${theme}`, async ({ page }) => {
+    for (const [from, to, confirm] of [
+      [undefined, t.yes, false], [undefined, t.partly, true],
+      [t.yes, t.partly, true], [t.partly, t.yes, false],
+    ] as const) {
+      test(`pending step survives fit ${from ?? 'unset'} to ${to}: confirm=${confirm} ${language} ${theme}`, async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 568 })
         await openApp(page, { language, theme })
         await completeQuick(page, 'anxiety')
         const button = (name: string) => page.getByRole('button', { name, exact: true })
-        const [from, to] = confirm ? [t.yes, t.partly] : [t.partly, t.yes]
-        for (const name of [from, t.exploreMore, t.nextStep, t.stepWrite]) await button(name).click()
+        if (from) await button(from).click()
+        for (const name of [t.exploreMore, t.nextStep, t.stepWrite]) await button(name).click()
         await page.goBack()
         await expect(page.getByTestId('reflection-exploration-screen')).toBeVisible()
         await page.goBack()
-        await expect(button(from)).toHaveAttribute('aria-pressed', 'true')
+        await expect(button(from ?? to)).toHaveAttribute('aria-pressed', String(!!from))
         await button(to).click()
         const warning = t.pendingStep.replace('{step}', t.stepWrite)
         await expect(button(t.done)).toHaveAccessibleDescription(warning)

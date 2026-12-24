@@ -99,13 +99,30 @@ function renderReflection(
 }
 
 describe('ReflectionScreen word ownership', () => {
-  it.each([['yes', 'partly'], ['partly', 'yes']] as const)(
+  it('labels checked words as a previous selection only while rejected', async () => {
+    renderReflection([result('love'), result('gratitude')], { route: 'body' })
+    const user = userEvent.setup()
+    const t = en.reflectionScreen
+    const choices = screen.getByRole('group', { name: t.chooseWords })
+    for (const word of screen.getAllByRole('checkbox')) await user.click(word)
+    await user.click(screen.getByRole('button', { name: t.partly }))
+    expect(choices).toHaveAccessibleName(t.chooseWords)
+    const reject = screen.getByRole('button', { name: t.no })
+    await user.click(reject)
+    expect(choices).toHaveAccessibleName('Your previous selection')
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(2)
+    await user.click(reject)
+    expect(choices).toHaveAccessibleName(t.chooseWords)
+  })
+
+  it.each([[undefined, 'yes'], [undefined, 'partly'], ['yes', 'partly'], ['partly', 'yes']] as const)(
     'keeps the step pending on %s to %s without committing it', async (from, to) => {
       const { onSave, onFitChange } = renderReflection([result('anxiety')], { route: 'quick' })
       const t = en.reflectionScreen
       const button = (name: string) => screen.getByRole('button', { name, exact: true })
       const user = userEvent.setup()
-      for (const name of [t[from], t.exploreMore, t.nextStep, t.stepWrite, 'Back', 'Back', t[to]]) {
+      if (from) await user.click(button(t[from]))
+      for (const name of [t.exploreMore, t.nextStep, t.stepWrite, 'Back', 'Back', t[to]]) {
         await user.click(button(name))
       }
       expect(button(t.done)).toHaveAccessibleDescription(t.pendingStep.replace('{step}', t.stepWrite))
@@ -148,6 +165,7 @@ describe('ReflectionScreen word ownership', () => {
       if (answer !== 'no') expect(button('Explore further')).toBeEnabled()
     }
     expect(screen.getByText(en.reflectionScreen.mismatchTitle)).toBeVisible()
+    expect(screen.getByRole('group', { name: en.reflectionScreen.chooseWords })).toBeVisible()
     expect(screen.queryByText('Explore further')).not.toBeInTheDocument()
     await user.click(button('None'))
     expect(onFitChange).toHaveBeenLastCalledWith({ reflectionAnswer: undefined, selectedResultIds: undefined })

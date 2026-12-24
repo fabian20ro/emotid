@@ -147,9 +147,8 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
 
   const chooseFit = (answer: ReflectionAnswer) => {
     const nextFit = fit === answer ? undefined : answer
-    const refiningFit = (fit === 'yes' && nextFit === 'partly') || (fit === 'partly' && nextFit === 'yes')
     setFit(nextFit)
-    if (!refiningFit) setNextStepId(undefined)
+    if (!nextFit || nextFit === 'no') setNextStepId(undefined)
     if (nextFit === 'no') setSelectedNeedId(undefined)
     void onFitChange?.({ reflectionAnswer: nextFit, selectedResultIds }).catch(() => {
       // The workflow's persistent save-status/retry controls own this failure.
@@ -458,7 +457,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
         <>
           {multipleSuggestions ? (
             <fieldset className="emotion-heading result-options" tabIndex={-1} disabled={finishState === 'saving'}>
-              <legend>{t.chooseWords}</legend>
+              <legend>{rejected && !groupFit ? t.previousSelection : t.chooseWords}</legend>
               {completion.results.map((result, index) => (
                 <label key={result.id} className="result-choice">
                   <input type="checkbox" checked={selectedResultIds?.includes(result.id) ?? false}

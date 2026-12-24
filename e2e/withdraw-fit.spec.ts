@@ -8,6 +8,7 @@ test.use({ viewport: { width: 320, height: 568 }, serviceWorkers: 'block' })
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   const copy = language === 'en' ? en : ro
   const t = copy.reflectionScreen
+  const previous = language === 'en' ? 'Your previous selection' : 'Selecția anterioară'
   for (const reject of [true, false]) {
     test(`correct checked suggestions after rejection=${reject} (${language}/${theme})`, async ({ page }) => {
       await openChestWarmthSuggestions(page, language, theme)
@@ -15,8 +16,12 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       const words = await page.locator('.result-choice strong').allTextContents()
       const button = (name: string) => page.getByRole('button', { name, exact: true })
       await choices.first().check()
-      if (reject) await button(t.no).click()
+      if (reject) {
+        await button(t.no).click()
+        await expect(page.locator('.result-options')).toHaveAccessibleName(previous)
+      }
       await choices.nth(1).check()
+      await expect(page.locator('.result-options')).toHaveAccessibleName(t.chooseWords)
       await expect(choices.first()).toBeChecked({ checked: !reject })
       await expect(choices.nth(1)).toBeChecked()
       await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
@@ -47,10 +52,12 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       const fit = button(count ? t[answer] : t.groupAnswers[answer])
       await fit.click()
       await expect(fit).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.locator('.result-options')).toHaveAccessibleName(answer === 'no' ? previous : t.chooseWords)
       if (theme === 'dark') await fit.press('Space')
       else await fit.tap()
       await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
       await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(count)
+      await expect(page.locator('.result-options')).toHaveAccessibleName(t.chooseWords)
       await expect(page.getByText(t.mismatchTitle)).toHaveCount(0)
       await button(t.exploreMore).click()
       await expect(page.getByTestId('external-ai-link')).toHaveCount(count ? 1 : 0)
