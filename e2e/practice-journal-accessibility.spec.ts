@@ -7,6 +7,40 @@ test.use({ serviceWorkers: 'block' })
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   const copy = language === 'en' ? en : ro
+  test(`vocabulary comparison allows changing words and continuing unsure (${language}/${theme})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await openApp(page, { language, theme })
+    await page.getByRole('button', { name: copy.navigation.explore, exact: true }).click()
+    await page.getByTestId('explore-practice').click()
+    const practice = page.getByTestId('granularity-screen')
+    const t = copy.granularity
+    const contrast = t.contrasts['anxiety-scale']
+    const next = practice.getByRole('button', { name: t.continue, exact: true })
+    const feedback = practice.getByRole('status')
+    const intro = practice.locator('.screen-lede')
+    await expect(intro).toContainText(language === 'en' ? 'Compare the words.' : 'Compară cuvintele.')
+    await expect(intro).toContainText(t.notSure)
+    await expect(practice.getByText(contrast.meaning)).toBeVisible()
+    await expect(practice.getByText(contrast.example)).toBeVisible()
+    await expect(next).toBeDisabled()
+    const options = practice.locator('.guided-options button')
+    for (const option of [options.nth(0), options.nth(1)]) {
+      const word = (await option.innerText()).trim()
+      await option.click()
+      await expect(option).toHaveAttribute('aria-pressed', 'true')
+      await expect(feedback).toHaveText(t.feedbackSelected.replace('{emotion}', word))
+    }
+    await expect(options.first()).toHaveAttribute('aria-pressed', 'false')
+    await practice.getByRole('button', { name: t.notSure }).click()
+    await expect(options.nth(1)).toHaveAttribute('aria-pressed', 'false')
+    await expect(feedback).toHaveText(t.feedbackNotSure)
+    await next.click()
+    await expect(practice.getByRole('progressbar')).toHaveAttribute('value', '2')
+    await expect(feedback).toHaveCount(0)
+    await expect(practice.getByRole('button', { pressed: true })).toHaveCount(0)
+    await expect(next).toBeDisabled()
+  })
+
   test(`vocabulary prompts, completion and restart retain keyboard focus (${language}/${theme})`, async ({ page }) => {
     await openApp(page, { language, theme })
     await tabTo(page.getByRole('button', { name: copy.navigation.explore, exact: true }))

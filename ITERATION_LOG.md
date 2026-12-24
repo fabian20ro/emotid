@@ -5433,3 +5433,15 @@ Passed npm run check (1082 unit), strict spec types, 552 production browser
 cases and 48 serial repeats without retries. Entry gzip 49875 -> 49874 bytes
 (limit 50000); initial gzip 110221 -> 110220; assets 955750 -> 956119.
 Next: align vocabulary practice introduction with actual feedback (review E).
+
+### [2026-12-24] #116 Vocabulary practice introduction (E)
+
+Pages 51669285916 deployed 51908f1 (#115). Smoke and 72/72 live cases passed.
+Red: 2 unit and 8 browser failures on the old promise of a new explanation.
+EN/RO now invite comparison and name the unsure option. No logic change.
+Verified meaning and example before selection, switching words, unsure feedback
+and step 2 without a carried answer at 320x568 in both themes and engines.
+Passed npm run check (1084 unit), strict spec types, 248 production browser
+cases and 24 serial repeats without retries. Entry gzip 49874 -> 49863 bytes
+(limit 50000); initial gzip 110220 -> 110209; assets 956119 -> 956092.
+Next: verify deployment, then reassess dependency alerts separately.
