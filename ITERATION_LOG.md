@@ -5367,3 +5367,22 @@ Dependabot #26 and #29 remain open on the Workbox path. Production audit
 clean; full audit four moderate entries. Neither targeted update nor audit
 dry run found an in-range fix. No manifest, lockfile or override changes.
 Next: reassess the app; revisit dependencies when supported fixes ship.
+
+### [2026-12-24] Interdisciplinary review after #110
+
+Main 9c65d16. Four independent AI roles, deduplicated proposals and mutual
+scoring. Reproduced eight observations locally in mobile Chromium/WebKit;
+see docs/cross-review-110.md for controls, limits and implementation order.
+Next: prevent saving map inputs entered while automatic saving was off,
+including missed notifications and re-enabling in another tab.
+
+### [2026-12-24] #111 Keep mid-draft opt-outs private (review C)
+
+Two workflow tests and 16 mobile browser cases reproduced retroactive saving
+or an incorrect save action. Check privacy on draft edits as well as writes.
+Protect earlier saved versions, skip display-only changes and refresh before
+slider input. Covered map, words, body, Plutchik and quick entry with and
+without notifications, Back, reload and a fresh enabled check-in.
+Passed npm run check (1075 unit), strict spec types, 600 production browser
+cases and 48 serial repeats without retries.
+Next: withdraw stale reflection confirmation after cross-tab deletion (G).

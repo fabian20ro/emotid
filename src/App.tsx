@@ -104,6 +104,7 @@ function AppContent() {
   const {
     state: checkInState,
     draft: checkInDraft,
+    privateDraft,
     currentSession,
     begin: beginCheckIn,
     complete: completeCheckIn,
@@ -121,13 +122,13 @@ function AppContent() {
   const completion = checkInState.phase === 'reflecting'
     ? checkInState.completion
     : undefined
-  const sessionSaveState = saveSessions && checkInState.phase === 'reflecting'
+  const sessionSaveState = saveSessions && !privateDraft && checkInState.phase === 'reflecting'
     ? checkInState.saveState
     : 'disabled'
   // A private reflection stays private on Back, even if another tab enables saving.
   const canSaveCheckIn = checkInState.phase === 'reflecting'
     ? sessionSaveState !== 'disabled'
-    : saveSessions && !checkInDraft.startedPrivate
+    : saveSessions && !privateDraft
   const sessionCaptured = checkInState.phase === 'reflecting'
     ? checkInState.sessionCaptured
     : false

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { addReflectionDetail, createSession } from '../../../data/session'
 import { storage } from '../../../data/storage'
 import type { Session } from '../../../data/types'
@@ -48,7 +48,8 @@ export function useCheckInWorkflow({
   )
   const activeSessionRef = useRef<Session | null>(null)
   const [currentSession, setCurrentSession] = useState<Session | null>(null)
-  const [draft, setDraft] = useState(createCheckInDraft)
+  const [fields, setFields] = useState(createCheckInDraft)
+  const [privateDraft, setPrivateDraft] = useState(false)
   const saveSessionRef = useRef(saveSession)
   const persistence = useRef({ committed: false, private: false })
   const writeCoordinatorRef = useRef<SessionWriteCoordinator | null>(null)
@@ -75,7 +76,8 @@ export function useCheckInWorkflow({
     activeSessionRef.current = null
     activeCompletionRef.current = null
     setCurrentSession(null)
-    setDraft(createCheckInDraft(startedPrivate))
+    setFields(createCheckInDraft())
+    setPrivateDraft(startedPrivate)
     latestWriteRef.current = null
     latestBaseWriteRef.current = null
     completionInFlightRef.current = false
@@ -102,9 +104,14 @@ export function useCheckInWorkflow({
 
   const canSave = useCallback(() => {
     // Never backfill private answers when another tab re-enables saving.
-    persistence.current.private ||= !saveSessions || !storage.enabled('saveSessions')
+    if (!persistence.current.private && (!saveSessions || !storage.enabled('saveSessions'))) {
+      persistence.current.private = true
+      setPrivateDraft(true)
+    }
     return !persistence.current.private
   }, [saveSessions])
+
+  const draft = useMemo(() => ({ ...fields, onEdit: canSave }), [fields, canSave])
 
   const persistBaseSession = useCallback((session: Session) => {
     if (!canSave()) {
@@ -245,6 +252,7 @@ export function useCheckInWorkflow({
   return {
     state,
     draft,
+    privateDraft,
     currentSession,
     begin,
     complete,

@@ -22,16 +22,15 @@ interface DraftFields {
   tier4Acknowledged: boolean
 }
 
-export function createCheckInDraft(startedPrivate = false) {
+export function createCheckInDraft() {
   const fields: Partial<DraftFields> = {}
   return {
-    startedPrivate,
     has: (key: keyof DraftFields) => key in fields,
     get: <K extends keyof DraftFields>(key: K) => fields[key],
     set: <K extends keyof DraftFields>(key: K, value: DraftFields[K]) => { fields[key] = value },
   }
 }
-export type CheckInDraft = ReturnType<typeof createCheckInDraft>
+export type CheckInDraft = ReturnType<typeof createCheckInDraft> & { onEdit: () => void }
 export const CheckInDraftContext = createContext<CheckInDraft | null>(null)
 
 // One workflow-owned draft survives route unmounts, but never crosses a new check-in.
@@ -42,7 +41,12 @@ export function useDraftState<K extends keyof DraftFields>(key: K, initial: Draf
     return typeof initial === 'function' ? initial() : initial
   })
   useLayoutEffect(() => {
-    draft?.set(key, value)
+    if (!draft) return
+    // Mounts and restored values are not edits. Check privacy before the next interaction.
+    if (key !== 'useSliders' && key !== 'tier4Acknowledged' && draft.has(key) && !Object.is(draft.get(key), value)) {
+      draft.onEdit()
+    }
+    draft.set(key, value)
   }, [draft, key, value])
   return [value, setValue] as const
 }

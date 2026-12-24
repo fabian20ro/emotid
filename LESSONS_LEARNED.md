@@ -14,6 +14,10 @@
 
 ## Architecture & Design Decisions
 
+**[2026-12-24]** Refresh privacy before native range changes, not during
+input capture. A parent rerender can restore the old controlled value before
+React reads it. Test the readout as well as persistence with missed events.
+
 **[2026-12-21]** Inject IndexedDB failures by object store, not global put
 count. Session writes also update lifecycle metadata in the same transaction.
 Use the shared J6 injector for the second session write across browser drivers.
