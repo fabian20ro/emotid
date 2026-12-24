@@ -1,19 +1,21 @@
 # Dependency Security Review
 
-Reviewed December 24, 2026 against main `030f34e` (#109), npm 11.19.0.
+Reviewed December 25, 2026 against main `2049ae9` (#116), npm 11.19.0.
 
 ## Current Disposition
 
 Full npm audit: **4 moderate entries**, unchanged after a dry run.
 Production-only: **zero**. npm includes indirect dependents and groups advisories
 by package. Dependabot reported two moderate development alerts on main:
-#29 and #26 (minimatch). GitHub marked #33 withdrawn, not patched.
+[#29](https://github.com/fabian20ro/emotid/security/dependabot/29) and
+[#26](https://github.com/fabian20ro/emotid/security/dependabot/26) (minimatch).
+GitHub marked #33 withdrawn, not patched.
 Neither a clean runtime audit nor a development label makes the build chain risk-free.
 
 ## Compatibility Decision
 
-The affected glob and minimatch copies are at their highest allowed
-versions. Both simulations left them unchanged:
+The registry lists glob 11.1.0 and minimatch 10.2.6 as the highest versions
+in the affected dependency ranges. Both simulations left them unchanged:
 
 ```sh
 npm audit fix --dry-run --package-lock-only --ignore-scripts
@@ -34,7 +36,10 @@ No dependency changes or new overrides.
   Workbox uses synchronous globbing without AbortSignal in
   `workbox-build/build/lib/get-file-details.js`. Do not rely on ignore rules to exclude
   sensitive files from published assets. Workbox still requests ^11.0.1;
-  no patched 11.x release is available.
+  no patched 11.x release is available. The advisory fixes start at 13.0.7
+  and 14.0.2 on their respective lines. Check `npm audit --json` under
+  `vulnerabilities.glob.via`: the package summary also includes minimatch,
+  so resolving cancellation alone does not establish a clean subtree.
 - [minimatch amplification](https://github.com/advisories/GHSA-g3hv-75wg-m249) and
   [escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4):
   glob requests ^10.1.1; #26 is fixed in 11.0.1 and #29 in 11.0.8.
