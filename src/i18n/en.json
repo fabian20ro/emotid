@@ -336,6 +336,7 @@
   },
   "reflectionScreen": {
     "chooseWords": "Choose any that fit (optional)",
+    "previousSelection": "Your previous selection",
     "namedTitle": "Your choice",
     "namedMismatch": "You can choose another word or stop here.",
     "initialChoice": "Initial choice: {result}",

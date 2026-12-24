@@ -5398,3 +5398,15 @@ the transaction guard still blocks stale writes. Verified both paths.
 Passed npm run check (1076 unit), strict spec types, 514 production browser
 cases and 48 serial repeats without retries.
 Next: clarify rejected selections and preserve pending steps (review F + D).
+
+### [2026-12-24] #113 Clarify rejected choices and retain pending steps (F + D)
+
+Pages 51608078161 deployed 662dc44 (#112). Smoke and 72/72 live cases passed.
+Three unit and 12 Chromium failures reproduced the misleading legend and lost
+step. Label checked words as previous only while rejected. First yes/partly
+keeps a pending step without committing it; rejection, withdrawal and changed
+words still clear it. Verified journal after reload, EN/RO and light/dark.
+Passed npm run check (1079 unit), strict spec types, 522 production browser
+cases and 64 serial repeats without retries. Entry gzip 49843 -> 49864 bytes
+(limit 50000); initial gzip 110189 -> 110210; assets 955709 -> 955784.
+Next: show complete body signals on the observation-only result (review H).
