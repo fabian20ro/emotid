@@ -231,6 +231,78 @@ async function peer(page: Page) {
 }
 
 for (const notifications of [true, false]) {
+  test(`deletion while reviewing a step keeps a keyboard destination (notifications=${notifications})`, async ({ page }) => {
+    if (!notifications) await suppressNotifications(page, true)
+    await openApp(page)
+    await completeQuick(page)
+    const t = en.reflectionScreen
+    await expect(page.getByTestId('session-save-status')).toHaveText(t.baseSaved)
+    for (const label of [t.exploreMore, t.nextStep, t.stepWrite]) await click(page, label)
+    await page.getByRole('button', { name: t.keepStep }).focus()
+    const other = await peer(page)
+    await click(other, anxiety)
+    await click(other, en.sessionDetail.delete)
+    await click(other, en.sessionDetail.confirmAction)
+    await expect(other.getByTestId('journal-screen')).toBeVisible()
+    if (!notifications) await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+    await page.bringToFront()
+    await expect(page.getByText(t.removed)).toBeFocused()
+    await expect(page.getByRole('button', { name: t.stepWrite })).toHaveAttribute('aria-pressed', 'true')
+    await click(page, en.navigation.back)
+    await click(page, en.navigation.back)
+    await expect(page.getByTestId('session-save-status')).toHaveText(t.removed)
+    await finishReflection(page)
+    expect(await recordCounts(other)).toEqual([0, 0])
+  })
+
+  for (const language of ['en', 'ro'] as const) {
+    test(`withdraws only the deleted reflection confirmation (${language}, notifications=${notifications})`, async ({ page, context }) => {
+      const copy = language === 'en' ? en : ro
+      const t = copy.reflectionScreen
+      if (!notifications) await suppressNotifications(page, true)
+      await openApp(page, { language, theme: notifications ? 'light' : 'dark' })
+      await completeQuick(page, 'anxiety')
+      await finishReflection(page)
+      await completeQuick(page, 'joy')
+      const status = page.getByTestId('session-save-status')
+      await expect(status).toHaveText(t.baseSaved)
+      const yes = page.getByRole('button', { name: t.yes, exact: true })
+      await yes.focus()
+      const other = await context.newPage()
+      await other.goto('./')
+      await click(other, copy.navigation.journal)
+      for (const remaining of [1, 0]) {
+        await other.locator('.journal-list button').last().click()
+        await click(other, copy.sessionDetail.delete)
+        await click(other, copy.sessionDetail.confirmAction)
+        await expect(other.getByTestId('journal-screen')).toBeVisible()
+        expect(await recordCounts(other)).toEqual([remaining, 0])
+        if (!notifications) {
+          await expect(status).toHaveText(t.baseSaved)
+          await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+        }
+        if (remaining) await expect(status).toHaveText(t.baseSaved)
+      }
+      await expect(status).not.toHaveText(t.baseSaved)
+      await expect(status).toHaveText(t.removed)
+      await page.bringToFront()
+      await expect(yes).toBeFocused()
+      await yes.press('Enter')
+      await expect(yes).toHaveAttribute('aria-pressed', 'true')
+      await expect(status).toHaveText(t.removed)
+      await click(page, t.exploreMore)
+      await expect(page.getByText(t.removed)).toBeVisible()
+      await click(page, t.nextStep)
+      await expect(page.getByText(t.removed)).toBeVisible()
+      await click(page, t.finishWithoutSaving)
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      expect(await recordCounts(other)).toEqual([0, 0])
+      await completeQuick(page, 'joy')
+      await expect(status).toHaveText(t.baseSaved)
+      expect(await recordCounts(other)).toEqual([1, 0])
+    })
+  }
+
   test(`exercise confirmation follows its saved ID across tabs (notifications=${notifications})`, async ({ page }) => {
     if (!notifications) await suppressNotifications(page, true)
     await openApp(page)

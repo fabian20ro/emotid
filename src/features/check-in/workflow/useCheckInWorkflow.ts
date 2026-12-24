@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { addReflectionDetail, createSession } from '../../../data/session'
 import { storage } from '../../../data/storage'
 import type { Session } from '../../../data/types'
@@ -26,6 +26,7 @@ import {
 } from './session-write-coordinator'
 
 interface UseCheckInWorkflowOptions {
+  verifiedSessions?: readonly Session[]
   saveSessions: boolean
   saveSession: (session: Session, signal?: AbortSignal, mode?: 'create' | 'update') => Promise<void>
   onShowReflection: (sessionId: string) => void
@@ -35,6 +36,7 @@ interface UseCheckInWorkflowOptions {
 }
 
 export function useCheckInWorkflow({
+  verifiedSessions,
   saveSessions,
   saveSession,
   onShowReflection,
@@ -64,6 +66,14 @@ export function useCheckInWorkflow({
   const completionInFlightRef = useRef(false)
   const activeCompletionRef = useRef<ReturnType<typeof buildCheckInCompletion> | null>(null)
   const renderedCompletion = state.phase === 'reflecting' ? state.completion : null
+
+  useLayoutEffect(() => {
+    if (!verifiedSessions || !currentSession || state.phase !== 'reflecting'
+      || !state.sessionCaptured || state.saveState === 'saving') return
+    if (verifiedSessions.some(session => session.id === currentSession.id)) return
+    persistence.current.private = true
+    dispatch({ type: 'removed' })
+  }, [verifiedSessions, currentSession, state])
 
   useEffect(() => {
     saveSessionRef.current = saveSession

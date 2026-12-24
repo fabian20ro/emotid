@@ -94,10 +94,17 @@ for (const notifications of [true, false]) {
     await other.getByRole('button', { name: 'Delete reflection', exact: true }).click()
     await expect(other.getByTestId('journal-screen')).toBeVisible()
     expect(await recordCounts(other)).toEqual([0, 0])
+    if (notifications) await expect(page.getByTestId('session-save-status')).toHaveText(en.reflectionScreen.removed)
     await page.getByRole('button', { name: 'Yes', exact: true }).click()
-    await expect(page.getByTestId('storage-invalidated')).toBeVisible()
+    if (notifications) {
+      await page.getByRole('button', { name: en.reflectionScreen.done }).click()
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+    } else {
+      // Without reconciliation the transaction guard is still the last line of defense.
+      await expect(page.getByTestId('storage-invalidated')).toBeVisible()
+      await page.getByRole('button', { name: en.storageRecovery.reload }).click()
+    }
     expect(await recordCounts(other)).toEqual([0, 0])
-    await page.getByRole('button', { name: en.storageRecovery.reload }).click()
     await completeQuick(page, 'joy')
     await expect(page.getByText(en.reflectionScreen.baseSaved)).toBeVisible()
     expect(await recordCounts(other)).toEqual([1, 0])

@@ -375,6 +375,7 @@
     "finishWithoutLabel": "Încheie fără să confirmi această etichetă",
     "baseSaving": "Reflecția se salvează pe acest dispozitiv…",
     "baseSaved": "Reflecția este salvată. Tot ce urmează este opțional.",
+    "removed": "Reflecția nu mai este în jurnal. Poți continua fără să salvezi.",
     "baseSaveError": "Ultimele modificări nu au fost încă salvate.",
     "baseNotSaved": "Această reflecție nu va fi păstrată.",
     "changesNotSaved": "Salvarea automată e oprită. Versiunea anterioară rămâne în jurnal. Modificările noi nu se salvează.",
