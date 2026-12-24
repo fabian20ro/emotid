@@ -1,6 +1,6 @@
 # Dependency Security Review
 
-Reviewed December 23, 2026 against main `2c2d332` (#102), npm 11.19.0.
+Reviewed December 24, 2026 against main `030f34e` (#109), npm 11.19.0.
 
 ## Current Disposition
 
@@ -13,11 +13,18 @@ Neither a clean runtime audit nor a development label makes the build chain risk
 ## Compatibility Decision
 
 The affected glob and minimatch copies are at their highest allowed
-versions. `npm audit fix --dry-run --ignore-scripts` left them unchanged.
+versions. Both simulations left them unchanged:
+
+```sh
+npm audit fix --dry-run --package-lock-only --ignore-scripts
+npm update workbox-build glob minimatch --dry-run --package-lock-only --ignore-scripts --no-audit
+```
+
 The forced proposal downgrades vite-plugin-pwa to 1.1.0 outside the
 declared range. The 2.0.0 major still requests workbox-build ^7.4.1,
-which currently resolves to the same 7.4.1. Updating the separate ESLint
-tree would not fix Workbox. No dependency changes or overrides.
+which currently resolves to the same 7.4.1. ESLint and typescript-eslint
+already resolve minimatch 11.0.13 independently of Workbox.
+No dependency changes or new overrides.
 
 ## Remaining Workbox Path
 
