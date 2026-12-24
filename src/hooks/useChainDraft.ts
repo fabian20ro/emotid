@@ -7,7 +7,9 @@ const EMPTY: Fields = { situation: '', noticed: '', response: '', outcome: '' }
 
 export function useChainDraft(onSave: (entry: ChainAnalysisEntry) => Promise<void>) {
   const [fields, setFields] = useState<Fields>(EMPTY)
-  const [status, setStatus] = useState<'editing' | 'saving' | 'saved' | 'error'>('editing')
+  const [state, setState] = useState<'editing' | 'saving' | 'error' | { savedId: string }>('editing')
+  const status = typeof state === 'string' ? state : 'saved'
+  const savedId = typeof state === 'string' ? undefined : state.savedId
   const generation = useRef(0)
   const pending = useRef(false)
 
@@ -15,7 +17,7 @@ export function useChainDraft(onSave: (entry: ChainAnalysisEntry) => Promise<voi
     generation.current += 1
     pending.current = false
     setFields(EMPTY)
-    setStatus('editing')
+    setState('editing')
   }, [])
 
   const setField = useCallback((field: ChainField, value: string) => {
@@ -34,25 +36,26 @@ export function useChainDraft(onSave: (entry: ChainAnalysisEntry) => Promise<voi
     if (pending.current || !fields.situation.trim()) return
     const started = generation.current
     pending.current = true
-    setStatus('saving')
+    setState('saving')
     try {
+      const id = crypto.randomUUID()
       await onSave({
-        id: crypto.randomUUID(), timestamp: Date.now(), version: 2,
+        id, timestamp: Date.now(), version: 2,
         situation: fields.situation.trim(), noticed: fields.noticed.trim(),
         response: fields.response.trim(), outcome: fields.outcome.trim(),
       })
       if (started === generation.current) {
         setFields(EMPTY)
-        setStatus('saved')
+        setState({ savedId: id })
       }
     } catch {
-      if (started === generation.current) setStatus('error')
+      if (started === generation.current) setState('error')
     } finally {
       if (started === generation.current) pending.current = false
     }
   }
 
-  return { fields, status, setField, save, reset, clearSaved }
+  return { fields, status, savedId, setField, save, reset, clearSaved }
 }
 
 export type ChainDraft = ReturnType<typeof useChainDraft>

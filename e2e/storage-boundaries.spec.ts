@@ -3,6 +3,9 @@ import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 import { openApp, openSettings } from './helpers'
 
+// Fixture navigation must not interrupt service worker installation in WebKit.
+test.use({ serviceWorkers: 'block' })
+
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   const copy = language === 'ro' ? ro : en
 

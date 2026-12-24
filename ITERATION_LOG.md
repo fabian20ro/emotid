@@ -5346,3 +5346,16 @@ light/dark. Passed 1071 unit tests in isolated forks after threaded timeouts
 and exit 139, lint, policies, live config, strict spec types, build, budgets,
 434/434 production Playwright cases and 24/24 serial repeats without retries.
 Next: invalidate stale exercise save confirmation after cross-tab deletion (review B).
+
+### [2026-12-24] #109 Withdraw stale exercise confirmation (review B)
+
+Pages 51468406210 deployed 7ae3f7c (#108). Smoke and 72/72 live cases passed.
+Unit and four two-tab browser failures reproduced a stale success message.
+Keep the saved ID until readable history excludes it. Preserve unrelated
+drafts, loading/error states and user focus. Tested normal notifications
+and suppressed delivery followed by an explicit pageshow.
+WebKit interrupted sw.js on fixture navigation; isolated storage-boundary
+tests from SW registration without filtering page errors.
+Passed npm run check (1073 unit), strict spec types, 396/396 production
+Playwright cases and 36/36 serial repeats without retries.
+Next: recheck compatible dependency fixes and reassess after deployment.

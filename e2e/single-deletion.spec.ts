@@ -231,6 +231,47 @@ async function peer(page: Page) {
 }
 
 for (const notifications of [true, false]) {
+  test(`exercise confirmation follows its saved ID across tabs (notifications=${notifications})`, async ({ page }) => {
+    if (!notifications) await suppressNotifications(page, true)
+    await openApp(page)
+    await click(page, 'Journal')
+    await click(page, 'Unpack a moment')
+    const saved = page.getByText(en.chainAnalysis.saved, { exact: true })
+    const input = page.locator('#chain-situation')
+    const rows = page.locator('.guided-recent-list > button')
+    for (const note of ['Older', 'Latest']) {
+      await input.fill(note)
+      await click(page, 'Save reflection')
+      await expect(saved).toBeVisible()
+      if (note === 'Older') {
+        await click(page, 'Read saved reflections')
+        await click(page, 'Write a new reflection')
+      }
+    }
+    await expect(rows).toHaveCount(2)
+    const other = await peer(page)
+    await click(other, exercises)
+    for (const [remaining, note] of [[1, 'Older'], [0, 'Latest']] as const) {
+      await other.locator('.guided-recent-list > button').last().click()
+      await expect(other.getByTestId('chain-entry-detail')).toContainText(note)
+      await click(other, 'Delete this exercise')
+      await other.getByRole('dialog').getByRole('button', { name: 'Delete this exercise' }).click()
+      await expect(other.getByTestId('chain-entry-detail')).toHaveCount(0)
+      expect(await recordCounts(other)).toEqual([0, remaining])
+      if (!notifications) {
+        await expect(rows).toHaveCount(remaining + 1)
+        await expect(saved).toBeVisible()
+        await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+      }
+      await expect(rows).toHaveCount(remaining)
+      if (remaining) await expect(saved).toBeVisible()
+    }
+    await expect(saved).toHaveCount(0)
+    await expect(input).toHaveValue('')
+    await page.reload()
+    expect(await recordCounts(page)).toEqual([0, 0])
+  })
+
   test(`deleted reflection cannot be read in another tab (notifications=${notifications})`, async ({ page }) => {
     if (!notifications) await suppressNotifications(page)
     await openApp(page)

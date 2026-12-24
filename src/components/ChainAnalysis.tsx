@@ -76,7 +76,11 @@ export function ChainAnalysis({
     }
     focusDestination(headingRef.current?.querySelector<HTMLElement>('#screen-title') ?? null)
   }, [selectedId, selectedEntry, showEntries])
-  const { fields } = draft
+  const { fields, savedId, reset } = draft
+  useLayoutEffect(() => {
+    if (!savedId || loading || historyError || entries.some(entry => entry.id === savedId)) return
+    reset()
+  }, [entries, savedId, loading, historyError, reset])
   const saved = draft.status === 'saved'
   const saving = draft.status === 'saving'
   const hasDraft = Object.values(fields).some(Boolean)
@@ -85,11 +89,14 @@ export function ChainAnalysis({
   const wasSaved = useRef(saved)
   useLayoutEffect(() => {
     const justSaved = saved && !wasSaved.current
+    const withdrawn = !saved && wasSaved.current
     wasSaved.current = saved
-    if (justSaved && !confirmOpen && document.activeElement === document.body) {
-      focusDestination(savedHeading.current)
+    if (confirmOpen || document.activeElement !== document.body) return
+    if (justSaved) focusDestination(savedHeading.current)
+    if (withdrawn && !showEntries && !selectedId) {
+      focusDestination(headingRef.current?.querySelector<HTMLElement>('#screen-title') ?? null)
     }
-  }, [saved, confirmOpen])
+  }, [saved, confirmOpen, showEntries, selectedId])
   const deleteDescription = hasDraft && !saving ? `${chainT.confirmBody} ${chainT.draftStays}` : chainT.confirmBody
   const [clearing, setClearing] = useState(false)
   const [clearError, setClearError] = useState(false)
