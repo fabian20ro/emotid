@@ -5359,3 +5359,11 @@ tests from SW registration without filtering page errors.
 Passed npm run check (1073 unit), strict spec types, 396/396 production
 Playwright cases and 36/36 serial repeats without retries.
 Next: recheck compatible dependency fixes and reassess after deployment.
+
+### [2026-12-24] Dependency review after #109
+
+Pages 51479164583 deployed 030f34e. Smoke and 72/72 live cases passed.
+Dependabot #26 and #29 remain open on the Workbox path. Production audit
+clean; full audit four moderate entries. Neither targeted update nor audit
+dry run found an in-range fix. No manifest, lockfile or override changes.
+Next: reassess the app; revisit dependencies when supported fixes ship.
