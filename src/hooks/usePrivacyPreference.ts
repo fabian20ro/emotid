@@ -15,12 +15,22 @@ export function usePrivacyPreference(key: PrivacyKey) {
 
   useEffect(() => {
     const events = ['storage', 'focus', 'pageshow', 'visibilitychange', 'click', 'auxclick', 'contextmenu']
+    // Refresh before a range edit: keyboard and drag need not produce a click.
+    const beforeSliderEdit = (event: Event) => {
+      if (event.target instanceof HTMLInputElement && event.target.type === 'range') refresh()
+    }
+    if (key === 'saveSessions') {
+      window.addEventListener('keydown', beforeSliderEdit, true)
+      window.addEventListener('pointerdown', beforeSliderEdit, true)
+    }
     for (const event of events) window.addEventListener(event, refresh, true)
     refresh()
     return () => {
+      window.removeEventListener('keydown', beforeSliderEdit, true)
+      window.removeEventListener('pointerdown', beforeSliderEdit, true)
       for (const event of events) window.removeEventListener(event, refresh, true)
     }
-  }, [refresh])
+  }, [key, refresh])
 
   const change = useCallback((value: boolean) => {
     // Both failed opt-outs and unverified opt-ins must stay off in this tab.

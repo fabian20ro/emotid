@@ -6,6 +6,7 @@ import { isSessionEligibleForPatterns } from '../../../data/session-policy'
 import type { AnalysisResult, BaseEmotion } from '../../../models/types'
 import { somaticRegions } from '../../../models/somatic'
 import { useCheckInWorkflow } from './useCheckInWorkflow'
+import { CheckInDraftContext, useDraftState } from './draft'
 
 const selection: BaseEmotion = {
   id: 'joy',
@@ -35,6 +36,30 @@ function renderWorkflow(
 }
 
 describe('useCheckInWorkflow', () => {
+  it.each(['storage', 'local'] as const)('protects changes made during a temporary %s opt-out', async (source) => {
+    const save = vi.fn().mockResolvedValue(undefined)
+    const { result, rerender } = renderHook((saveSessions) => useCheckInWorkflow({
+      saveSessions, saveSession: save, onShowReflection: vi.fn(), onReturnToday: vi.fn(),
+    }), { initialProps: true })
+    act(() => { result.current.complete('words', 'wheel', [selection], [analysis]) })
+    await waitFor(() => expect(result.current.state).toMatchObject({ saveState: 'saved' }))
+    if (source === 'local') rerender(false)
+    else localStorage.setItem('emot-id-save-sessions', 'false')
+    try {
+      const need = renderHook(() => useDraftState('selectedNeedId', undefined), {
+        wrapper: ({ children }) => <CheckInDraftContext.Provider value={result.current.draft}>{children}</CheckInDraftContext.Provider>,
+      })
+      act(() => need.result.current[1]('rest'))
+    } finally {
+      localStorage.removeItem('emot-id-save-sessions')
+      rerender(true)
+    }
+    await act(async () => { await result.current.saveReflection({ selectedNeedId: 'rest' }) })
+    act(() => result.current.retryBaseSave())
+    expect(result.current.state).toMatchObject({ saveState: 'disabled', sessionCaptured: true })
+    expect(save).toHaveBeenCalledOnce()
+  })
+
   it('accepts only explicit affect observations, without inferred emotions or patterns', async () => {
     const save = vi.fn().mockResolvedValue(undefined)
     const { result } = renderWorkflow(save)
