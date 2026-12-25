@@ -12,6 +12,7 @@ import type { CheckInRoute } from '../navigation/types'
 interface ModelCheckInScreenProps {
   route: Extract<CheckInRoute, 'affect' | 'plutchik'>
   model: EmotionModel<BaseEmotion>
+  saveSessions: boolean
   onBack: () => void
   onComplete: (modelId: string, selections: BaseEmotion[], results: AnalysisResult[]) => void
 }
@@ -21,7 +22,7 @@ const MODEL_BY_ROUTE = {
   plutchik: MODEL_IDS.PLUTCHIK,
 } as const
 
-export function ModelCheckInScreen({ route, model: emotionModel, onBack, onComplete }: ModelCheckInScreenProps) {
+export function ModelCheckInScreen({ route, model: emotionModel, saveSessions, onBack, onComplete }: ModelCheckInScreenProps) {
   const { language, section } = useLanguage()
   const modelId = MODEL_BY_ROUTE[route]
   const model = useEmotionModel(emotionModel)
@@ -36,6 +37,7 @@ export function ModelCheckInScreen({ route, model: emotionModel, onBack, onCompl
   const requiredSelections = route === 'plutchik' ? 2 : 1
   const [placed, setPlaced] = useState(false)
   const observation = route === 'affect' && placed && !model.selections.length
+  const wordsOnly = route === 'affect' && placed && model.selections.length > 0 && saveSessions
   const completionRef = useRef<HTMLDivElement>(null)
   const readyToComplete = model.modelReady && model.selections.length >= requiredSelections
 
@@ -112,7 +114,9 @@ export function ModelCheckInScreen({ route, model: emotionModel, onBack, onCompl
         )}
 
         <div className="route-action">
-          <button type="button" className="primary-button" disabled={!readyToComplete && !observation} onClick={finish}>
+          {wordsOnly && <p id="map-words-only" className="text-sm mb-2">{affectT.wordsOnly}</p>}
+          <button type="button" className="primary-button" aria-describedby={wordsOnly ? 'map-words-only' : undefined}
+            disabled={!readyToComplete && !observation} onClick={finish}>
             {observation ? affectT.keepObservation : copy.action}<ChevronRight size={19} aria-hidden="true" />
           </button>
         </div>

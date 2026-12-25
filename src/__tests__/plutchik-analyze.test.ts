@@ -8,6 +8,16 @@ function analyze(ids: string[]) {
 }
 
 describe('plutchikModel.analyze', () => {
+  it('describes anger and anticipation without inferring behavior or changing the dyad ID', () => {
+    expect(e.aggression.components?.slice().sort()).toEqual(['anger', 'anticipation'])
+    for (const pair of [['anger', 'anticipation'], ['anticipation', 'anger']]) {
+      expect(analyze(pair)).toMatchObject([{
+        id: 'aggression',
+        label: { en: 'anger mixed with anticipation', ro: 'furie amestecată cu anticipare' },
+      }])
+    }
+  })
+
   it('describes joy and disgust without changing the historical dyad identity', () => {
     expect(e.morbidness.components?.slice().sort()).toEqual(['disgust', 'joy'])
     for (const pair of [['joy', 'disgust'], ['disgust', 'joy']]) {
