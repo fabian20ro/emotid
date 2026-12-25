@@ -5455,3 +5455,21 @@ and locked trees, registry ranges and both documented dry runs. No compatible
 fix; no force, overrides, unrelated upgrades or dependency changes.
 npm ls --depth=0 and npm run check passed (1084 unit; entry gzip 49863 bytes).
 Next: recheck the Workbox chain on a compatible upstream release or backport.
+
+### [2026-12-25] Cross-review after #117
+
+Four independent AI reviewers, eight proposals and 32 scores after local
+production Playwright probes on Chromium and WebKit at 320x568. See
+[ranking, evidence and limitations](docs/cross-review-117.md).
+Plan item 119 (A + G) selected first; B remains separate.
+
+### [2026-12-25] Body Compass focus and intensity (review A + G)
+
+Red: 2 unit and 24 browser failures. Focus follows the no-suggestion heading
+and returns to analysis on revision. Mark intensity only for matching saved
+area and sensation. No storage, Google query or navigation schema changes.
+Passed npm run check (1086 unit), strict spec types, 456 production browser
+cases and 48 serial repeats without retries. Includes EN/RO light/dark,
+Back/Forward, cancellation, journal reload, large history and Google previews.
+Entry gzip 49863 -> 49869 bytes; initial gzip 110209 -> 110215; total assets
+956092 -> 956438. Next: verify deployment, then reassess B separately.

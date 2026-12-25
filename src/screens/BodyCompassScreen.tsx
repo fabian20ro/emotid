@@ -15,7 +15,7 @@ import type { BodyStep } from '../navigation/types'
 import { focusDestination } from '../utils/focusDestination'
 
 type BodyPickerMode = BodySide | 'list' | 'unavailable'
-type FocusTarget = { kind: 'signal'; id: string } | { kind: 'picker' } | null
+type FocusTarget = { kind: 'signal'; id: string } | { kind: 'picker' | 'action' } | null
 
 const BODY_GROUPS: BodyGroup[] = ['head', 'torso', 'arms', 'legs']
 
@@ -60,8 +60,12 @@ export function BodyCompassScreen({
   const [noSuggestion, setNoSuggestion] = useState(false)
   const screenRef = useRef<HTMLDivElement>(null)
   const pickerRef = useRef<HTMLDivElement>(null)
+  const actionRef = useRef<HTMLDivElement>(null)
   const signalRefs = useRef(new Map<string, HTMLDivElement>())
   const selections = model.selections.filter(isCompleteSomaticSelection)
+  const savedIntensity = selections.find(selection =>
+    selection.id === activeRegion?.id && selection.selectedSensation === draftSensation
+  )?.selectedIntensity
   const regions = Object.values(emotionModel.allEmotions) as SomaticRegion[]
   const groupLabels: Record<BodyGroup, string> = {
     head: t.groupHead,
@@ -77,11 +81,15 @@ export function BodyCompassScreen({
 
   useLayoutEffect(() => {
     if (step !== 'region' || !focusTarget) return
-    const target = focusTarget.kind === 'signal'
-      ? signalRefs.current.get(focusTarget.id)
-      : pickerRef.current
-    if (!target) return
-    target.focus()
+    if (focusTarget.kind === 'action') {
+      focusDestination(actionRef.current?.querySelector<HTMLElement>('h2, button') ?? null)
+    } else {
+      const target = focusTarget.kind === 'signal'
+        ? signalRefs.current.get(focusTarget.id)
+        : pickerRef.current
+      if (!target) return
+      target.focus()
+    }
     setFocusTarget(null)
   }, [focusTarget, selections, step])
 
@@ -124,11 +132,16 @@ export function BodyCompassScreen({
     setFocusTarget(nextSelection ? { kind: 'signal', id: nextSelection.id } : { kind: 'picker' })
   }
 
+  const showEmptyResult = (show: boolean) => {
+    setNoSuggestion(show)
+    setFocusTarget({ kind: 'action' })
+  }
+
   const finish = () => {
     const results = model.analyze()
     if (selections.length > 0 && results.length > 0) {
       onComplete(MODEL_IDS.SOMATIC, selections, results)
-    } else if (selections.length > 0) setNoSuggestion(true)
+    } else if (selections.length > 0) showEmptyResult(true)
   }
 
   const titles: Record<BodyStep, string> = {
@@ -258,14 +271,14 @@ export function BodyCompassScreen({
                 ))}
               </div>
               <p className="body-stage-hint body-evidence-note" data-testid="body-evidence-note">{t.evidenceNote}</p>
-              <div className="route-action">
+              <div className="route-action" ref={actionRef}>
                 {noSuggestion ? <div className="body-no-suggestion" data-testid="body-no-suggestion">
-                  <h2>{t.noSuggestionTitle}</h2>
+                  <h2 tabIndex={-1}>{t.noSuggestionTitle}</h2>
                   <p role="status">{t.noSuggestionBody}</p>
                   <button type="button" className="primary-button" onClick={() => onComplete(MODEL_IDS.SOMATIC, selections, [])}>
                     {saveSessions ? t.keepObservation : section('reflectionScreen').continueWithoutSaving}
                   </button>
-                  <button type="button" className="secondary-button" onClick={() => setNoSuggestion(false)}>{t.reviseSignals}</button>
+                  <button type="button" className="secondary-button" onClick={() => showEmptyResult(false)}>{t.reviseSignals}</button>
                   <button type="button" className="text-button" onClick={onBack}>{t.leaveWithoutSaving}</button>
                 </div> :
                 <button type="button" className="primary-button" onClick={finish}>
@@ -300,12 +313,12 @@ export function BodyCompassScreen({
             {SENSATION_CONFIG[draftSensation].label[language]}
           </div>
           {([1, 2, 3] as const).map((intensity) => (
-            <button type="button" key={intensity} onClick={() => chooseIntensity(intensity)}>
+            <button type="button" key={intensity} aria-pressed={savedIntensity === intensity} onClick={() => chooseIntensity(intensity)}>
               <span className="body-intensity-dots" aria-hidden="true">
                 {[1, 2, 3].map((dot) => <i key={dot} className={dot <= intensity ? 'is-on' : ''} />)}
               </span>
               <span><strong>{INTENSITY_LABELS[intensity][language]}</strong><small>{INTENSITY_LABELS[intensity].anchor[language]}</small></span>
-              <ChevronRight size={18} aria-hidden="true" />
+              {savedIntensity === intensity ? <Check size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
             </button>
           ))}
           <button type="button" className="text-button body-abandon" onClick={() => returnToRegions()}>{t.chooseAnother}</button>

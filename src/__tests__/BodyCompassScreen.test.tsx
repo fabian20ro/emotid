@@ -35,6 +35,38 @@ async function chooseChest(user: ReturnType<typeof userEvent.setup>) {
 describe('BodyCompassScreen', () => {
   beforeEach(() => window.localStorage.clear())
 
+  it('moves focus to the empty result and back to analysis without completing', async () => {
+    const user = userEvent.setup()
+    const { onComplete } = renderScreen()
+    await chooseChest(user)
+    await user.click(screen.getByRole('button', { name: 'Pressure' }))
+    await user.click(screen.getByRole('button', { name: /^Mild/ }))
+    await user.click(screen.getByRole('button', { name: 'See what might fit' }))
+    expect(screen.getByRole('heading', { name: 'No suggested word this time' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Change the sensations' }))
+    expect(screen.getByRole('button', { name: 'See what might fit' })).toHaveFocus()
+    expect(onComplete).not.toHaveBeenCalled()
+  })
+
+  it('marks the saved intensity only for the matching area and sensation', async () => {
+    const user = userEvent.setup()
+    renderScreen()
+    const click = (name: string | RegExp) => user.click(screen.getByRole('button', { name }))
+    await chooseChest(user)
+    await click('Warmth')
+    await click(/^Moderate/)
+    await click('Edit Chest')
+    await click('Warmth')
+    expect(screen.getByRole('button', { name: /^Moderate/, pressed: true })).toBeVisible()
+    await click('Choose another area')
+    await click('List')
+    await click('Stomach / Gut')
+    await click('Warmth')
+    expect(screen.getByRole('button', { name: /^Moderate/, pressed: false })).toBeVisible()
+    await click('Choose another area')
+    expect(screen.getByTestId('body-signal-chest')).toHaveTextContent('Warmth - Moderate')
+  })
+
   it.each([true, false])('distinguishes continuing from leaving (saving: %s)', async (saving) => {
     const user = userEvent.setup()
     const { onBack, onComplete } = renderScreen(saving)
