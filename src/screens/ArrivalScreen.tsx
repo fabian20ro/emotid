@@ -1,9 +1,9 @@
-import { useLayoutEffect, useState } from 'react'
+import { useLayoutEffect } from 'react'
 import { focusDestination } from '../utils/focusDestination'
 import { Activity, ArrowRight, Crosshair, ListTree, Sparkles } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { ScreenHeader } from '../components/ScreenHeader'
-import type { CheckInRoute } from '../navigation/types'
+import type { CheckInRoute, GuideStep } from '../navigation/types'
 
 export type BodySignalAnswer = 'clear' | 'not-clear'
 export type PlacementAnswer = 'can-place' | 'need-words'
@@ -20,20 +20,15 @@ export function chooseGuidedRoute(
 }
 
 interface ArrivalScreenProps {
-  initialGuideStep?: 'closed' | 'body' | 'placement'
-  onGuideStepChange?: (step: 'closed' | 'body' | 'placement') => void
+  guideStep: GuideStep
+  onGuideStepChange: (step: GuideStep) => void
   onBack: () => void
   onChoose: (route: Exclude<CheckInRoute, 'quick'>) => void
 }
 
-export function ArrivalScreen({ onBack, onChoose, initialGuideStep = 'closed', onGuideStepChange }: ArrivalScreenProps) {
+export function ArrivalScreen({ onBack, onChoose, guideStep, onGuideStepChange: setGuideStep }: ArrivalScreenProps) {
   const { section } = useLanguage()
   const t = section('arrival')
-  const [guideStep, updateGuideStep] = useState(initialGuideStep)
-  const setGuideStep = (step: 'closed' | 'body' | 'placement') => {
-    updateGuideStep(step)
-    onGuideStepChange?.(step)
-  }
   useLayoutEffect(() => {
     focusDestination(document.getElementById('screen-title'))
   }, [guideStep])
@@ -66,7 +61,7 @@ export function ArrivalScreen({ onBack, onChoose, initialGuideStep = 'closed', o
     return (
       <div className="screen" data-testid="arrival-screen">
         <ScreenHeader
-          onBack={asksAboutBody ? showAllRoutes : () => setGuideStep('body')}
+          onBack={onBack}
           eyebrow={t.guideEyebrow}
           title={asksAboutBody ? t.guideBodyTitle : t.guidePlacementTitle}
           lede={asksAboutBody ? t.guideBodyHint : t.guidePlacementHint}

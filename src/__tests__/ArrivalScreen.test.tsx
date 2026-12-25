@@ -1,20 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useEffect } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ArrivalScreen, chooseGuidedRoute } from '../screens/ArrivalScreen'
 import { LanguageProvider } from '../context/LanguageContext'
 import { storage } from '../data/storage'
+import { useAppNavigation } from '../hooks/useAppNavigation'
 
 function renderArrival(language: 'en' | 'ro' = 'en') {
   storage.set('language', language)
-  const onBack = vi.fn()
   const onChoose = vi.fn()
+  function Guide() {
+    const { destination, back, changeGuideStep, navigate } = useAppNavigation()
+    useEffect(() => navigate({ name: 'arrival', guideStep: 'closed' }), [navigate])
+    if (destination.name !== 'arrival') return null
+    return <ArrivalScreen guideStep={destination.guideStep ?? 'body'} onGuideStepChange={changeGuideStep} onBack={back} onChoose={onChoose} />
+  }
   render(
     <LanguageProvider>
-      <ArrivalScreen onBack={onBack} onChoose={onChoose} />
+      <Guide />
     </LanguageProvider>,
   )
-  return { onBack, onChoose }
+  return { onChoose }
 }
 
 describe('chooseGuidedRoute', () => {
@@ -32,6 +39,23 @@ describe('chooseGuidedRoute', () => {
 
 describe('ArrivalScreen guide', () => {
   beforeEach(() => localStorage.clear())
+
+  it('restores a changed history destination without remounting or navigating again', () => {
+    const onGuideStepChange = vi.fn()
+    const onBack = vi.fn()
+    const view = (guideStep: 'body' | 'placement') => (
+      <LanguageProvider>
+        <ArrivalScreen guideStep={guideStep} onGuideStepChange={onGuideStepChange} onBack={onBack} onChoose={vi.fn()} />
+      </LanguageProvider>
+    )
+    const { rerender } = render(view('placement'))
+    expect(screen.getByTestId('arrival-guide-placement')).toBeVisible()
+    rerender(view('body'))
+    expect(screen.getByTestId('arrival-guide-body')).toBeVisible()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+    expect(onGuideStepChange).not.toHaveBeenCalled()
+    expect(onBack).not.toHaveBeenCalled()
+  })
 
   it('keeps direct routes unchanged', async () => {
     const user = userEvent.setup()
@@ -96,24 +120,25 @@ describe('ArrivalScreen guide', () => {
     await user.click(screen.getByRole('button', { name: /Guide me/i }))
     await user.click(screen.getByRole('button', { name: /Not clearly/i }))
     await user.click(screen.getByRole('button', { name: 'Back' }))
-    expect(screen.getByRole('heading', { name: /where you feel something in your body/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /where you feel something in your body/i })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Show all starting points' }))
 
-    expect(screen.getByRole('heading', { name: 'What feels easiest to notice?' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'What feels easiest to notice?' })).toBeInTheDocument()
     expect(onChoose).not.toHaveBeenCalled()
   })
 
-  it('uses screen Back to leave the first question without choosing', async () => {
+  it('delegates Back on the first question to the route owner without choosing', async () => {
     const user = userEvent.setup()
-    const { onChoose, onBack } = renderArrival()
+    const onChoose = vi.fn()
+    const onBack = vi.fn()
+    const change = vi.fn()
+    render(<LanguageProvider>
+      <ArrivalScreen guideStep="body" onGuideStepChange={change} onBack={onBack} onChoose={onChoose} />
+    </LanguageProvider>)
 
-    await user.click(screen.getByRole('button', { name: /Guide me/i }))
     await user.click(screen.getByRole('button', { name: 'Back' }))
-    expect(screen.getByRole('heading', { name: 'What feels easiest to notice?' })).toBeInTheDocument()
     expect(onChoose).not.toHaveBeenCalled()
-    expect(onBack).not.toHaveBeenCalled()
-
-    await user.click(screen.getByRole('button', { name: 'Back' }))
+    expect(change).not.toHaveBeenCalled()
     expect(onBack).toHaveBeenCalledOnce()
   })
 

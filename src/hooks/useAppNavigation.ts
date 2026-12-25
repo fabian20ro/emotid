@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { AppDestination, BodyStep } from '../navigation/types'
+import type { AppDestination, BodyStep, GuideStep } from '../navigation/types'
 import {
   createBrowserHistoryState,
   createNavigationId,
@@ -56,6 +56,18 @@ export function useAppNavigation() {
     writeHistory({ ...current, stack: [...current.stack, destination] }, 'push')
   }, [writeHistory])
 
+  const changeGuideStep = useCallback((guideStep: GuideStep) => {
+    const { stack } = snapshotRef.current
+    const current = stack.at(-1)
+    if (current?.name !== 'arrival' || (current.guideStep ?? 'body') === guideStep) return
+    // Reuse the method list when it was the entry point into the guide.
+    if (guideStep === 'closed') {
+      const list = stack.findIndex(entry => entry.name === 'arrival' && entry.guideStep === 'closed')
+      if (list >= 0) return window.history.go(list + 1 - stack.length)
+    }
+    navigate({ name: 'arrival', guideStep })
+  }, [navigate])
+
   const changeBodyStep = useCallback((step: BodyStep) => {
     if (returningToRegions.current !== null) return
     const { stack } = snapshotRef.current
@@ -101,6 +113,7 @@ export function useAppNavigation() {
     canGoBack: stack.length > 1,
     retrySettings,
     changeBodyStep,
+    changeGuideStep,
     navigate,
     replace,
     reset,

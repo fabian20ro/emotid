@@ -8,6 +8,7 @@ export type CheckInRoute = 'quick' | 'body' | 'affect' | 'words' | 'plutchik'
 export type ReflectionAnswer = 'yes' | 'partly' | 'no'
 export type ReflectionView = 'result' | 'exploration' | 'step'
 export type BodyStep = 'region' | 'sensation' | 'intensity'
+export type GuideStep = 'closed' | 'body' | 'placement'
 export type ReflectionSaveOutcome = 'saved' | 'not-saved'
 export type SessionSaveState = 'saving' | 'saved' | 'error' | 'disabled' | 'removed'
 
@@ -22,7 +23,7 @@ export interface ReflectionDetail {
 
 export type AppDestination =
   | { name: AppTab }
-  | { name: 'arrival'; guideStep?: 'closed' | 'body' | 'placement' }
+  | { name: 'arrival'; guideStep?: GuideStep }
   | { name: 'check-in'; route: Exclude<CheckInRoute, 'quick'>; bodyStep?: Exclude<BodyStep, 'region'> }
   | { name: 'reflection'; view?: ReflectionView; sessionId?: string }
   | { name: 'session'; sessionId: string }

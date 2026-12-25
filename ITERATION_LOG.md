@@ -5486,3 +5486,15 @@ An initial Word Ladder timeout passed in isolation and on the complete rerun
 318 production browser cases and 48 serial repeats passed without retries.
 Entry gzip 49869 -> 49874, initial gzip 110215 -> 110220, assets 956438 -> 956469.
 Next: verify deployment, then align guided arrival Back/Forward (F).
+
+### [2026-12-25] Guided arrival Back/Forward (review F)
+
+Pages 51783593922 deployed c84bda2 (#119); smoke and all 72 live cases passed.
+Red: guide restoration unit and 16 browser failures, then a duplicate-step
+unit caught history.go(0). The common navigation stack now owns each step.
+Return to the existing method list when available. No route data in URLs.
+Passed npm run check (1089 unit), strict spec types and 48 serial guide repeats.
+One Chromium EN dark body detail timeout at four workers did not recur in
+24 isolated repeats or the 566-case two-worker run, all without retries.
+Entry gzip 49874 -> 49937, initial gzip 110220 -> 110283, assets 956469 -> 956664.
+Next: verify deployment, then preserve overflow counts on rejected words (C).
