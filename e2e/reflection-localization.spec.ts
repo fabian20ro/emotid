@@ -20,6 +20,81 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
   const other = otherLanguage === 'en' ? en : ro
   const need = language === 'en' ? 'grounding' : 'ancorare'
   const translatedNeed = otherLanguage === 'en' ? 'grounding' : 'ancorare'
+  const blend = { en: 'joy mixed with disgust', ro: 'bucurie amestecată cu dezgust' }
+
+  test(`joy and disgust use a descriptive blend through Google preview and reload (${language}/${theme})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await openApp(page, { language, theme })
+    const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+    await click(copy.navigation.explore)
+    await page.getByTestId('explore-plutchik').click()
+    const pair = theme === 'light' ? ['joy', 'disgust'] : ['disgust', 'joy']
+    for (const id of pair) await page.getByTestId('plutchik-emotion-' + id).click()
+    await expect(page.getByTestId('plutchik-combination').locator('li')).toHaveText(blend[language])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    await page.locator('.route-action button').click()
+    await expect(page.getByTestId('reflection-screen')).toContainText(blend[language])
+    await click(copy.reflectionScreen.yes)
+    await click(copy.reflectionScreen.exploreMore)
+    const link = page.getByTestId('external-ai-link')
+    await expect(link).toBeVisible()
+    const url = new URL((await link.getAttribute('href'))!)
+    expect(url.origin + url.pathname).toBe('https://www.google.com/search')
+    expect(url.searchParams.get('udm')).toBe('50')
+    const query = copy.analyze.aiPrompt.replace('{emotions}', blend[language])
+    expect(url.searchParams.get('q')).toBe(query)
+    await expect(page.locator('.external-ai-action')).toContainText(query)
+    await click(copy.reflectionScreen.done)
+    await expect(page.getByTestId('today-screen')).toBeVisible()
+    await page.reload()
+    await click(copy.navigation.journal)
+    await expect(page.locator('.journal-list button')).toContainText(blend[language])
+    await page.locator('.journal-list button').click()
+    await expect(page.getByTestId('session-detail-screen')).toContainText(blend[language])
+  })
+
+  test(`historical joy and disgust use the current label without rewriting storage (${language}/${theme})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await openApp(page, { language, theme })
+    await page.goto('manifest.webmanifest')
+    const records = async (seed: boolean) => page.evaluate(write => new Promise<unknown[]>((resolve, reject) => {
+      const request = indexedDB.open('emot-id-sessions')
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const db = request.result
+        const tx = db.transaction('sessions', write ? 'readwrite' : 'readonly')
+        const store = tx.objectStore('sessions')
+        if (write) for (const id of ['one', 'two', 'three']) {
+          store.put({
+            id, timestamp: Date.now(), modelId: 'plutchik', entryRoute: 'plutchik',
+            selections: [
+              { emotionId: 'joy', label: { en: 'joy', ro: 'bucurie' } },
+              { emotionId: 'disgust', label: { en: 'disgust', ro: 'dezgust' } },
+            ],
+            results: [{ id: 'morbidness', label: { en: 'morbidness', ro: 'morbiditate' }, color: '#C8A0C8' }],
+            crisisTier: 'none', reflectionAnswer: 'yes',
+          }, id)
+        }
+        const all = store.getAll()
+        tx.oncomplete = () => { db.close(); resolve(all.result) }
+        tx.onabort = () => { db.close(); reject(tx.error) }
+      }
+    }), seed)
+    const original = await records(true)
+    await page.goto('./')
+    await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
+    await expect(page.locator('.pattern-words')).toHaveText(blend[language] + ' 3')
+    const rows = page.locator('.journal-list button')
+    await expect(rows).toHaveCount(3)
+    await expect(rows.first()).toContainText(blend[language])
+    await rows.first().click()
+    const detail = page.getByTestId('session-detail-screen')
+    await expect(detail).toContainText(blend[language])
+    await switchLanguage(page, language, otherLanguage)
+    await expect(detail).toContainText(blend[otherLanguage])
+    await expect(detail).not.toContainText(/morbidness|morbiditate/i)
+    expect(await records(false)).toEqual(original)
+  })
 
   for (const answer of ['yes', 'no'] as const) {
     test(`Plutchik choices remain distinct from the blend (${answer}/${language}/${theme})`, async ({ page }) => {

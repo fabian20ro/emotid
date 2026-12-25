@@ -364,8 +364,8 @@
   "morbidness": {
     "id": "morbidness",
     "label": {
-      "ro": "morbiditate",
-      "en": "morbidness"
+      "ro": "bucurie amestecată cu dezgust",
+      "en": "joy mixed with disgust"
     },
     "color": "#C8A0C8",
     "guidance": {
