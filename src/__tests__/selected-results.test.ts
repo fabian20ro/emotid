@@ -10,6 +10,14 @@ const results = ['love', 'pride', 'tenderness', 'gratitude'].map((id) => ({
 }))
 const base = createSession(buildCheckInCompletion({ route: 'body', modelId: 'somatic', selections: [results[0]], results }))
 
+it('marks new group answers without changing single, named or legacy empty-selection records', () => {
+  const answer = { reflectionAnswer: 'yes' as const }
+  expect(addReflectionDetail(base, answer).explicitFit).toBe(true)
+  expect(addReflectionDetail({ ...base, results: [results[0]] }, answer).explicitFit).toBeUndefined()
+  expect(addReflectionDetail({ ...base, entryRoute: 'words' }, answer).explicitFit).toBeUndefined()
+  expect(addReflectionDetail(base, { ...answer, selectedResultIds: [] }).explicitFit).toBeUndefined()
+})
+
 it('distinguishes explicit fit from old automatic values after decoding', () => {
   const detail = { reflectionAnswer: 'partly' as const, selectedResultIds: ['gratitude'] }
   const [old, current] = decodeSessions([{ ...base, ...detail }, addReflectionDetail(base, detail)])

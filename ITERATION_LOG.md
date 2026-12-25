@@ -5498,3 +5498,23 @@ One Chromium EN dark body detail timeout at four workers did not recur in
 24 isolated repeats or the 566-case two-worker run, all without retries.
 Entry gzip 49874 -> 49937, initial gzip 110220 -> 110283, assets 956469 -> 956664.
 Next: verify deployment, then preserve overflow counts on rejected words (C).
+
+### [2026-12-25] Cross-review after #120
+
+Pages 51804663959 succeeded for a803baa. Four AI roles scored eight new
+proposals and three carryovers (44 ratings). Local production Chromium and
+WebKit probes, entry gzip simulation and precache inspection documented in
+[cross-review-120](docs/cross-review-120.md). No product changes.
+Next: Journal answer fidelity and rejected selection counts (B + I).
+
+### [2026-12-25] Journal group answers and rejected word counts (B + I)
+
+Red: 8 unit and 32 production browser failures, then one negative control
+caught over-marking. Reuse explicitFit for new unchecked group answers only
+in addition to checked answers. Preserve unmarked historical wording and
+automatic-fit suppression. Format +N before the rejection template.
+Passed npm run check (1099 unit), strict spec types, 504 production Playwright
+cases and 40 serial repeats without retries, including EN/RO light/dark,
+old records, reload, Google previews, history scale and pattern eligibility.
+Entry gzip 49937 -> 49994, initial gzip 110283 -> 110340, assets 956664 -> 956781.
+Next: verify deployment, then move practice contrasts out of the entry (C).

@@ -6,6 +6,8 @@ import { JournalScreen as JournalView } from '../screens/JournalScreen'
 import { useHistoryPage } from '../hooks/useHistoryPage'
 import { SessionDetailScreen } from '../screens/SessionDetailScreen'
 import { storage } from '../data/storage'
+import { addReflectionDetail } from '../data/session'
+import { decodeSessions } from '../data/record-validation'
 import type { ChainAnalysisEntry, Session } from '../data/types'
 import en from '../i18n/en.json'
 import ro from '../i18n/ro.json'
@@ -118,7 +120,17 @@ describe('Journal data display', () => {
     id, label: { en: id, ro: id }, color: '#000',
   }))
 
-  it.each(['en', 'ro'] as const)('attributes partial fit to the group, not each suggestion (%s)', language => {
+  for (const language of ['en', 'ro'] as const) {
+    it.each(['yes', 'partly', 'no'] as const)('preserves explicit group answer %s after decoding (' + language + ')', answer => {
+      const copy = language === 'en' ? en : ro
+      const [session] = decodeSessions([addReflectionDetail(bodySession({ results: suggestions }), { reflectionAnswer: answer })])
+      withLanguage(<SessionDetailScreen session={session} onBack={vi.fn()} onDelete={vi.fn()} />, language)
+      expect(screen.getByText(copy.sessionDetail.groupFit).nextElementSibling)
+        .toHaveTextContent(copy.reflectionScreen.groupAnswers[answer])
+    })
+  }
+
+  it.each(['en', 'ro'] as const)('preserves older partial wording when the original prompt is unknown (%s)', language => {
     const copy = language === 'en' ? en : ro
     const t = copy.sessionDetail
     const session = bodySession({ results: suggestions })
