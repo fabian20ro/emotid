@@ -5530,3 +5530,14 @@ entries: less startup JS, not a smaller compressed offline install.
 Passed npm run check (1101 tests), strict spec types, 52 production browser
 and 24 PWA cases without retries, including five steps EN/RO light/dark
 and first offline practice access after v2 activation in Chromium/WebKit.
+
+### [2026-12-25] #123 Reflection continuity (review D + H)
+
+Verified #122 (ba9544b): Pages 51821638403, deployed smoke and 72/72 live.
+Red on #122: four unit and 24 browser cases. Retain the chosen need only
+while a checked source remains. Withdrawing Yes/Partly keeps a pending
+step without committing it; rejection or changed words still clear it.
+Passed 1105 unit tests, strict types for changed tests and 424 production
+Playwright cases without retries (Chromium/WebKit, EN/RO light/dark),
+including confirmation vs omission, private completion and Journal reload.
+Entry gzip 48226 -> 48224, initial 108572 -> 108570, assets 956756 -> 956799.

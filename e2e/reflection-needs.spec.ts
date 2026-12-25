@@ -1,9 +1,38 @@
 import { test, expect } from '@playwright/test'
-import { chooseWordOption, completeQuick, finishReflection, openApp, openArrival, openChestWarmthSuggestions } from './helpers'
+import { chooseWordOption, completeQuick, finishReflection, openApp, openArrival, openChestWarmthSuggestions, recordCounts } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  for (const save of [true, false]) {
+    test(`compatible word keeps a chosen need (save=${save}/${language}/${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await openChestWarmthSuggestions(page, language, theme, save)
+      const copy = language === 'en' ? en : ro
+      const t = copy.reflectionScreen
+      const need = language === 'en' ? 'safe connection' : 'conexiune sigură'
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      const words = page.getByRole('checkbox')
+      await words.first().check()
+      for (const name of [t.exploreMore, need, copy.navigation.back]) await button(name).click()
+      await words.nth(1).check()
+      await button(t.exploreMore).click()
+      await expect(button(need)).toHaveAttribute('aria-pressed', 'true')
+      await expect(button(t.done)).toHaveAccessibleDescription(save ? t.journalNeed.replace('{need}', need) : '')
+      await button(t.done).click()
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      await page.reload()
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      if (!save) {
+        expect(await recordCounts(page)).toEqual([0, 0])
+        return
+      }
+      await button(copy.navigation.journal).click()
+      await page.locator('.journal-list button').click()
+      await expect(page.getByTestId('session-detail-screen')).toContainText(need)
+    })
+  }
+
   test(`need sources follow checked words without preselection (${language}/${theme})`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 320, height: 568 })
     await openChestWarmthSuggestions(page, language, theme)

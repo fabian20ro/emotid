@@ -75,7 +75,7 @@ function renderReflection(
   } = {},
 ) {
   storage.set('language', options.language ?? 'en')
-  const onSave = vi.fn(options.onSave ?? (() => Promise.resolve(options.saveSessions === false ? 'not-saved' : 'saved')))
+  const onSave = vi.fn<(detail: ReflectionDetail) => Promise<ReflectionSaveOutcome>>(options.onSave ?? (() => Promise.resolve(options.saveSessions === false ? 'not-saved' : 'saved')))
   const onBack = vi.fn()
   const onReturn = vi.fn()
   const onRetryBaseSave = vi.fn()
@@ -99,6 +99,10 @@ function renderReflection(
   return { onSave, onBack, onReturn, onRetryBaseSave, onFitChange }
 }
 
+function button(name: string) {
+  return screen.getByRole('button', { name })
+}
+
 describe('ReflectionScreen word ownership', () => {
   it('labels checked words as a previous selection only while rejected', async () => {
     renderReflection([result('love'), result('gratitude')], { route: 'body' })
@@ -116,14 +120,13 @@ describe('ReflectionScreen word ownership', () => {
     expect(choices).toHaveAccessibleName(t.chooseWords)
   })
 
-  it.each([[undefined, 'yes'], [undefined, 'partly'], ['yes', 'partly'], ['partly', 'yes']] as const)(
+  it.each([[undefined, 'yes'], [undefined, 'partly'], ['yes', 'partly'], ['partly', 'yes'], ['yes', undefined], ['partly', undefined]] as const)(
     'keeps the step pending on %s to %s without committing it', async (from, to) => {
       const { onSave, onFitChange } = renderReflection([result('anxiety')], { route: 'quick' })
       const t = en.reflectionScreen
-      const button = (name: string) => screen.getByRole('button', { name, exact: true })
       const user = userEvent.setup()
       if (from) await user.click(button(t[from]))
-      for (const name of [t.exploreMore, t.nextStep, t.stepWrite, 'Back', 'Back', t[to]]) {
+      for (const name of [t.exploreMore, t.nextStep, t.stepWrite, 'Back', 'Back', t[to ?? from]]) {
         await user.click(button(name))
       }
       expect(button(t.done)).toHaveAccessibleDescription(t.pendingStep.replace('{step}', t.stepWrite))
@@ -135,18 +138,17 @@ describe('ReflectionScreen word ownership', () => {
     },
   )
 
-  it.each(['withdraw', 'reject', 'change words'])('clears a pending step after refinement: %s', async action => {
+  it.each(['reject', 'change words'])('clears a pending step after refinement: %s', async action => {
     renderReflection([result('love'), result('gratitude')], { route: 'body' })
     const user = userEvent.setup()
     const t = en.reflectionScreen
-    const button = (name: string) => screen.getByRole('button', { name, exact: true })
     await user.click(screen.getByRole('checkbox', { name: 'love' }))
     for (const name of [t.yes, t.exploreMore, t.nextStep, t.stepWrite, 'Back', 'Back', t.partly]) {
       await user.click(button(name))
     }
     expect(button(t.reviewStep)).toBeVisible()
     if (action === 'change words') await user.click(screen.getByRole('checkbox', { name: 'gratitude' }))
-    else await user.click(button(action === 'withdraw' ? t.partly : t.no))
+    else await user.click(button(t.no))
     await user.click(button(t.yes))
     expect(screen.queryByRole('button', { name: t.reviewStep })).not.toBeInTheDocument()
     await user.click(button(t.exploreMore))
@@ -154,10 +156,44 @@ describe('ReflectionScreen word ownership', () => {
     expect(button(t.stepWrite)).toHaveAttribute('aria-pressed', 'false')
   })
 
+  it.each([true, false])('keeps a need only while a checked source remains (saving: %s)', async saveSessions => {
+    const user = userEvent.setup()
+    const { onSave, onFitChange } = renderReflection([
+      result('tired', 'rest'), result('drained', 'rest'), result('sad', 'support'),
+    ], { route: 'body', saveSessions })
+    const t = en.reflectionScreen
+    const toggle = (name: string) => user.click(screen.getByRole('checkbox', { name }))
+    await toggle('tired')
+    for (const name of [t.exploreMore, needOptions.rest.en, 'Back']) await user.click(button(name))
+    await toggle('drained')
+    await toggle('sad')
+    await toggle('tired')
+    expect(onFitChange.mock.lastCall?.[0]).toStrictEqual({ selectedResultIds: ['drained', 'sad'] })
+    await user.click(button(t.exploreMore))
+    expect(button(needOptions.rest.en)).toHaveAttribute('aria-pressed', 'true')
+    await user.click(button('Back'))
+    await toggle('drained')
+    await toggle('tired')
+    await user.click(button(t.exploreMore))
+    expect(button(needOptions.rest.en)).toHaveAttribute('aria-pressed', 'false')
+    await user.click(button(t.done))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ selectedNeedId: undefined, selectedNeed: undefined }))
+  })
+
+  it('does not restore the need from unfiltered suggestions after clearing the last check', async () => {
+    const user = userEvent.setup()
+    renderReflection([result('tired', 'rest'), result('sad', 'support')], { route: 'body' })
+    const tired = () => screen.getByRole('checkbox', { name: 'tired' })
+    await user.click(tired())
+    for (const name of [en.reflectionScreen.exploreMore, needOptions.rest.en, 'Back']) await user.click(button(name))
+    await user.click(tired())
+    await user.click(button(en.reflectionScreen.exploreMore))
+    expect(button(needOptions.rest.en)).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('distinguishes all, some and none without attributing individual choices', async () => {
     const user = userEvent.setup()
     const { onFitChange } = renderReflection([result('love'), result('gratitude')], { route: 'body' })
-    const button = (name: string) => screen.getByRole('button', { name, exact: true })
     for (const [label, answer] of [['All', 'yes'], ['Some', 'partly'], ['None', 'no']]) {
       await user.click(button(label))
       expect(button(label)).toHaveAttribute('aria-pressed', 'true')
@@ -178,7 +214,6 @@ describe('ReflectionScreen word ownership', () => {
     const { onFitChange, onReturn } = renderReflection([result('love'), result('gratitude')], {
       route: 'body', onSave: () => pending.promise,
     })
-    const button = (name: string) => screen.getByRole('button', { name, exact: true })
     await user.click(button('Explore further'))
     await user.click(button('Done for now'))
     await user.click(button('Back'))
@@ -200,7 +235,7 @@ describe('ReflectionScreen word ownership', () => {
       route: 'body', saveState: 'saving', onSave: () => first.promise,
     })
     const word = () => screen.getByRole('checkbox', { name: 'gratitude' })
-    const answer = (name: string) => screen.getByRole('button', { name, exact: true })
+    const answer = (name: string) => screen.getByRole('button', { name })
     await user.click(word())
     await user.click(answer('Yes'))
     await user.click(answer('Done for now'))
@@ -230,7 +265,6 @@ describe('ReflectionScreen word ownership', () => {
     const pending = new Promise<ReflectionSaveOutcome>((_, reject) => { fail = reject })
     const { onSave } = renderReflection([result('tired', 'rest')], { onSave: () => pending })
     const t = en.reflectionScreen
-    const button = (name: string) => screen.getByRole('button', { name, exact: true })
     await user.click(button(t.exploreMore))
     const need = needOptions.rest.en
     const option = button(need)
@@ -254,7 +288,6 @@ describe('ReflectionScreen word ownership', () => {
     const user = userEvent.setup()
     const { onSave, onFitChange } = renderReflection([result('love'), result('gratitude'), result('pride')], { route: 'body' })
     const word = (name: string) => screen.getByRole('checkbox', { name })
-    const button = (name: string) => screen.getByRole('button', { name, exact: true })
     await user.click(word('love'))
     await user.click(word('gratitude'))
     await user.click(button(en.reflectionScreen.no))
@@ -273,7 +306,7 @@ describe('ReflectionScreen word ownership', () => {
     const { onFitChange } = renderReflection([result('love'), result('gratitude')], { route: 'body' })
     const word = screen.getByRole('checkbox', { name: 'love' })
     await user.click(word)
-    await user.click(screen.getByRole('button', { name: en.reflectionScreen.no, exact: true }))
+    await user.click(screen.getByRole('button', { name: en.reflectionScreen.no }))
     await user.click(word)
     expect(word).not.toBeChecked()
     await user.click(word)
@@ -362,7 +395,6 @@ describe('ReflectionScreen need selection', () => {
   it.each(['quick', 'affect'] as const)('can remove a pending need from the %s result without losing fit', async route => {
     const user = userEvent.setup()
     const { onSave } = renderReflection([result('anxiety', 'grounding')], { route })
-    const button = (name: string) => screen.getByRole('button', { name, exact: true })
     const t = en.reflectionScreen
     for (const name of [t.partly, t.exploreMore, 'grounding', en.navigation.back]) await user.click(button(name))
     expect(button(t.done)).toHaveAccessibleDescription('For your journal: grounding')
@@ -379,7 +411,7 @@ describe('ReflectionScreen need selection', () => {
     const user = userEvent.setup()
     renderReflection([result('anxiety', 'grounding')], { saveSessions: false })
     for (const name of [en.reflectionScreen.exploreMore, 'grounding', en.navigation.back]) {
-      await user.click(screen.getByRole('button', { name, exact: true }))
+      await user.click(screen.getByRole('button', { name }))
     }
     expect(screen.queryByText(/grounding/)).not.toBeInTheDocument()
   })
@@ -388,7 +420,6 @@ describe('ReflectionScreen need selection', () => {
     const user = userEvent.setup()
     const { onSave } = renderReflection([result('anxiety', 'grounding')])
     const t = en.reflectionScreen
-    const button = (name: string) => screen.getByRole('button', { name, exact: true })
     for (const name of [t.exploreMore, 'grounding', t.nextStep, t.stepWrite]) await user.click(button(name))
     for (const name of [t.keepStep, t.finishWithoutStep]) {
       expect(button(name)).toHaveAccessibleDescription('For your journal: grounding')
@@ -403,7 +434,7 @@ describe('ReflectionScreen need selection', () => {
   it.each([0, 1, 2])('omits a previewed step after %i back actions but keeps the chosen need', async (backs) => {
     const user = userEvent.setup()
     const { onSave } = renderReflection([result('anxiety', 'grounding')])
-    const click = (name: string) => user.click(screen.getByRole('button', { name, exact: true }))
+    const click = (name: string) => user.click(screen.getByRole('button', { name }))
     const t = en.reflectionScreen
     await click(t.exploreMore)
     await click('grounding')
@@ -427,7 +458,7 @@ describe('ReflectionScreen need selection', () => {
     renderReflection([result('calm')], { onSave: save })
     const t = en.reflectionScreen
     for (const name of [t.exploreMore, t.nextStep, t.stepWrite, keep ? t.keepStep : 'Finish without a step', t.retrySave]) {
-      await user.click(screen.getByRole('button', { name, exact: true }))
+      await user.click(screen.getByRole('button', { name }))
     }
     expect(save).toHaveBeenCalledTimes(2)
     expect(save.mock.calls[1][0]).toEqual(save.mock.calls[0][0])
@@ -440,12 +471,12 @@ describe('ReflectionScreen need selection', () => {
     const { onSave } = renderReflection([result('anxiety', 'grounding')])
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: en.reflectionScreen.exploreMore }))
-    await user.click(screen.getByRole('button', { name: 'grounding', exact: true }))
+    await user.click(screen.getByRole('button', { name: 'grounding' }))
     await user.click(screen.getByRole('button', { name: en.reflectionScreen.nextStep }))
     await user.click(screen.getByRole('button', { name: en.reflectionScreen.stepConnect }))
-    await user.click(screen.getByRole('button', { name: en.navigation.back, exact: true }))
-    await user.click(screen.getByRole('button', { name: en.navigation.back, exact: true }))
-    const reject = screen.getByRole('button', { name: en.reflectionScreen.no, exact: true })
+    await user.click(screen.getByRole('button', { name: en.navigation.back }))
+    await user.click(screen.getByRole('button', { name: en.navigation.back }))
+    const reject = screen.getByRole('button', { name: en.reflectionScreen.no })
     await user.click(reject)
     if (withdrawn) await user.click(reject)
     await user.click(screen.getByRole('button', { name: withdrawn ? en.reflectionScreen.done : en.reflectionScreen.finishWithoutLabel }))
@@ -458,10 +489,10 @@ describe('ReflectionScreen need selection', () => {
     const before = language === 'en' ? en : ro
     const after = language === 'en' ? ro : en
     await user.click(screen.getByRole('button', { name: before.reflectionScreen.exploreMore }))
-    await user.click(screen.getByRole('button', { name: language === 'en' ? 'grounding' : 'ancorare', exact: true }))
+    await user.click(screen.getByRole('button', { name: language === 'en' ? 'grounding' : 'ancorare' }))
     await user.click(screen.getByRole('button', { name: 'Change language' }))
     const translated = language === 'en' ? 'ancorare' : 'grounding'
-    expect(screen.getByRole('button', { name: translated, exact: true })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: translated })).toHaveAttribute('aria-pressed', 'true')
     await user.click(screen.getByRole('button', { name: after.reflectionScreen.done }))
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ selectedNeedId: 'grounding', selectedNeed: translated }))
   })
@@ -546,7 +577,7 @@ describe('ReflectionScreen need selection', () => {
   it.each([['gratitude'], ['love', 'gratitude'], ['love', 'love']])('never infers fit after toggling %s', async (...words) => {
     const user = userEvent.setup()
     const { onSave } = renderReflection([result('love'), result('gratitude')], { route: 'body' })
-    await user.click(screen.getByRole('button', { name: 'All', exact: true }))
+    await user.click(screen.getByRole('button', { name: 'All' }))
     for (const name of words) await user.click(screen.getByRole('checkbox', { name }))
     expect(screen.queryByRole('button', { pressed: true })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Done for now' }))
@@ -560,7 +591,7 @@ describe('ReflectionScreen need selection', () => {
     const { onSave } = renderReflection([result('love'), result('gratitude')], { route: 'body' })
     const t = en.reflectionScreen
     await user.click(screen.getByRole('checkbox', { name: 'gratitude' }))
-    await user.click(screen.getByRole('button', { name: t[answer], exact: true }))
+    await user.click(screen.getByRole('button', { name: t[answer] }))
     await user.click(screen.getByRole('button', { name: answer === 'no' ? t.finishWithoutLabel : t.done }))
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ reflectionAnswer: answer, selectedResultIds: ['gratitude'] }))
   })
@@ -573,7 +604,7 @@ describe('ReflectionScreen need selection', () => {
     await user.click(screen.getByRole('checkbox', { name: 'gratitude' }))
     expect(screen.getByRole('group', { name: 'Does your selection fit?' })).toBeVisible()
     expect(screen.queryByText(en.reflectionScreen.partlyHint)).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Yes', exact: true }))
+    await user.click(screen.getByRole('button', { name: 'Yes' }))
     await user.click(screen.getByRole('button', { name: 'Done for now' }))
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ reflectionAnswer: 'yes', selectedResultIds: ['gratitude'] }))
   })
@@ -864,7 +895,7 @@ describe('ReflectionScreen need selection', () => {
   it('does not treat a partial answer as permission to include every suggestion', async () => {
     const user = userEvent.setup()
     renderReflection([result('love'), result('gratitude')], { route: 'body', allowExternalAI: true })
-    const click = (name: string) => user.click(screen.getByRole('button', { name, exact: true }))
+    const click = (name: string) => user.click(screen.getByRole('button', { name }))
     await click('Some')
     await click('Explore further')
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
@@ -943,7 +974,6 @@ describe('ReflectionScreen need selection', () => {
     const user = userEvent.setup()
     const { onSave, onReturn } = renderReflection([result('calm')], { onSave: vi.fn(() => pending.promise) })
     const t = en.reflectionScreen
-    const button = (name: string) => screen.getByRole('button', { name, exact: true })
     for (const name of [t.exploreMore, t.nextStep, t.stepPause, t.keepStep]) await user.click(button(name))
     await user.click(button(t.stepWrite))
     expect(button(t.stepPause)).toHaveAttribute('aria-pressed', 'true')
