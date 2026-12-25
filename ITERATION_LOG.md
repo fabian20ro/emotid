@@ -5445,3 +5445,13 @@ Passed npm run check (1084 unit), strict spec types, 248 production browser
 cases and 24 serial repeats without retries. Entry gzip 49874 -> 49863 bytes
 (limit 50000); initial gzip 110220 -> 110209; assets 956119 -> 956092.
 Next: verify deployment, then reassess dependency alerts separately.
+
+### [2026-12-25] Dependency reassessment after #116
+
+Pages 51686727001 deployed 2049ae9; deployed smoke and 72/72 live cases passed.
+Dependabot #26 and #29 remain open (moderate, development). Full npm audit:
+four moderate entries, production-only zero. Checked npm outdated, installed
+and locked trees, registry ranges and both documented dry runs. No compatible
+fix; no force, overrides, unrelated upgrades or dependency changes.
+npm ls --depth=0 and npm run check passed (1084 unit; entry gzip 49863 bytes).
+Next: recheck the Workbox chain on a compatible upstream release or backport.
