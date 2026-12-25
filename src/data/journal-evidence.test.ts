@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Session } from './types'
+import { getCanonicalEmotion } from '../models/catalog'
 import {
   JOURNAL_SUMMARY_MIN_ENTRIES,
   getJournalSummary,
@@ -25,6 +26,46 @@ function session(index: number, overrides: Partial<Session> = {}): Session {
 }
 
 describe('Journal evidence policy', () => {
+  it('counts approved vocabulary aliases across paths without merging entries or changing valence', () => {
+    const word = (id: string, valence: number) => ({ id, label: getCanonicalEmotion(id)!.label, color: '#fff', valence })
+    const bad = word('overwhelmed_bad', -0.5)
+    const fear = word('overwhelmed_fear', 0)
+    const quick = word('overwhelmed', 0.5)
+    const sad = word('disappointed_sad', -0.5)
+    const disgust = word('disappointed_disg', -0.5)
+    expect([bad.label, fear.label]).toEqual([quick.label, quick.label])
+    expect(sad.label).toEqual(disgust.label)
+    const entries = [
+      session(0, { entryRoute: 'words', results: [bad, fear] }),
+      session(1, { results: [quick] }),
+      session(2, { entryRoute: undefined, results: [sad] }),
+      session(3, { entryRoute: 'body', results: [disgust, bad], selectedResultIds: [disgust.id] }),
+      session(4, { results: [bad], reflectionAnswer: 'no' }),
+      session(5, { entryRoute: 'body', results: [fear] }),
+    ]
+    const original = structuredClone(entries)
+    const { vocab, valence } = getJournalSummary(entries, NOW)
+    expect(vocab).toEqual({
+      totalSessions: 4, uniqueEmotionCount: 2,
+      topActiveEmotions: [
+        { id: quick.id, label: quick.label, count: 3 },
+        { id: disgust.id, label: disgust.label, count: 2 },
+      ],
+    })
+    expect(valence).toEqual({ entries: 4, total: 5, pleasant: 1, neutral: 1, unpleasant: 3 })
+    expect(getJournalSummary(entries.slice().reverse(), NOW).vocab).toEqual(vocab)
+    expect(entries).toEqual(original)
+  })
+
+  it('groups before ranking the top six and keeps unrelated identical labels separate', () => {
+    const entries = ['a', 'b', 'c', 'd', 'e', 'f', 'overwhelmed_fear', 'overwhelmed_bad'].map((id, i) =>
+      session(i, { results: [{ ...session(i).results[0], id }] }))
+    const { vocab } = getJournalSummary(entries, NOW)
+    expect(vocab.uniqueEmotionCount).toBe(7)
+    expect(vocab.topActiveEmotions).toHaveLength(6)
+    expect(vocab.topActiveEmotions[0]).toMatchObject({ id: 'overwhelmed', count: 2 })
+  })
+
   it('schedules only eligible numeric entries, including the next start after clock rollback', () => {
     const future = session(1, { timestamp: NOW + 100 })
     const ignored = [
