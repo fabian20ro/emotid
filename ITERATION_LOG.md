@@ -5541,3 +5541,14 @@ Passed 1105 unit tests, strict types for changed tests and 424 production
 Playwright cases without retries (Chromium/WebKit, EN/RO light/dark),
 including confirmation vs omission, private completion and Journal reload.
 Entry gzip 48226 -> 48224, initial 108572 -> 108570, assets 956756 -> 956799.
+
+### [2026-12-25] #124 Keyboard focus after removal and export (A + F)
+
+Verified #123 (f5532c0): Pages 51830647055, deployed smoke and 72/72 live.
+Red: 4 unit and 19/20 browser cases. Return to the corresponding suggestion
+or current placement control. Keep the pending export button focusable,
+guard duplicate activation and never reclaim focus after navigation.
+Passed npm run check (1108 tests), strict Playwright spec types, 244 production
+browser cases and 40 serial repeats without retries (Chromium/WebKit,
+EN/RO light/dark). Entry gzip 48224 -> 48231, initial 108570 -> 108577,
+assets 956799 -> 957047. No budget changes.

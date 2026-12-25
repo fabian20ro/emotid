@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { holdReads, releaseRead, waitForRead } from './held-reads'
-import { suppressNotifications } from './helpers'
+import { pressTab, suppressNotifications } from './helpers'
 import { expect, test, type Page } from '@playwright/test'
 import { seedHistory } from '../e2e-performance/history-browser'
 import { makeHistoryFixture } from '../e2e-performance/history-fixtures'
@@ -19,6 +19,34 @@ async function openPrivacy(page: Page, baseURL: string, language: 'en' | 'ro', t
 }
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  test(`export retains keyboard focus without stealing it ${language}/${theme}`, async ({ page, baseURL }) => {
+    const t = await openPrivacy(page, baseURL!, language, theme)
+    const button = page.getByRole('button', { name: t.export, exact: true })
+    const pending = page.getByRole('button', { name: t.exporting, exact: true })
+    const external = page.getByRole('switch', { name: t.external })
+    let downloads = 0
+    page.on('download', () => downloads++)
+    for (const move of [false, true]) {
+      await holdReads(page, 'emot-id-sessions', 1)
+      await button.press('Enter')
+      await waitForRead(page)
+      await expect(pending).toBeFocused()
+      await expect(pending).toBeDisabled()
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Space')
+      if (move) await external.focus()
+      await Promise.all([page.waitForEvent('download'), releaseRead(page)])
+      await expect(page.getByRole('status')).toHaveText(t.exportSuccess)
+      await expect(move ? external : button).toBeFocused()
+      if (!move) {
+        await expect(button).toBeInViewport({ ratio: 1 })
+        await pressTab(page)
+        await expect(page.getByRole('button', { name: t.clear, exact: true })).toBeFocused()
+      }
+    }
+    expect(downloads).toBe(2)
+  })
+
   for (const back of ['browser', 'button'] as const) for (const partial of [false, true]) {
     test(`cancel pending export via ${back} then export once partial=${partial} ${language}/${theme}`, async ({ page, baseURL }) => {
       const t = await openPrivacy(page, baseURL!, language, theme)
@@ -170,8 +198,10 @@ for (const store of ['sessions', 'entries']) {
     }, store)
     let downloads = 0
     page.on('download', () => downloads++)
-    await page.getByRole('button', { name: t.export, exact: true }).click()
+    const exportButton = page.getByRole('button', { name: t.export, exact: true })
+    await exportButton.press('Enter')
     await expect(page.getByRole('alert')).toHaveText(t.dataError)
+    await expect(exportButton).toBeFocused()
     await expect(page.getByRole('status')).toHaveCount(0)
     expect(downloads).toBe(0)
   })

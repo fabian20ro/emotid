@@ -226,6 +226,7 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
         ) : <div data-testid="dimensional-plot-container" className="dimensional-plot">
           <svg
             ref={svgRef}
+            id="placement-map"
             viewBox={`0 0 ${FIELD_SIZE} ${FIELD_SIZE}`}
             className="dimensional-plot-svg"
             role="group"
@@ -398,6 +399,7 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
                 <button
                   type="button"
                   key={s.id}
+                  id={`dimensional-option-${s.id}`}
                   data-testid={`dimensional-suggestion-chip-${s.id}`}
                   aria-pressed={selectedIds.has(s.id)}
                   onClick={() => handleSuggestionClick(s)}

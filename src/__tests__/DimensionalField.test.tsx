@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { DimensionalField } from '../components/DimensionalField'
+import { ModelCheckInScreen } from '../screens/ModelCheckInScreen'
+import { dimensionalModel } from '../models/dimensional'
 import { LanguageProvider } from '../context/LanguageContext'
 import type { DimensionalEmotion } from '../models/dimensional/types'
 
@@ -81,6 +83,30 @@ function setMobileMatchMedia(matches: boolean) {
 }
 
 describe('DimensionalField', () => {
+  it.each(['suggestion', 'slider', 'map'])('returns focus to the %s when removing a summary word', async target => {
+    const { container } = render(
+      <LanguageProvider>
+        <ModelCheckInScreen route="affect" model={dimensionalModel} onBack={vi.fn()} onComplete={vi.fn()} />
+      </LanguageProvider>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Sliders' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Use the midpoint' }))
+    const chip = screen.getAllByTestId(/^dimensional-suggestion-chip-/)[0]
+    fireEvent.click(chip)
+    if (target !== 'suggestion') fireEvent.click(screen.getByRole('button', { name: 'Clear placement' }))
+    if (target === 'map') fireEvent.click(screen.getByRole('button', { name: 'Map' }))
+    const remove = container.querySelector<HTMLButtonElement>('.selection-summary button')!
+    remove.focus()
+    fireEvent.click(remove)
+    expect(remove).not.toBeInTheDocument()
+    if (target === 'map') expect(screen.getByRole('group', { name: 'Energy and pleasantness map' })).toHaveFocus()
+    else if (target === 'slider') expect(screen.getByRole('slider', { name: 'Energy' })).toHaveFocus()
+    else {
+      expect(chip).toHaveFocus()
+      expect(chip).toHaveAttribute('aria-pressed', 'false')
+    }
+  })
+
   it('renders an SVG with the field', () => {
     renderField()
     const svg = document.querySelector('svg')
