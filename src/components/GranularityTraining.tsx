@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLanguage } from '../context/LanguageContext'
+import practiceContrasts from '../i18n/practice-contrasts.json'
 import {
   GRANULARITY_SETS,
   getGranularityLabel,
@@ -24,9 +25,10 @@ function formatTemplate(template: string, vars: Record<string, string>): string 
 export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProps) {
   const { language, section } = useLanguage()
   const granularityT = section('granularity')
+  const contrasts = practiceContrasts[language]
 
   const validSets = useMemo(() => getValidGranularitySets(GRANULARITY_SETS).filter((set) =>
-    Object.hasOwn(granularityT.contrasts, set.id)), [granularityT.contrasts])
+    Object.hasOwn(contrasts, set.id)), [contrasts])
   const totalSteps = validSets.length
 
   const [stepIndex, setStepIndex] = useState(0)
@@ -57,7 +59,7 @@ export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProp
 
   const currentSet = validSets[stepIndex]
 
-  const learning = granularityT.contrasts[currentSet?.id as keyof typeof granularityT.contrasts]
+  const learning = contrasts[currentSet?.id as keyof typeof contrasts]
 
   const feedbackLine1 = currentAnswer && currentAnswer !== 'not-sure'
     ? formatTemplate(

@@ -1,6 +1,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const practice = require('./src/i18n/practice-contrasts.json');
 
 const CATALOG_DIR = path.join(__dirname, 'src/models/catalog');
 const I18N_EN = path.join(__dirname, 'src/i18n/en.json');
@@ -60,6 +61,7 @@ function checkI18nParity() {
       }
     };
     checkNested(en, ro, '');
+    checkNested(practice.en, practice.ro, 'practice-contrasts');
   } catch (err) {
     console.error('Error reading i18n files:', err.message);
   }

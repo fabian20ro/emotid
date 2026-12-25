@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest';
 import en from './en.json';
 import ro from './ro.json';
+import practice from './practice-contrasts.json';
 
 function getKeys(obj: Record<string, unknown>, prefix = '') {
   const keys = new Set<string>();
@@ -51,6 +52,7 @@ test('Romanian values should be different from English values', () => {
   };
 
   checkDifferences(en, ro);
+  checkDifferences(practice.en, practice.ro);
 });
 
 test('Critical safety and privacy sections must have distinct Romanian translations', () => {

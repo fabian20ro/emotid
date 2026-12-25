@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { openApp, pressTab, tabTo } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
+import contrasts from '../src/i18n/practice-contrasts.json' with { type: 'json' }
 
 test.use({ serviceWorkers: 'block' })
 
@@ -14,7 +15,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await page.getByTestId('explore-practice').click()
     const practice = page.getByTestId('granularity-screen')
     const t = copy.granularity
-    const contrast = t.contrasts['anxiety-scale']
+    const contrast = contrasts[language]['anxiety-scale']
     const next = practice.getByRole('button', { name: t.continue, exact: true })
     const feedback = practice.getByRole('status')
     const intro = practice.locator('.screen-lede')
@@ -48,12 +49,16 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await tabTo(page.getByTestId('explore-practice'))
     await page.keyboard.press('Enter')
     const prompt = page.getByRole('heading', { name: copy.granularity.prompt })
-    const total = Object.keys(copy.granularity.contrasts).length
+    const steps = Object.values(contrasts[language])
+    const total = steps.length
+    expect(total).toBe(5)
     const expectStep = async (step: number) => {
       const label = copy.granularity.progress.replace('{current}', String(step)).replace('{total}', String(total))
       await expect(prompt).toBeFocused()
       await expect(prompt).toBeInViewport()
       await expect(prompt).toHaveAccessibleDescription(label)
+      await expect(page.getByText(steps[step - 1].meaning)).toBeVisible()
+      await expect(page.getByText(steps[step - 1].example)).toBeVisible()
       const bar = page.getByRole('progressbar', { name: label })
       await expect(bar).toHaveAttribute('value', String(step))
       await expect(bar).toHaveAttribute('max', String(total))

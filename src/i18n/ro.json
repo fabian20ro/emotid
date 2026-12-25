@@ -75,28 +75,6 @@
     "backMapLabel": "Partea din spate a corpului"
   },
   "granularity": {
-    "contrasts": {
-      "anxiety-scale": {
-        "meaning": "Anxietatea poate fi o neliniște difuză despre ce s-ar putea întâmpla. Îngrijorarea se poate lega de un eveniment anume pe care îl aștepți cu neliniște. Frica poate apărea în fața unei amenințări percepute ca imediată. Sensurile se suprapun; nu formează o scară fixă de intensitate.",
-        "example": "Înaintea unei întâlniri, așteptarea incertă poate fi anxietate sau îngrijorare; un strigăt amenințător și neașteptat poate aduce frică."
-      },
-      "anger-scale": {
-        "meaning": "Iritarea poate numi o supărare ușoară. Furia poate fi o reacție mai puternică la frustrare sau la încălcarea unei limite. Mânia numește aici o furie foarte intensă. Cuvântul descrie starea, nu o permisiune sau o predicție de a acționa.",
-        "example": "Întreruperile repetate pot aduce iritare, un tratament nedrept poate aduce furie, iar un val copleșitor de furie poate fi trăit ca mânie."
-      },
-      "sadness-scale": {
-        "meaning": "Tristețea poate însoți dezamăgirea sau pierderea. Durerea sufletească se poate lega de o pierdere importantă. Disperarea poate include senzația că nimic nu se va îmbunătăți. Nu sunt etape obligatorii, iar durata nu decide singură cuvântul.",
-        "example": "O vizită anulată poate aduce tristețe; dorul de cineva care a murit poate face parte din doliu. Disperarea numește lipsa de speranță simțită, nu un fapt despre viitor."
-      },
-      "self-evaluation": {
-        "meaning": "Vinovăția se poate lega de ceva ce ai făcut sau crezi că trebuia să faci. Rușinea poate îndrepta judecata spre tine ca persoană. Remușcarea poate adăuga părerea de rău pentru un rău făcut și dorința de a repara. Sentimentul de vinovăție nu dovedește responsabilitatea.",
-        "example": "După o vorbă aspră: «Aș fi vrut să nu spun asta» poate fi vinovăție; «Sunt groaznic» poate fi rușine; dorința de a recunoaște suferința provocată poate ține de remușcare."
-      },
-      "future-orientation": {
-        "meaning": "Interesul îți atrage atenția spre ceva. Curiozitatea adaugă dorința de a explora sau de a înțelege. Anticiparea privește spre un eveniment așteptat și poate fi plăcută, neliniștitoare sau mixtă. Aceste stări pot apărea împreună.",
-        "example": "Un subiect nou îți trezește interesul; întrebarea despre cum funcționează exprimă curiozitate; așteptarea următorului curs poate aduce anticipare."
-      }
-    },
     "eyebrow": "Exercițiu de vocabular",
     "title": "Observă diferențele",
     "lede": "Compară cuvintele. Alege ce ți se potrivește sau „Nu știu încă”.",
