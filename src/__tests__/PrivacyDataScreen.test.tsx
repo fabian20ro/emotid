@@ -31,7 +31,14 @@ describe('PrivacyDataScreen', () => {
   it('warns while preparing and cancels the pending export on exit', () => {
     const onExport = vi.fn((_signal: AbortSignal) => new Promise<{ preferencesUnavailable: boolean }>(() => {}))
     const { unmount } = renderPrivacy({ onExport })
-    fireEvent.click(screen.getByRole('button', { name: 'Export my data' }))
+    const trigger = screen.getByRole('button', { name: 'Export my data' })
+    trigger.focus()
+    fireEvent.click(trigger)
+    expect(trigger).toHaveFocus()
+    expect(trigger).toHaveAttribute('aria-disabled', 'true')
+    expect(trigger).not.toBeDisabled()
+    fireEvent.click(trigger)
+    expect(onExport).toHaveBeenCalledOnce()
     expect(screen.getByText(/leaving this screen cancels/i)).toHaveAttribute('aria-live', 'polite')
     const [signal] = onExport.mock.calls[0]
     expect(signal.aborted).toBe(false)
@@ -46,6 +53,8 @@ describe('PrivacyDataScreen', () => {
     expect(props.onExport).not.toHaveBeenCalled()
     await userEvent.click(button)
     expect(props.onExport).toHaveBeenCalledOnce()
+    expect(button).toHaveFocus()
+    expect(button).not.toHaveAttribute('aria-disabled', 'true')
   })
 
   it('retries only preferences after confirmed journal deletion', async () => {

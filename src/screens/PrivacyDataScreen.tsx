@@ -53,6 +53,8 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
   useLayoutEffect(() => () => pendingExport.current?.abort(), [])
 
   const exportData = async () => {
+    // Keep the busy button focusable; aria-disabled does not block activation.
+    if (pendingExport.current) return
     const controller = new AbortController()
     pendingExport.current = controller
     setPending('export')
@@ -111,7 +113,10 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
         {pending !== 'export' && t.exportHint}
         <span aria-live="polite">{pending === 'export' && t.exportPendingHint}</span>
       </p>
-      <button type="button" className="secondary-button" aria-describedby="privacy-export-hint" disabled={pending !== null} onClick={() => { void exportData() }}><Download size={19} aria-hidden="true" />{pending === 'export' ? t.exporting : t.export}</button>
+      <button type="button" className="secondary-button" aria-describedby="privacy-export-hint"
+        disabled={pending === 'clear'} aria-disabled={pending === 'export'} onClick={() => { void exportData() }}>
+        <Download size={19} aria-hidden="true" />{pending === 'export' ? t.exporting : t.export}
+      </button>
       <button ref={clearTriggerRef} type="button" className="danger-button mt-3" disabled={pending !== null} onClick={() => { setFeedback(null); setConfirmOpen(true) }}><Trash2 size={19} aria-hidden="true" />{t.clear}</button>
       {feedback && !confirmOpen && <p className="privacy-feedback" role={feedback.type}>{t[feedback.key]}</p>}
       {feedback?.key === 'resetError' && (

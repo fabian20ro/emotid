@@ -8,6 +8,45 @@ import ro from '../src/i18n/ro.json' with { type: 'json' }
 test.use({ viewport: { width: 320, height: 568 }, serviceWorkers: 'block' })
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  test(`summary removal returns visible focus: ${language} ${theme}`, async ({ page }) => {
+    const copy = language === 'en' ? en : ro
+    const t = copy.dimensional
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const chips = page.locator('.dimensional-suggestion-chip')
+    const remove = page.locator('.selection-summary button')
+    const energy = page.getByRole('slider', { name: t.energy })
+    await openApp(page, { language, theme })
+    await button(copy.today.placeFeeling).click()
+    await button(t.sliders).click()
+    await button(t.useCenter).press('Enter')
+    await chips.nth(1).press('Enter')
+    await remove.press('Enter')
+    await expect(chips.nth(1)).toBeFocused()
+    await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'false')
+    await expect(chips.nth(1)).toBeInViewport({ ratio: 1 })
+    await pressTab(page)
+    await expect(chips.nth(2)).toBeFocused()
+
+    await chips.first().press('Enter')
+    await button(t.clearPlacement).click()
+    await remove.press('Space')
+    await expect(energy).toBeFocused()
+    await expect(energy).toBeInViewport({ ratio: 1 })
+    await pressTab(page)
+    await expect(page.getByRole('slider', { name: t.pleasantness })).toBeFocused()
+
+    await button(t.useCenter).click()
+    await chips.first().press('Enter')
+    await button(t.clearPlacement).click()
+    await button(t.map).click()
+    await remove.press('Enter')
+    const plot = page.getByRole('group', { name: t.fieldLabel })
+    await expect(plot).toBeFocused()
+    await expect(plot).toBeInViewport({ ratio: 0.99 })
+    await page.keyboard.press('ArrowUp')
+    await expect(chips).toHaveCount(3)
+  })
+
   for (const input of ['mouse', 'touch'] as const) {
     test(`map centers and overlapping targets by ${input} and keyboard: ${language} ${theme}`, async ({ page }) => {
       const copy = language === 'en' ? en : ro

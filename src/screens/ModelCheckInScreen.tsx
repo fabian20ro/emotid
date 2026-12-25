@@ -49,7 +49,12 @@ export function ModelCheckInScreen({ route, model: emotionModel, onBack, onCompl
   }, [readyToComplete])
 
   const removeSelection = (selection: BaseEmotion) => {
-    if (route === 'plutchik') focusDestination(document.getElementById(`plutchik-option-${selection.id}`))
+    const target = route === 'plutchik'
+      ? document.getElementById(`plutchik-option-${selection.id}`)
+      : document.getElementById(`dimensional-option-${selection.id}`)
+        ?? document.getElementById('placement-energy')
+        ?? document.getElementById('placement-map')
+    focusDestination(target)
     model.handleDeselect(selection)
   }
 
