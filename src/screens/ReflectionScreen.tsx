@@ -149,8 +149,10 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   const chooseFit = (answer: ReflectionAnswer) => {
     const nextFit = fit === answer ? undefined : answer
     setFit(nextFit)
-    if (!nextFit || nextFit === 'no') setNextStepId(undefined)
-    if (nextFit === 'no') setSelectedNeedId(undefined)
+    if (nextFit === 'no') {
+      setNextStepId(undefined)
+      setSelectedNeedId(undefined)
+    }
     void onFitChange?.({ reflectionAnswer: nextFit, selectedResultIds }).catch(() => {
       // The workflow's persistent save-status/retry controls own this failure.
     })
@@ -163,7 +165,10 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     const ids = next.length ? next : undefined
     setSelectedResultIds(ids)
     setFit(undefined)
-    setSelectedNeedId(undefined)
+    // Clearing the last check shows all suggestions, but restores no choices.
+    if (selectedNeedId && !completion.results.some(result => result.needId === selectedNeedId && next.includes(result.id))) {
+      setSelectedNeedId(undefined)
+    }
     setNextStepId(undefined)
     void onFitChange?.({ selectedResultIds: ids }).catch(() => {})
   }

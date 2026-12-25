@@ -96,16 +96,47 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     expect(await records(false)).toEqual(original)
   })
 
+  async function openJoyTrust(page: Page) {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await openApp(page, { language, theme })
+    await page.getByRole('button', { name: copy.navigation.explore, exact: true }).click()
+    await page.getByTestId('explore-plutchik').click()
+    await page.getByTestId('plutchik-emotion-joy').click()
+    await page.getByTestId('plutchik-emotion-trust').click()
+    await page.locator('.route-action button').click()
+  }
+
+  for (const confirm of [true, false]) {
+    test(`withdrawn fit keeps the step pending (confirm=${confirm}/${language}/${theme})`, async ({ page }) => {
+      await openJoyTrust(page)
+      const t = copy.reflectionScreen
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      for (const name of [t.yes, t.exploreMore, t.nextStep, t.stepWrite, copy.navigation.back, copy.navigation.back, t.yes]) {
+        await button(name).click()
+      }
+      await expect(button(t.yes)).toHaveAttribute('aria-pressed', 'false')
+      await expect(button(t.done)).toHaveAccessibleDescription(t.pendingStep.replace('{step}', t.stepWrite))
+      if (confirm) {
+        await button(t.reviewStep).press('Enter')
+        await expect(button(t.stepWrite)).toHaveAttribute('aria-pressed', 'true')
+        await button(t.keepStep).click()
+      } else await button(t.done).click()
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      await page.reload()
+      await button(copy.navigation.journal).click()
+      await page.locator('.journal-list button').click()
+      const detail = page.getByTestId('session-detail-screen')
+      await expect(detail).toBeVisible()
+      await expect(detail.getByText(t.yes, { exact: true })).toHaveCount(0)
+      if (confirm) await expect(detail).toContainText(t.stepWrite)
+      else await expect(detail).not.toContainText(t.stepWrite)
+    })
+  }
+
   for (const answer of ['yes', 'no'] as const) {
     test(`Plutchik choices remain distinct from the blend (${answer}/${language}/${theme})`, async ({ page }) => {
-      await page.setViewportSize({ width: 320, height: 568 })
-      await openApp(page, { language, theme })
+      await openJoyTrust(page)
       const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
-      await click(copy.navigation.explore)
-      await page.getByTestId('explore-plutchik').click()
-      await page.getByTestId('plutchik-emotion-joy').click()
-      await page.getByTestId('plutchik-emotion-trust').click()
-      await page.locator('.route-action button').click()
       await click(copy.reflectionScreen[answer])
       await click(answer === 'no' ? copy.reflectionScreen.finishWithoutLabel : copy.reflectionScreen.done)
       await expect(page.getByTestId('today-screen')).toBeVisible()
