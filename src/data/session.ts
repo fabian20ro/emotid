@@ -1,6 +1,7 @@
 import type { BaseEmotion } from '../models/types'
 import type { CheckInCompletion, ReflectionDetail } from '../navigation/types'
 import type { SerializedSelection, Session } from './types'
+import { isSuggestionGroup } from './fit-scope'
 
 interface SessionIdentity {
   id: string
@@ -38,7 +39,8 @@ export function addReflectionDetail(session: Session, detail: ReflectionDetail):
   return {
     ...session,
     reflectionAnswer: detail.reflectionAnswer,
-    explicitFit: detail.reflectionAnswer && detail.selectedResultIds?.length ? true : undefined,
+    // Mark explicit answers even without checkboxes; older group prompts used different wording.
+    explicitFit: detail.reflectionAnswer && (detail.selectedResultIds?.length || isSuggestionGroup(session, detail.selectedResultIds)) ? true : undefined,
     selectedResultIds: detail.selectedResultIds,
     selectedNeed: detail.selectedNeed,
     selectedNeedId: detail.selectedNeedId,

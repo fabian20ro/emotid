@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import en from '../i18n/en.json'
 import { addReflectionDetail, createSession } from '../data/session'
 import { getEmotionDisplayLabel, getSessionResultHeading } from '../data/session-presentation'
 import { getResultRelationship, isSessionEligibleForPatterns } from '../data/session-policy'
@@ -100,6 +101,18 @@ describe('session mapping', () => {
       const withChoices = addReflectionDetail(suggested, { reflectionAnswer: answer, selectedNeedId: 'rest', nextStepId: 'pause' })
       expect(isSessionEligibleForPatterns(withChoices)).toBe(answer === 'yes')
     }
+  })
+
+  it.each([[3, ''], [4, ' +1'], [5, ' +2']] as const)('counts hidden rejected words at %i without confirming them', (count, suffix) => {
+    const results = ['one', 'two', 'three', 'four', 'five'].slice(0, count).map(label => ({
+      id: 'legacy-' + label, label: { en: label, ro: label }, color: '#000',
+    }))
+    const session = addReflectionDetail(createSession(buildCheckInCompletion({
+      route: 'words', modelId: 'wheel', selections: [emotion], results,
+    })), { reflectionAnswer: 'no' })
+    expect(getSessionResultHeading(session, 'en', '', 'Initial choice: {result}', en.dimensional))
+      .toBe('Initial choice: one, two, three' + suffix)
+    expect(isSessionEligibleForPatterns(session)).toBe(false)
   })
 
   it('presents rejected results as suggestions without changing other result headings', () => {

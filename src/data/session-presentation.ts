@@ -4,7 +4,8 @@ import type { Strings } from '../context/language-context'
 import { formatResultLabel, type LabelContext } from './result-label'
 import { getCanonicalEmotion } from '../models/catalog'
 import type { AnalysisResult } from '../models/types'
-import { getResultRelationship, getSessionResults, isNamedRoute } from './session-policy'
+import { getResultRelationship, getSessionResults } from './session-policy'
+import { isNamedRoute, isSuggestionGroup } from './fit-scope'
 
 export type DisplayLanguage = 'ro' | 'en'
 
@@ -20,8 +21,7 @@ export function getEmotionDisplayLabel(
 export function getDetailRelationship(session: Session) {
   const relationship = getResultRelationship(session)
   // An answer about the set does not establish which individual suggestions fit.
-  if (relationship === 'partial' && session.entryRoute && !isNamedRoute(session.entryRoute)
-    && session.results.length > 1 && session.selectedResultIds === undefined) return 'groupPartial'
+  if (relationship === 'partial' && isSuggestionGroup(session, session.selectedResultIds)) return 'groupPartial'
   return relationship
 }
 
@@ -41,13 +41,13 @@ export function getSessionResultHeading(
   if (session.outcome === 'body-observation') return session.selections.map((item) => item.label[language]).join(', ')
   const results = session.selectedResultIds?.length === 0 ? session.results : getSessionResults(session)
   const visible = results.slice(0, 3)
-  const result = visible
+  let result = visible
     .map((item) => getEmotionDisplayLabel(item, language, session.entryRoute))
     .join(', ')
   const relationship = getDetailRelationship(session)
-  const showCount = relationship === 'groupPartial' || (session.entryRoute === 'words' && relationship !== 'rejected')
+  const showCount = relationship === 'groupPartial' || session.entryRoute === 'words'
   if (showCount && results.length > visible.length) {
-    return `${result} +${results.length - visible.length}`
+    result += ` +${results.length - visible.length}`
   }
   return relationship === 'rejected'
     ? (isNamedRoute(session.entryRoute) ? initialChoice : rejectedTemplate).replace('{result}', result)

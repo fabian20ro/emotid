@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { completeQuick, finishReflection, openChestWarmthSuggestions, revealRecent } from './helpers'
+import { seedHistory } from '../e2e-performance/history-browser'
+import { completeQuick, finishReflection, openApp, openChestWarmthSuggestions, revealRecent } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
@@ -9,6 +10,69 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
   const copy = language === 'en' ? en : ro
   const t = copy.reflectionScreen
   const summary = copy.journalScreen.relationship.groupPartial
+
+  test(`old answers without prompt provenance retain their wording (${language}/${theme})`, async ({ page, baseURL }) => {
+    await seedHistory(page, baseURL!, 5, language, theme)
+    await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
+    const rows = page.locator('.journal-list button')
+    const detail = page.getByTestId('session-detail-screen')
+    // Fixture rows 2 and 4 predate group prompts; row 3 has automatic checkbox fit.
+    for (const [index, answer] of [[2, t.yes], [4, t.no], [3, null]] as const) {
+      await expect(rows).toHaveCount(5)
+      await rows.nth(index).click()
+      await expect(detail).toBeVisible()
+      await expect(detail.getByText(copy.sessionDetail.groupFit, { exact: true })).toHaveCount(0)
+      if (answer) await expect(detail.getByText(answer, { exact: true })).toBeVisible()
+      else await expect(detail.getByText(copy.sessionDetail.fit, { exact: true })).toHaveCount(0)
+      await page.goBack()
+    }
+  })
+
+  for (const answer of ['yes', 'no'] as const) {
+    test(`group answer ${answer} survives reload (${language}/${theme})`, async ({ page }) => {
+      await openChestWarmthSuggestions(page, language, theme)
+      const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+      await click(t.groupAnswers[answer])
+      await click(answer === 'no' ? t.finishWithoutLabel : t.done)
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      await page.reload()
+      await click(copy.navigation.journal)
+      await page.locator('.journal-list button').click()
+      const detail = page.getByTestId('session-detail-screen')
+      await expect(detail.getByText(copy.sessionDetail.groupFit, { exact: true })).toBeVisible()
+      await expect(detail.getByText(t.groupAnswers[answer], { exact: true })).toBeVisible()
+      await expect(detail.getByText(t[answer], { exact: true })).toHaveCount(0)
+    })
+  }
+
+  test(`rejected words retain overflow and rejection after reload (${language}/${theme})`, async ({ page }) => {
+    await openApp(page, { language, theme })
+    const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+    await click(copy.navigation.explore)
+    await page.getByTestId('explore-words').click()
+    const words = language === 'en' ? ['Happy', 'Surprised', 'Disgusted', 'Sad'] : ['Fericit', 'Surprins', 'Dezgustat', 'Trist']
+    for (const word of words) {
+      await click(copy.wordLadder.exploreWord.replace('{word}', word))
+      await click(copy.wordLadder.useWord.replace('{word}', word))
+    }
+    await click(copy.wordLadder.continueWith.replace('{word}', words.join(', ')))
+    await click(t.no)
+    await click(t.finishWithoutLabel)
+    await expect(page.getByTestId('today-screen')).toBeVisible()
+    await page.reload()
+    const preview = t.initialChoice.replace('{result}', words.slice(0, 3).join(', ') + ' +1')
+    await revealRecent(page)
+    await expect(page.locator('.recent-thread strong')).toHaveText(preview)
+    await click(copy.navigation.journal)
+    const row = page.locator('.journal-list button')
+    await expect(row.locator('strong')).toHaveText(preview)
+    await expect(row).toContainText(copy.journalScreen.relationship.rejected)
+    await row.click()
+    const detail = page.getByTestId('session-detail-screen')
+    await expect(detail.getByText(words.join(', '), { exact: true })).toBeVisible()
+    await expect(detail.getByText(t.no, { exact: true })).toBeVisible()
+    await expect(detail.getByText(copy.sessionDetail.groupFit)).toHaveCount(0)
+  })
 
   for (const scope of ['checked', 'group'] as const)
   test(`partial fit contributes only to body observations at the summary threshold (${language}/${theme}/${scope})`, async ({ page }) => {
@@ -100,7 +164,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await expect(detail.getByText(copy.sessionDetail.originalSuggestions, { exact: true })).toBeVisible()
     await expect(detail.getByText(copy.sessionDetail.groupFit, { exact: true })).toBeVisible()
     await expect(detail.getByText(words.join(', '), { exact: true })).toBeVisible()
-    await expect(detail.getByText(t.partly, { exact: true })).toBeVisible()
+    await expect(detail.getByText(t.groupAnswers.partly, { exact: true })).toBeVisible()
     await expect(detail.getByText(copy.sessionDetail.relationship.partial)).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   })

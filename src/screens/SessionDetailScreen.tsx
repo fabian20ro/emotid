@@ -11,7 +11,8 @@ import { getSomaticRegionLabel } from '../models/somatic'
 import { getIntensityLabel, getSensationLabel } from '../models/somatic/display'
 import type { Session } from '../data/types'
 import { getDetailRelationship, getEmotionDisplayLabel } from '../data/session-presentation'
-import { getExplicitFit, getSessionResults, isNamedRoute } from '../data/session-policy'
+import { getExplicitFit, getSessionResults } from '../data/session-policy'
+import { isNamedRoute, isSuggestionGroup } from '../data/fit-scope'
 import { getReflectionChoiceLabels } from '../data/reflection-choices'
 
 interface SessionDetailScreenProps {
@@ -37,7 +38,9 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
 
   if (!session) return <div className="screen"><ScreenHeader title={t.title} onBack={onBack} /><p className="muted">{t.older}</p></div>
 
-  const fitLabels = { yes: section('reflectionScreen').yes, partly: section('reflectionScreen').partly, no: section('reflectionScreen').no }
+  const reflection = section('reflectionScreen')
+  const groupAnswer = session.explicitFit && isSuggestionGroup(session, session.selectedResultIds)
+  const fitLabels = groupAnswer ? reflection.groupAnswers : reflection
   const relationship = getDetailRelationship(session)
   const resultTitle = relationship === 'groupPartial' ? t.originalSuggestions
     : relationship === 'rejected' && isNamedRoute(session.entryRoute) ? t.rejectedChoice
@@ -46,7 +49,7 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
   const showPlutchikChoices = session.modelId === MODEL_IDS.PLUTCHIK &&
     session.selections.some(choice => !session.results.some(result => result.id === choice.emotionId))
   const displayLabel = (result: Session['results'][number]) => getEmotionDisplayLabel(result, language, session.entryRoute)
-  const choices = getReflectionChoiceLabels(session, language, section('reflectionScreen'))
+  const choices = getReflectionChoiceLabels(session, language, reflection)
   const bodySignals = session.selections.flatMap((selection) => {
     const sensationType = selection.extras?.sensationType
     if (typeof sensationType !== 'string') return []
@@ -92,7 +95,7 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
             <dd><BodySignalList signals={bodySignals} /></dd>
           </div>
         )}
-        {fit && <div><dt>{relationship === 'groupPartial' ? t.groupFit : t.fit}</dt><dd>{fitLabels[fit]}</dd></div>}
+        {fit && <div><dt>{groupAnswer || relationship === 'groupPartial' ? t.groupFit : t.fit}</dt><dd>{fitLabels[fit]}</dd></div>}
         {choices.need && <div><dt>{t.need}</dt><dd>{choices.need}</dd></div>}
         {choices.step && <div><dt>{t.step}</dt><dd>{choices.step}</dd></div>}
       </dl>

@@ -1,11 +1,8 @@
 import type { Session } from './types'
 import type { AnalysisResult } from '../models/types'
+import { isNamedRoute } from './fit-scope'
 
 export type ResultRelationship = 'named' | 'chosen' | 'suggested' | 'fit' | 'partial' | 'rejected' | 'legacy' | 'observation' | 'affectObservation'
-
-export function isNamedRoute(route: Session['entryRoute']): boolean {
-  return route === 'quick' || route === 'words'
-}
 
 // Older versions wrote a count-based answer on every checkbox change.
 // Only suppress answers indistinguishable from that automatic value.
