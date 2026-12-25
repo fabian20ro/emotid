@@ -1,8 +1,28 @@
 import { act, renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppNavigation } from '../hooks/useAppNavigation'
 
 describe('useAppNavigation', () => {
+  it('ignores repeated guide destinations instead of duplicating a step or reloading', () => {
+    const { result } = renderHook(() => useAppNavigation())
+    const go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
+    try {
+      act(() => result.current.navigate({ name: 'arrival' }))
+      act(() => result.current.changeGuideStep('body'))
+      act(() => result.current.changeGuideStep('closed'))
+      act(() => result.current.changeGuideStep('closed'))
+      expect(go).not.toHaveBeenCalled()
+      act(() => result.current.changeGuideStep('body'))
+      act(() => result.current.changeGuideStep('placement'))
+      act(() => result.current.changeGuideStep('placement'))
+      act(() => result.current.changeGuideStep('closed'))
+      expect(go.mock.calls).toEqual([[-2]])
+      expect(window.history.state.emotIdNavigation.stack).toHaveLength(5)
+    } finally {
+      go.mockRestore()
+    }
+  })
+
   it('rejects unknown body steps and body steps on unrelated routes', () => {
     const { result } = renderHook(() => useAppNavigation())
     const initial = window.history.state.emotIdNavigation

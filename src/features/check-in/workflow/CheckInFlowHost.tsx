@@ -6,6 +6,7 @@ import type { AnalysisResult, BaseEmotion } from '../../../models/types'
 import type {
   AppDestination,
   BodyStep,
+  GuideStep,
   CheckInCompletion,
   CheckInRoute,
   ReflectionDetail,
@@ -34,7 +35,7 @@ interface CheckInFlowHostProps {
   sessionCaptured: boolean
   onBack: () => void
   onReflectionViewChange: (view: ReflectionView) => void
-  onGuideStepChange?: (step: 'closed' | 'body' | 'placement') => void
+  onGuideStepChange: (step: GuideStep) => void
   onChoose: (route: Exclude<CheckInRoute, 'quick'>) => void
   onComplete: (
     route: CheckInRoute,
@@ -65,7 +66,7 @@ export function CheckInFlowHost({
   onFinish,
 }: CheckInFlowHostProps) {
   if (destination.name === 'arrival') {
-    return <ArrivalScreen initialGuideStep={destination.guideStep ?? 'body'} onGuideStepChange={onGuideStepChange} onBack={onBack} onChoose={onChoose} />
+    return <ArrivalScreen guideStep={destination.guideStep ?? 'body'} onGuideStepChange={onGuideStepChange} onBack={onBack} onChoose={onChoose} />
   }
 
   if (destination.name === 'check-in') {
