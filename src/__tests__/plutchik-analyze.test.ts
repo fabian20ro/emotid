@@ -8,6 +8,17 @@ function analyze(ids: string[]) {
 }
 
 describe('plutchikModel.analyze', () => {
+  it('describes joy and disgust without changing the historical dyad identity', () => {
+    expect(e.morbidness.components?.slice().sort()).toEqual(['disgust', 'joy'])
+    for (const pair of [['joy', 'disgust'], ['disgust', 'joy']]) {
+      expect(analyze(pair)).toMatchObject([{
+        id: 'morbidness',
+        label: { en: 'joy mixed with disgust', ro: 'bucurie amestecată cu dezgust' },
+      }])
+    }
+    expect(analyze(['joy', 'trust'])[0].label).toEqual({ en: 'love', ro: 'iubire' })
+  })
+
   it('returns empty array for no selections', () => {
     expect(analyze([])).toEqual([])
   })

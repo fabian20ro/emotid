@@ -5473,3 +5473,16 @@ cases and 48 serial repeats without retries. Includes EN/RO light/dark,
 Back/Forward, cancellation, journal reload, large history and Google previews.
 Entry gzip 49863 -> 49869 bytes; initial gzip 110209 -> 110215; total assets
 956092 -> 956438. Next: verify deployment, then reassess B separately.
+
+### [2026-12-25] Descriptive Plutchik wording (review B)
+
+Pages 51776393264 deployed 89f0656 (#118); smoke and 72/72 live cases passed.
+Red: 1 unit and 16 browser failures. Changed only the EN/RO catalog labels
+for joy + disgust. Stable dyad ID, historical rows untouched, Google templates
+and udm=50 unchanged. Tested both orders, language switch, summary, detail,
+reload and stored data equality. Checked narrow EN light and RO dark captures.
+An initial Word Ladder timeout passed in isolation and on the complete rerun
+(VITEST_MAX_WORKERS=4 npm run check, 1087 tests). Strict spec types passed,
+318 production browser cases and 48 serial repeats passed without retries.
+Entry gzip 49869 -> 49874, initial gzip 110215 -> 110220, assets 956438 -> 956469.
+Next: verify deployment, then align guided arrival Back/Forward (F).
