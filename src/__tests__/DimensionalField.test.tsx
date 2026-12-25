@@ -83,10 +83,32 @@ function setMobileMatchMedia(matches: boolean) {
 }
 
 describe('DimensionalField', () => {
+  it.each([true, false])('explains word-only journal capture only with a point and saving enabled (%s)', async saveSessions => {
+    render(
+      <LanguageProvider>
+        <ModelCheckInScreen route="affect" model={dimensionalModel} saveSessions={saveSessions} onBack={vi.fn()} onComplete={vi.fn()} />
+      </LanguageProvider>,
+    )
+    const hint = 'The journal keeps the words, not the point on the map.'
+    fireEvent.click(await screen.findByRole('button', { name: 'Sliders' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Use the midpoint' }))
+    expect(screen.queryByText(hint)).toBeNull()
+    const chip = screen.getAllByTestId(/^dimensional-suggestion-chip-/)[0]
+    fireEvent.click(chip)
+    const action = screen.getByRole('button', { name: 'Reflect on these words' })
+    expect(action).toHaveAccessibleDescription(saveSessions ? hint : '')
+    fireEvent.click(chip)
+    expect(screen.queryByText(hint)).toBeNull()
+    fireEvent.click(chip)
+    fireEvent.click(screen.getByRole('button', { name: 'Clear placement' }))
+    expect(screen.queryByText(hint)).toBeNull()
+    expect(action).not.toHaveAttribute('aria-describedby')
+  })
+
   it.each(['suggestion', 'slider', 'map'])('returns focus to the %s when removing a summary word', async target => {
     const { container } = render(
       <LanguageProvider>
-        <ModelCheckInScreen route="affect" model={dimensionalModel} onBack={vi.fn()} onComplete={vi.fn()} />
+        <ModelCheckInScreen route="affect" model={dimensionalModel} saveSessions onBack={vi.fn()} onComplete={vi.fn()} />
       </LanguageProvider>,
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Sliders' }))

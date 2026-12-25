@@ -273,6 +273,7 @@
     "lede": "How much energy do you have? How pleasant or unpleasant does this feel? A rough sense is enough.",
     "step": "You can continue without words",
     "keepObservation": "Keep just the observation",
+    "wordsOnly": "The journal keeps the words, not the point on the map.",
     "continue": "Reflect on these words"
   },
   "wordLadder": {

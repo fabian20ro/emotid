@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { openApp, pressTab, recordCounts, revealRecent } from './helpers'
 import { expectAccessibleTextContrast } from './contrast'
@@ -6,6 +6,15 @@ import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
 test.use({ viewport: { width: 320, height: 568 }, serviceWorkers: 'block' })
+
+async function exportSessions(page: Page, copy: typeof en) {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await click(copy.navigation.settings)
+  await click(copy.settingsScreen.privacy)
+  const downloaded = page.waitForEvent('download')
+  await click(copy.privacyData.export)
+  return JSON.parse(await readFile(await (await downloaded).path(), 'utf8')).sessions
+}
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   test(`summary removal returns visible focus: ${language} ${theme}`, async ({ page }) => {
@@ -117,6 +126,54 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     })
   }
 
+  for (const saveSessions of [true, false]) {
+    test(`map word-only capture save=${saveSessions}: ${language} ${theme}`, async ({ page }) => {
+      const copy = language === 'en' ? en : ro
+      const hint = language === 'en' ? 'The journal keeps the words, not the point on the map.'
+        : 'În jurnal rămân cuvintele, nu și punctul de pe hartă.'
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      const action = button(copy.affectMap.continue)
+      const note = page.getByText(hint, { exact: true })
+      await openApp(page, { language, theme, saveSessions })
+      await button(copy.today.placeFeeling).click()
+      await button(copy.dimensional.sliders).click()
+      await button(copy.dimensional.useCenter).click()
+      await expect(note).toHaveCount(0)
+      const chip = page.locator('.dimensional-suggestion-chip').first()
+      const word = await chip.innerText()
+      const position = await page.getByTestId('affect-readout').innerText()
+      await chip.press('Enter')
+      await expect(action).toHaveAccessibleDescription(saveSessions ? hint : '')
+      if (saveSessions) {
+        await expect(note).toBeInViewport({ ratio: 1 })
+        await expect(action).toBeInViewport({ ratio: 1 })
+      } else await expect(note).toHaveCount(0)
+      await action.click()
+      await expect(page.getByTestId('reflection-screen')).toContainText(word)
+      await button(copy.navigation.back).click()
+      await expect(chip).toHaveAttribute('aria-pressed', 'true')
+      await expect(action).toHaveAccessibleDescription(saveSessions ? hint : '')
+      await action.click()
+      await button(copy.reflectionScreen.done).click()
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      await page.reload()
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      if (!saveSessions) {
+        expect(await recordCounts(page)).toEqual([0, 0])
+        return
+      }
+      await button(copy.navigation.journal).click()
+      await page.locator('.journal-list button').click()
+      const detail = page.getByTestId('session-detail-screen')
+      await expect(detail).toContainText(word)
+      await expect(detail).not.toContainText(position)
+      const sessions = await exportSessions(page, copy)
+      expect(sessions).toHaveLength(1)
+      expect(sessions[0]).not.toHaveProperty('placement')
+      expect(sessions[0].results[0].label[language]).toBe(word)
+    })
+  }
+
   test(`explicit observation without a word: ${language} ${theme}`, async ({ page }) => {
     const copy = language === 'en' ? en : ro
     const t = copy.dimensional
@@ -149,13 +206,9 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     const detail = page.getByTestId('session-detail-screen')
     await expect(detail).toContainText(copy.sessionDetail.relationship.affectObservation)
     await expect(detail).toContainText(summary)
-    await button(copy.navigation.settings).click()
-    await button(copy.settingsScreen.privacy).click()
-    const downloaded = page.waitForEvent('download')
-    await button(copy.privacyData.export).click()
-    const data = JSON.parse(await readFile(await (await downloaded).path(), 'utf8'))
-    expect(data.sessions[0].outcome).toBeUndefined()
-    expect(data.sessions).toMatchObject([{ placement: { valence: 0, arousal: 0.2 },
+    const sessions = await exportSessions(page, copy)
+    expect(sessions[0].outcome).toBeUndefined()
+    expect(sessions).toMatchObject([{ placement: { valence: 0, arousal: 0.2 },
       results: [], selections: [], crisisTier: 'none' }])
   })
 

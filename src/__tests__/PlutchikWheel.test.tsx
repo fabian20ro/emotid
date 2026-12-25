@@ -31,7 +31,7 @@ describe('PlutchikWheel', () => {
   it('returns focus from each removed summary button to its unpressed wheel option', async () => {
     const { container } = render(
       <LanguageProvider>
-        <ModelCheckInScreen route="plutchik" model={plutchikModel} onBack={vi.fn()} onComplete={vi.fn()} />
+        <ModelCheckInScreen route="plutchik" model={plutchikModel} saveSessions onBack={vi.fn()} onComplete={vi.fn()} />
       </LanguageProvider>,
     )
     const joy = await screen.findByTestId('plutchik-emotion-joy')
@@ -51,7 +51,7 @@ describe('PlutchikWheel', () => {
   it('previews every interpretation and removes stale ones when the pair changes', async () => {
     render(
       <LanguageProvider>
-        <ModelCheckInScreen route="plutchik" model={plutchikModel} onBack={vi.fn()} onComplete={vi.fn()} />
+        <ModelCheckInScreen route="plutchik" model={plutchikModel} saveSessions onBack={vi.fn()} onComplete={vi.fn()} />
       </LanguageProvider>,
     )
     fireEvent.click(await screen.findByTestId('plutchik-emotion-trust'))

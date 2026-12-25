@@ -444,7 +444,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .plutchik-emotion { position: static; transform: none; width: 100%; min-height: 48px; font-size: 14px; }
 }
 .plutchik-combination { margin-top: 12px; padding: 12px; border-left: 4px solid var(--teal); background: var(--teal-soft); color: var(--ink); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
-.checkin-screen-plutchik .route-completion { scroll-margin-block-end: 12px; }
+.route-completion { scroll-margin-block-end: 12px; }
 .plutchik-combination > span { width: 100%; }
 .plutchik-combination ul { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 16px; font-weight: 700; }
 

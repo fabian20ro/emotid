@@ -5552,3 +5552,21 @@ Passed npm run check (1108 tests), strict Playwright spec types, 244 production
 browser cases and 40 serial repeats without retries (Chromium/WebKit,
 EN/RO light/dark). Entry gzip 48224 -> 48231, initial 108570 -> 108577,
 assets 956799 -> 957047. No budget changes.
+
+### [2026-12-25] Cross-review after #124
+
+Pages 51840782005 (91ba5d0), deployed smoke and 72/72 live regressions passed.
+Four AI reviewers scored 12 proposals. Local browser probes and code checks
+in docs/cross-review-124.md. B and I tied at 9/10. Analysis only.
+
+### [2026-12-25] #125 Descriptive Plutchik blend and map disclosure (B + I)
+
+Red on #124: 2 unit and 24 browser cases. Preserve the aggression ID and
+describe anger mixed with anticipation in both languages. Canonical display
+updates past entries without rewriting storage. Google preview and URL use
+the new name in the unchanged template with udm=50. Explain word-only capture
+only with a point, selected words and saving enabled. Shared scroll margin
+keeps the action fully visible at 320x568. No history schema changes.
+Passed npm run check (1111 tests), strict Playwright spec types, 374 production
+cases and 64 serial repeats without retries, Chromium/WebKit EN/RO light/dark.
+Entry gzip 48231 -> 48280, initial 108577 -> 108626, assets 957047 -> 957387.
