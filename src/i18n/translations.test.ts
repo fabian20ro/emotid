@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import en from './en.json';
 import ro from './ro.json';
+import practice from './practice-contrasts.json';
 
 /**
  * Collects every `{word}` placeholder found in string values of a nested
@@ -65,11 +66,12 @@ describe('i18n integrity', () => {
           });
         };
         checkKeys(en, ro);
+        checkKeys(practice.en, practice.ro);
       });
 
       it('should expose the same template placeholders across languages', () => {
-        const enPlaceholders = collectPlaceholders(en);
-        const roPlaceholders = collectPlaceholders(ro);
+        const enPlaceholders = collectPlaceholders({ en, practice: practice.en });
+        const roPlaceholders = collectPlaceholders({ ro, practice: practice.ro });
 
         const onlyInEn = [...enPlaceholders].filter(p => !roPlaceholders.has(p));
         const onlyInRo = [...roPlaceholders].filter(p => !enPlaceholders.has(p));

@@ -5518,3 +5518,15 @@ cases and 40 serial repeats without retries, including EN/RO light/dark,
 old records, reload, Google previews, history scale and pattern eligibility.
 Entry gzip 49937 -> 49994, initial gzip 110283 -> 110340, assets 956664 -> 956781.
 Next: verify deployment, then move practice contrasts out of the entry (C).
+
+### [2026-12-25] #122 Practice contrasts (review C)
+
+Verified #121 (739aa74): Pages 51814961141, deployed smoke and 72/72 live.
+Two red startup dictionary tests. Moved all 20 unchanged strings into the
+existing lazy practice module; retained translation and copy checks.
+Entry gzip 49994 -> 48226, initial gzip 110340 -> 108572, practice gzip
+1954 -> 3932 (+210 combined), assets 956781 -> 956756. Same 49 precache
+entries: less startup JS, not a smaller compressed offline install.
+Passed npm run check (1101 tests), strict spec types, 52 production browser
+and 24 PWA cases without retries, including five steps EN/RO light/dark
+and first offline practice access after v2 activation in Chromium/WebKit.

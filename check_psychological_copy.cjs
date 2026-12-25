@@ -1,5 +1,6 @@
 const fs = require('fs')
 const path = require('path')
+const practice = require('./src/i18n/practice-contrasts.json')
 const {
   candidateWordLimits,
   countWords,
@@ -111,7 +112,7 @@ for (const [language, patterns] of [
   ['ro', forbiddenRomanian],
 ]) {
   const messages = JSON.parse(fs.readFileSync(path.join(root, `src/i18n/${language}.json`), 'utf8'))
-  for (const [key, value] of localizedStrings(messages)) {
+  for (const [key, value] of localizedStrings({ ...messages, practiceContrasts: practice[language] })) {
     for (const pattern of patterns) {
       if (pattern.test(value)) violations.push(`${language}.json:${key} matches ${pattern}`)
     }

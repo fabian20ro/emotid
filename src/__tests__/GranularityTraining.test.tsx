@@ -5,6 +5,8 @@ import { GranularityTraining } from '../components/GranularityTraining'
 import { LanguageProvider } from '../context/LanguageContext'
 import en from '../i18n/en.json'
 import ro from '../i18n/ro.json'
+import practiceContrasts from '../i18n/practice-contrasts.json'
+import { GRANULARITY_SETS } from '../data/granularity-triads'
 
 function renderTraining(props: Partial<React.ComponentProps<typeof GranularityTraining>> = {}) {
   const defaults: React.ComponentProps<typeof GranularityTraining> = {
@@ -41,6 +43,10 @@ describe('GranularityTraining', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: en.granularity.prompt })).toHaveFocus())
   })
   for (const [language, copy] of [['en', en], ['ro', ro]] as const) {
+    it(`keeps practice contrasts out of startup translations (${language})`, () => {
+      expect(copy.granularity).not.toHaveProperty('contrasts')
+    })
+
     it(`introduces comparison and the actual unsure option before answering (${language})`, () => {
       localStorage.setItem('emot-id-language', language)
       try {
@@ -60,7 +66,10 @@ describe('GranularityTraining', () => {
       localStorage.setItem('emot-id-language', language)
       const user = userEvent.setup()
       const { unmount } = renderTraining()
-      for (const contrast of Object.values(copy.granularity.contrasts)) {
+      const contrasts = practiceContrasts[language]
+      expect(Object.keys(contrasts).sort()).toEqual(GRANULARITY_SETS.map(set => set.id).sort())
+      for (const { id } of GRANULARITY_SETS) {
+        const contrast = contrasts[id as keyof typeof contrasts]
         expect(screen.getByText(contrast.meaning)).toBeInTheDocument()
         expect(screen.getByText(contrast.example)).toBeInTheDocument()
         await user.click(screen.getByRole('button', { name: copy.granularity.notSure }))

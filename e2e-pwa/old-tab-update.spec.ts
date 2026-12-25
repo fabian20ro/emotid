@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { observeWaitingUpdate, waitForObservedActivation, waitForServiceWorkerControl } from './lifecycle'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
+import contrasts from '../src/i18n/practice-contrasts.json' with { type: 'json' }
 
 async function lazyBuild(version: 'v1' | 'v2') {
   const root = `.pwa-test-builds/${version}`
@@ -206,6 +207,13 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       await expect(reopened.getByTestId('words-screen')).toBeVisible()
       expect(responses.some((response) => response.tab === 'updated' && response.path === next.path && response.status === 200 && response.fromWorker)).toBe(true)
       await reopened.getByRole('button', { name: copy.navigation.back, exact: true }).click()
+      if (offline) {
+        await reopened.getByTestId('explore-practice').click()
+        const firstContrast = contrasts[language]['anxiety-scale']
+        await expect(reopened.getByText(firstContrast.meaning)).toBeVisible()
+        await expect(reopened.getByText(firstContrast.example)).toBeVisible()
+        await reopened.getByRole('button', { name: copy.navigation.back, exact: true }).click()
+      }
       const exported = await exportData(reopened, copy)
       expect(exported.sessions).toEqual(before.sessions)
       expect(exported.preferences).toEqual(before.preferences)

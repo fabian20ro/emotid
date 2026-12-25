@@ -75,28 +75,6 @@
     "backMapLabel": "Back of body"
   },
   "granularity": {
-    "contrasts": {
-      "anxiety-scale": {
-        "meaning": "Anxiety can be a broad unease about what might happen. Apprehension often points to a particular event you are uneasy about. Fear can feel more immediate, around a perceived threat. These words overlap; they are not a fixed intensity ladder.",
-        "example": "Before a meeting, you might call the uncertain waiting anxiety or apprehension; a sudden threatening shout might bring fear."
-      },
-      "anger-scale": {
-        "meaning": "Annoyance often names irritation. Anger can be a stronger response to frustration or a crossed boundary. Rage usually names very intense anger. The word describes a feeling, not permission or a prediction to act.",
-        "example": "Repeated interruptions might feel annoying, unfair treatment might bring anger, and an overwhelming surge might feel like rage."
-      },
-      "sadness-scale": {
-        "meaning": "Sadness can accompany disappointment or loss. Grief often centers on a meaningful loss. Despair can include a sense that nothing will improve. They are not stages everyone goes through, and duration alone does not decide the word.",
-        "example": "A canceled visit might bring sadness; missing someone who has died may be grief. Despair names felt hopelessness, not a fact about the future."
-      },
-      "self-evaluation": {
-        "meaning": "Guilt often focuses on something you did or believe you should have done. Shame can turn that judgment toward your whole self. Remorse can add sorrow about harm and a wish to repair it. Feeling guilty does not prove responsibility.",
-        "example": "After a harsh remark: 'I wish I had not said that' may be guilt; 'I am awful' may be shame; wanting to acknowledge the hurt may involve remorse."
-      },
-      "future-orientation": {
-        "meaning": "Interest draws your attention to something. Curiosity adds a wish to explore or understand. Anticipation looks ahead to an expected event and may feel pleasant, uneasy, or mixed. These can happen together.",
-        "example": "A new subject catches your interest; asking how it works expresses curiosity; waiting for the next class may bring anticipation."
-      }
-    },
     "eyebrow": "Word practice",
     "title": "Notice the difference",
     "lede": "Compare the words. Choose what feels closest or “Not sure yet”.",
