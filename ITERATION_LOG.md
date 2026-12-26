@@ -5599,3 +5599,15 @@ Red: 4 unit + 16 browser failures. Green: npm run check (1114 tests),
 strict spec types, 484 production Playwright cases without retries, including
 EN/RO light/dark, Chromium/WebKit, reload, history, export and Google consent.
 Entry gzip 48268 -> 48347, initial 108614 -> 108693, assets 957524 -> 958058.
+
+### [2026-12-26] #128 Map scroll, drag and marker focus (B + I)
+
+#127 c5bb105: Pages 51901932057 and smoke green, 72/72 live.
+Red: 3 unit and 17 browser failures. Touch waits for a confirmed tap.
+Keyboard removal returns focus to the map only if the marker disappears.
+Mouse testing found an 83px shift under the pointer in Chromium; suppress
+suggestion scrolling for drag updates. No placement or history format changes.
+Passed npm run check (1117 tests), strict spec types, 357 production browser
+cases and 51 focused repeats without retries, EN/RO light/dark. Native CDP
+scroll Chromium only; both engines cover synthetic cancel, tap, mouse and keys.
+Entry gzip 48347 -> 48352, initial 108693 -> 108698, assets 958058 -> 958198.

@@ -83,6 +83,30 @@ function setMobileMatchMedia(matches: boolean) {
 }
 
 describe('DimensionalField', () => {
+  it('ignores touch movement before cancellation but accepts a confirmed tap', () => {
+    renderField({ progressive: true })
+    const map = screen.getByRole('group', { name: 'Energy and pleasantness map' })
+    fireEvent.pointerMove(map, { pointerType: 'touch', buttons: 1, clientX: 120, clientY: 165 })
+    fireEvent.pointerCancel(map, { pointerType: 'touch' })
+    expect(screen.queryByTestId('affect-readout')).toBeNull()
+    fireEvent.click(map, { clientX: 120, clientY: 165 })
+    expect(screen.getByTestId('affect-readout')).toBeVisible()
+  })
+
+  it.each(['Enter', ' '])('hands focus to the map only when %s removes the marker', key => {
+    const { onDeselect } = renderField({ progressive: true, selections: [mockEmotions[0]] })
+    const map = screen.getByRole('group', { name: 'Energy and pleasantness map' })
+    const marker = screen.getByRole('button', { name: 'happy' })
+    marker.focus()
+    fireEvent.keyDown(marker, { key })
+    expect(onDeselect).toHaveBeenCalledOnce()
+    expect(map).toHaveFocus()
+    fireEvent.keyDown(map, { key: 'ArrowRight' })
+    marker.focus()
+    fireEvent.keyDown(marker, { key })
+    expect(marker).toHaveFocus()
+  })
+
   it.each([true, false])('explains word-only journal capture only with a point and saving enabled (%s)', async saveSessions => {
     render(
       <LanguageProvider>

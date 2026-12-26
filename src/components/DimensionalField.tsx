@@ -101,11 +101,17 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
     ? findNearest(placement.valence, placement.arousal, emotionMap, 3)
     : [], [placement, emotionMap])
   const suggestionTrayRef = useRef<HTMLDivElement>(null)
+  const dragPlacement = useRef(false)
   const suggestedIds = useMemo(() => new Set(suggestions.map((suggestion) => suggestion.id)), [suggestions])
-  const dots = markers.filter(({ emotion }) =>
-    !progressive || selectedIds.has(emotion.id) || suggestedIds.has(emotion.id))
+  const visibleWithoutSelection = (id: string) => !progressive || suggestedIds.has(id)
+  const dots = markers.filter(({ emotion }) => selectedIds.has(emotion.id) || visibleWithoutSelection(emotion.id))
 
   useEffect(() => {
+    // Scrolling mid-drag changes the map coordinates under the pointer.
+    if (dragPlacement.current) {
+      dragPlacement.current = false
+      return
+    }
     if (sliders || suggestions.length === 0) return
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
     suggestionTrayRef.current?.scrollIntoView?.({ block: 'nearest', behavior })
@@ -236,7 +242,11 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
             onClick={handleFieldClick}
             onKeyDown={handleFieldKeyDown}
             onPointerMove={(event) => {
-              if (event.buttons === 1) placeFromClientPoint(event.clientX, event.clientY)
+              // Touch moves can precede a scroll cancellation. Only a tap commits.
+              if (event.pointerType !== 'touch' && event.buttons === 1) {
+                dragPlacement.current = true
+                placeFromClientPoint(event.clientX, event.clientY)
+              }
             }}
             style={{ cursor: 'crosshair' }}
           >
@@ -328,6 +338,7 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault()
                     e.stopPropagation()
+                    if (isSelected && !visibleWithoutSelection(emotion.id)) svgRef.current?.focus()
                     handleSuggestionClick(emotion)
                   }
                 }}

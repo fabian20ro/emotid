@@ -1,0 +1,83 @@
+import { expect, test } from '@playwright/test'
+import { openApp, pressTab } from './helpers'
+import en from '../src/i18n/en.json' with { type: 'json' }
+import ro from '../src/i18n/ro.json' with { type: 'json' }
+
+test.use({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce', serviceWorkers: 'block' })
+
+for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  const copy = language === 'en' ? en : ro
+  const key = theme === 'light' ? 'Enter' : 'Space'
+
+  test(`marker focus follows visibility on ${key}: ${language}/${theme}`, async ({ page }) => {
+    await openApp(page, { language, theme })
+    await page.getByRole('button', { name: copy.today.placeFeeling, exact: true }).click()
+    const map = page.locator('#placement-map')
+    await map.press('ArrowRight')
+    await pressTab(page)
+    const marker = map.getByRole('button').first()
+    await expect(marker).toBeFocused()
+    await page.keyboard.press(key)
+    await expect(marker).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press(key)
+    await expect(marker).toHaveAttribute('aria-pressed', 'false')
+    await expect(marker).toBeFocused()
+    await page.keyboard.press(key)
+    await page.getByRole('button', { name: copy.dimensional.clearPlacement }).click()
+    await pressTab(page)
+    await expect(marker).toBeFocused()
+    await page.keyboard.press(key)
+    await expect(marker).toHaveCount(0)
+    await expect(map).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await expect(page.getByTestId('affect-readout')).toContainText(copy.dimensional.readoutMoreEnergy)
+  })
+
+  test(`touch cancel preserves placement, tap and mouse drag still work: ${language}/${theme}`, async ({ page }) => {
+    await openApp(page, { language, theme })
+    await page.getByRole('button', { name: copy.today.placeFeeling, exact: true }).click()
+    const map = page.locator('#placement-map')
+    const readout = page.getByTestId('affect-readout')
+    const cancel = async () => {
+      const point = { pointerType: 'touch', buttons: 1, clientX: 120, clientY: 100 }
+      await map.dispatchEvent('pointerdown', point)
+      await map.dispatchEvent('pointermove', { ...point, clientY: 95 })
+      await map.dispatchEvent('pointercancel', { ...point, buttons: 0 })
+    }
+    await cancel()
+    await expect(readout).toHaveCount(0)
+    await map.tap({ position: { x: 65, y: 200 } })
+    await expect(readout).toContainText(copy.dimensional.readoutLessEnergy)
+    const before = await readout.innerText()
+    await cancel()
+    await expect(readout).toHaveText(before)
+    await map.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    const box = (await map.boundingBox())!
+    await page.mouse.move(box.x + 120, box.y + 150)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 200, box.y + 65, { steps: 4 })
+    await expect(readout).toContainText(copy.dimensional.readoutMoreEnergy)
+    expect((await map.boundingBox())!.y).toBeCloseTo(box.y, 0)
+    await page.mouse.up()
+  })
+}
+
+test('native scroll starting inside the map does not place a point', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Native touch sequences require CDP')
+  await openApp(page)
+  await page.getByRole('button', { name: en.today.placeFeeling, exact: true }).click()
+  const map = page.locator('#placement-map')
+  const box = (await map.boundingBox())!
+  await map.evaluate(el => el.addEventListener('pointercancel', () => el.setAttribute('data-canceled', 'true'), { once: true }))
+  const client = await page.context().newCDPSession(page)
+  for (const dy of [0, 4, 8, 16, 30, 55, 80, 100]) {
+    await client.send('Input.dispatchTouchEvent', {
+      type: dy ? 'touchMove' : 'touchStart',
+      touchPoints: [{ x: 160, y: box.y + box.height * 0.65 - dy }],
+    })
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect(map).toHaveAttribute('data-canceled', 'true')
+  await expect(page.getByTestId('affect-readout')).toHaveCount(0)
+  await expect(page.getByTestId('dimensional-suggestion-tray')).toHaveCount(0)
+})
