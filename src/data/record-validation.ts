@@ -56,6 +56,7 @@ function isSession(value: unknown): value is Session {
     && crisisTiers.includes(String(value.crisisTier))
     && reflectionAnswers.includes(value.reflectionAnswer as undefined | string)
     && (value.explicitFit === undefined || (value.explicitFit === true && value.reflectionAnswer !== undefined))
+    && (value.categoricalNo === undefined || (value.categoricalNo === true && value.reflectionAnswer === 'no'))
     && interventionResponses.includes(value.interventionResponse as undefined | string)
     && entryRoutes.includes(value.entryRoute as undefined | string)
     && isOptionalString(value.selectedNeed)

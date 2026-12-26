@@ -5679,3 +5679,16 @@ strict spec types, 424 production Playwright cases without retries
 (Chromium/WebKit EN/RO light/dark), including focus, reload, journal
 and exported selection/result IDs and hierarchy.
 Entry gzip 48417 -> 48402, initial 108763 -> 108748, assets 958365 -> 958560.
+
+### [2026-12-26] #134 A + B: individual answers and summary counts
+
+#133 deployment and PWA smoke passed, 72/72 live regressions.
+Individual No/Nu now matches the rejection outcome. Preserve the wording
+of old answers via an optional marker on new individual refusals only.
+Group wording, answer IDs, eligibility and Google query unchanged.
+Today and Journal show +N whenever a results list exceeds three items.
+Red: 4 unit and 24 browser failures, then an inferred empty-selection
+case. Updated one remaining historical regex for a new answer.
+Green: npm run check (1127 tests), lint, strict spec types, 624 production
+Playwright cases without retries (Chromium/WebKit EN/RO light/dark).
+Entry gzip 48402 -> 48471, initial 108748 -> 108817, assets 958560 -> 958763.

@@ -10,6 +10,17 @@ const results = ['love', 'pride', 'tenderness', 'gratitude'].map((id) => ({
 }))
 const base = createSession(buildCheckInCompletion({ route: 'body', modelId: 'somatic', selections: [results[0]], results }))
 
+it('marks only new individual No answers and removes the marker on revision', () => {
+  const no = { reflectionAnswer: 'no' as const }
+  const individual = addReflectionDetail(base, { ...no, selectedResultIds: ['love'] })
+  expect(decodeSessions([individual])[0].categoricalNo).toBe(true)
+  expect(addReflectionDetail(base, no).categoricalNo).toBeUndefined()
+  expect(addReflectionDetail(base, { ...no, selectedResultIds: [] }).categoricalNo).toBeUndefined()
+  expect(addReflectionDetail(individual, {}).categoricalNo).toBeUndefined()
+  expect(addReflectionDetail(individual, { reflectionAnswer: 'yes' }).categoricalNo).toBeUndefined()
+  expect(() => decodeSessions([{ ...individual, reflectionAnswer: 'yes' }])).toThrow()
+})
+
 it('marks new group answers without changing single, named or legacy empty-selection records', () => {
   const answer = { reflectionAnswer: 'yes' as const }
   expect(addReflectionDetail(base, answer).explicitFit).toBe(true)

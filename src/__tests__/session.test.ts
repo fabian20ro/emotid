@@ -137,7 +137,13 @@ describe('session mapping', () => {
       })),
     }
     expect(getSessionResultHeading(fourResults, 'en', 'Suggested result: {result}', 'Initial choice: {result}'))
-      .toBe('Suggested result: one, two, three')
+      .toBe('Suggested result: one, two, three +1')
+    for (const reflectionAnswer of ['yes', 'partly', undefined] as const) {
+      expect(getSessionResultHeading({ ...fourResults, reflectionAnswer }, 'en', '', ''))
+        .toBe('one, two, three +1')
+    }
+    expect(getSessionResultHeading({ ...fourResults, selectedResultIds: [] }, 'en', '{result}', ''))
+      .toBe('one, two, three +1')
     const group = { ...fourResults, reflectionAnswer: 'partly' as const }
     expect(getSessionResultHeading({ ...named, results: fourResults.results }, 'en', '', ''))
       .toBe('one, two, three +1')
