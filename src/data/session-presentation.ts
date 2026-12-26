@@ -45,8 +45,7 @@ export function getSessionResultHeading(
     .map((item) => getEmotionDisplayLabel(item, language, session.entryRoute))
     .join(', ')
   const relationship = getDetailRelationship(session)
-  const showCount = relationship === 'groupPartial' || session.entryRoute === 'words'
-  if (showCount && results.length > visible.length) {
+  if (results.length > visible.length) {
     result += ` +${results.length - visible.length}`
   }
   return relationship === 'rejected'

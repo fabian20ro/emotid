@@ -17,7 +17,8 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     const rows = page.locator('.journal-list button')
     const detail = page.getByTestId('session-detail-screen')
     // Fixture rows 2 and 4 predate group prompts; row 3 has automatic checkbox fit.
-    for (const [index, answer] of [[2, t.yes], [4, t.no], [3, null]] as const) {
+    const oldNo = language === 'ro' ? 'Nu prea' : 'Not really'
+    for (const [index, answer] of [[2, t.yes], [4, oldNo], [3, null]] as const) {
       await expect(rows).toHaveCount(5)
       await rows.nth(index).click()
       await expect(detail).toBeVisible()
@@ -31,14 +32,22 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
   for (const answer of ['yes', 'no'] as const) {
     test(`group answer ${answer} survives reload (${language}/${theme})`, async ({ page }) => {
       await openChestWarmthSuggestions(page, language, theme)
+      const words = await page.locator('.result-choice strong').allTextContents()
+      expect(words).toHaveLength(4)
+      const preview = words.slice(0, 3).join(', ') + ' +1'
       const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
       await click(t.groupAnswers[answer])
       await click(answer === 'no' ? t.finishWithoutLabel : t.done)
-      await expect(page.getByTestId('today-screen')).toBeVisible()
+      await revealRecent(page)
+      await expect(page.locator('.recent-thread strong')).toContainText(preview)
       await page.reload()
       await click(copy.navigation.journal)
-      await page.locator('.journal-list button').click()
+      const row = page.locator('.journal-list button')
+      await expect(row.locator('strong')).toContainText(preview)
+      await expect(row).toHaveAccessibleName(/\+1/)
+      await row.click()
       const detail = page.getByTestId('session-detail-screen')
+      await expect(detail.getByText(words.join(', '), { exact: true })).toBeVisible()
       await expect(detail.getByText(copy.sessionDetail.groupFit, { exact: true })).toBeVisible()
       await expect(detail.getByText(t.groupAnswers[answer], { exact: true })).toBeVisible()
       await expect(detail.getByText(t[answer], { exact: true })).toHaveCount(0)
