@@ -7,6 +7,7 @@ import { BodyCompassScreen } from '../screens/BodyCompassScreen'
 import { LanguageProvider } from '../context/LanguageContext'
 import type { AnalysisResult, BaseEmotion } from '../models/types'
 import { somaticModel } from '../models/somatic'
+import { CheckInDraftContext, createCheckInDraft } from '../features/check-in/workflow/draft'
 
 function renderScreen(saveSessions = true) {
   const onBack = vi.fn()
@@ -35,7 +36,7 @@ async function chooseChest(user: ReturnType<typeof userEvent.setup>) {
 describe('BodyCompassScreen', () => {
   beforeEach(() => window.localStorage.clear())
 
-  it('moves focus to the empty result and back to analysis without completing', async () => {
+  it('moves focus from the empty result to editing without completing', async () => {
     const user = userEvent.setup()
     const { onComplete } = renderScreen()
     await chooseChest(user)
@@ -44,8 +45,48 @@ describe('BodyCompassScreen', () => {
     await user.click(screen.getByRole('button', { name: 'See what might fit' }))
     expect(screen.getByRole('heading', { name: 'No suggested word this time' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Change the sensations' }))
-    expect(screen.getByRole('button', { name: 'See what might fit' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Edit Chest' })).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('button', { name: 'Pressure', pressed: true })).toBeVisible()
     expect(onComplete).not.toHaveBeenCalled()
+  })
+
+  it('restores List only within the same draft without treating it as a signal edit', async () => {
+    const user = userEvent.setup()
+    const draft = { ...createCheckInDraft(), onEdit: vi.fn() }
+    const mount = () => render(
+      <LanguageProvider>
+        <CheckInDraftContext.Provider value={draft}>
+          <BodyCompassScreen model={somaticModel} saveSessions onBodyStepChange={vi.fn()} onBack={vi.fn()} onComplete={vi.fn()} />
+        </CheckInDraftContext.Provider>
+      </LanguageProvider>,
+    )
+    const first = mount()
+    await screen.findByTestId('bodymap-root')
+    draft.onEdit.mockClear()
+    await user.click(screen.getByRole('button', { name: 'List' }))
+    expect(draft.onEdit).not.toHaveBeenCalled()
+    first.unmount()
+    mount()
+    expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('prefers the active signal when revising multiple observations', async () => {
+    const user = userEvent.setup()
+    renderScreen()
+    const click = (name: string | RegExp) => user.click(screen.getByRole('button', { name }))
+    await click('List')
+    for (const [area, sensation] of [['Chest', 'Pressure'], ['Stomach / Gut', 'Numbness']]) {
+      await click(area)
+      await click(sensation)
+      await click(/^Mild/)
+    }
+    await click('Edit Stomach / Gut')
+    await click('Back')
+    await click('See what might fit')
+    expect(screen.getByRole('heading', { name: 'No suggested word this time' })).toHaveFocus()
+    await click('Change the sensations')
+    expect(screen.getByRole('button', { name: 'Edit Stomach / Gut' })).toHaveFocus()
   })
 
   it('marks the saved intensity only for the matching area and sensation', async () => {
