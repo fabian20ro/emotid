@@ -134,15 +134,34 @@ describe('ChainAnalysis', () => {
     expect(props.onClearAll).not.toHaveBeenCalled()
   })
 
-  it('locks the submitted fields while saving and restores them after failure', async () => {
+  it('describes only the three optional fields without renaming them', () => {
+    renderChain()
+    const situation = screen.getByRole('textbox', { name: 'What happened?' })
+    expect(situation).toBeRequired()
+    expect(situation).not.toHaveAccessibleDescription()
+    for (const name of ['What did you notice?', 'What did you do?', 'What followed, or what might help next?']) {
+      const field = screen.getByRole('textbox', { name })
+      expect(field).not.toBeRequired()
+      expect(field).toHaveAccessibleDescription('Optional')
+    }
+  })
+
+  it.each([false, true])('restores the draft and only lost focus after failure (moved: %s)', async moved => {
     let reject!: (error: Error) => void
     const onSave = vi.fn(() => new Promise<void>((_, fail) => { reject = fail }))
     const user = userEvent.setup()
     renderChain({ onSave })
     await user.type(screen.getByLabelText('What happened?'), 'Snapshot')
-    await user.click(screen.getByRole('button', { name: 'Save reflection' }))
+    const save = screen.getByRole('button', { name: 'Save reflection' })
+    const back = screen.getByRole('button', { name: 'Back' })
+    await user.click(save)
     expect(screen.getAllByRole('textbox').every((input) => (input as HTMLTextAreaElement).disabled)).toBe(true)
+    // jsdom keeps focus on disabled controls, unlike Chromium.
+    back.focus()
+    if (!moved) back.blur()
+    expect(moved ? back : document.body).toHaveFocus()
     await act(async () => reject(new Error('retry later')))
+    expect(moved ? back : save).toHaveFocus()
     expect(screen.getByLabelText('What happened?')).toBeEnabled()
     expect(screen.getByLabelText('What happened?')).toHaveValue('Snapshot')
   })

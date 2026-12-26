@@ -86,17 +86,18 @@ export function ChainAnalysis({
   const hasDraft = Object.values(fields).some(Boolean)
   const [confirmOpen, setConfirmOpen] = useState<'delete' | 'discard' | null>(null)
   const savedHeading = useRef<HTMLHeadingElement>(null)
-  const wasSaved = useRef(saved)
+  const saveButton = useRef<HTMLButtonElement>(null)
+  const previousStatus = useRef(draft.status)
   useLayoutEffect(() => {
-    const justSaved = saved && !wasSaved.current
-    const withdrawn = !saved && wasSaved.current
-    wasSaved.current = saved
+    const previous = previousStatus.current
+    previousStatus.current = draft.status
     if (confirmOpen || document.activeElement !== document.body) return
-    if (justSaved) focusDestination(savedHeading.current)
-    if (withdrawn && !showEntries && !selectedId) {
+    if (previous === 'saving' && draft.status === 'error') focusDestination(saveButton.current)
+    if (previous !== 'saved' && saved) focusDestination(savedHeading.current)
+    if (previous === 'saved' && !saved && !showEntries && !selectedId) {
       focusDestination(headingRef.current?.querySelector<HTMLElement>('#screen-title') ?? null)
     }
-  }, [saved, confirmOpen, showEntries, selectedId])
+  }, [draft.status, saved, confirmOpen, showEntries, selectedId])
   const deleteDescription = hasDraft && !saving ? `${chainT.confirmBody} ${chainT.draftStays}` : chainT.confirmBody
   const [clearing, setClearing] = useState(false)
   const [clearError, setClearError] = useState(false)
@@ -174,10 +175,11 @@ export function ChainAnalysis({
         <form className="chain-form" onSubmit={(event) => { event.preventDefault(); void draft.save() }}>
           {FIELDS.map(({ id, required }) => (
             <label className="chain-field" key={id} htmlFor={`chain-${id}`}>
-              <span>{chainT[id]}{!required && <small>{chainT.optional}</small>}</span>
+              <span>{chainT[id]}{!required && <small id={`chain-${id}-optional`}>{chainT.optional}</small>}</span>
               <textarea
                 id={`chain-${id}`}
                 aria-label={chainT[id]}
+                aria-describedby={required ? undefined : `chain-${id}-optional`}
                 value={fields[id]}
                 required={required}
                 disabled={saving}
@@ -189,7 +191,7 @@ export function ChainAnalysis({
           ))}
           {draft.status === 'error' && <p className="guided-error" role="alert">{chainT.saveError}</p>}
           <p id="exercise-save-hint" className="muted text-sm m-0">{chainT.saveHint}</p>
-          <button type="submit" aria-describedby="exercise-save-hint" disabled={!canSave} className="primary-button guided-primary">
+          <button ref={saveButton} type="submit" aria-describedby="exercise-save-hint" disabled={!canSave} className="primary-button guided-primary">
             {saving ? chainT.saving : chainT.save}
           </button>
           {hasDraft && <button ref={discardTriggerRef} type="button" className="text-button danger-text inline-flex items-center justify-center gap-2" disabled={saving} onClick={() => setConfirmOpen('discard')}>
