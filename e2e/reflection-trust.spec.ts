@@ -23,7 +23,7 @@ test.describe('Reflection trust boundary', () => {
 
   test('rejection is saved before leaving with Back, without a final Done action', async ({ page }) => {
     await completeQuick(page, 'anxiety')
-    await page.getByRole('button', { name: 'Not really' }).click()
+    await page.getByRole('button', { name: 'No', exact: true }).click()
     await expect(page.getByTestId('session-save-status')).toHaveClass(/is-saved/)
     await page.getByRole('button', { name: 'Back', exact: true }).click()
     await page.getByRole('button', { name: 'Journal', exact: true }).click()
@@ -43,13 +43,13 @@ test.describe('Reflection trust boundary', () => {
     const id = await chip.getAttribute('data-testid')
     await chip.click()
     await page.getByTestId('affect-screen').getByRole('button', { name: 'Reflect on these words' }).click()
-    await page.getByRole('button', { name: 'Not really' }).click()
+    await page.getByRole('button', { name: 'No', exact: true }).click()
     await expect(page.getByTestId('session-save-status')).toHaveClass(/is-saved/)
     await page.getByRole('button', { name: 'Revise my selection' }).click()
     await expect(page.getByTestId('affect-readout')).toHaveText(readout!)
     await expect(page.getByTestId(id!)).toHaveAttribute('aria-pressed', 'true')
     await page.getByTestId('affect-screen').getByRole('button', { name: 'Reflect on these words' }).click()
-    await expect(page.getByRole('button', { name: 'Not really' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: 'No', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: 'Finish without confirming this label' }).click()
     await page.getByRole('button', { name: 'Journal', exact: true }).click()
     await expect(page.getByRole('button', { name: /open reflection:/i })).toHaveCount(1)
@@ -76,7 +76,7 @@ test.describe('Reflection trust boundary', () => {
     await completeQuick(page, 'anxiety')
     await expect(page.getByRole('button', { name: 'grounding', exact: true })).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Not really' }).click()
+    await page.getByRole('button', { name: 'No', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'The result does not fit' })).toBeVisible()
     await expect(page.getByRole('group', { name: 'What might help most right now?' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Try one small step' })).toHaveCount(0)
@@ -86,7 +86,7 @@ test.describe('Reflection trust boundary', () => {
     await expect(page.getByTestId('today-screen')).toBeVisible()
     await page.getByRole('button', { name: 'Journal', exact: true }).click()
     await page.getByRole('button', { name: /open reflection: initial choice: anxiety/i }).click()
-    await expect(page.getByTestId('session-detail-screen')).toContainText(/not really/i)
+    await expect(page.getByTestId('session-detail-screen').getByText('No', { exact: true })).toBeVisible()
     await expect(page.getByTestId('session-detail-screen')).not.toContainText('grounding')
   })
 
@@ -152,7 +152,7 @@ test.describe('Reflection trust boundary', () => {
     await page.getByRole('button', { name: 'Înapoi' }).click()
     await page.getByTestId('quick-feeling-anxiety').click()
     await page.getByTestId('quick-continue').click()
-    await page.getByRole('button', { name: 'Nu prea' }).click()
+    await page.getByRole('button', { name: 'Nu', exact: true }).click()
 
     const panel = page.locator('.mismatch-panel')
     await expect(panel).toContainText('Rezultatul nu se potrivește')
@@ -171,7 +171,7 @@ test.describe('Reflection trust boundary', () => {
       settings: 'Settings',
       languageButton: 'EN',
       back: 'Back',
-      reject: 'Not really',
+      reject: 'No',
       finish: 'Finish without confirming this label',
       journal: 'Journal',
       heading: 'Initial choice: anxiety',
@@ -184,7 +184,7 @@ test.describe('Reflection trust boundary', () => {
       settings: 'Settings',
       languageButton: 'EN',
       back: 'Back',
-      reject: 'Not really',
+      reject: 'No',
       finish: 'Finish without confirming this label',
       journal: 'Journal',
       heading: 'Initial choice: anxiety',
@@ -197,7 +197,7 @@ test.describe('Reflection trust boundary', () => {
       settings: 'Settings',
       languageButton: 'RO',
       back: 'Înapoi',
-      reject: 'Nu prea',
+      reject: 'Nu',
       finish: 'Încheie fără să confirmi această etichetă',
       journal: 'Jurnal',
       heading: 'Alegerea inițială: anxietate',
@@ -210,7 +210,7 @@ test.describe('Reflection trust boundary', () => {
       settings: 'Settings',
       languageButton: 'RO',
       back: 'Înapoi',
-      reject: 'Nu prea',
+      reject: 'Nu',
       finish: 'Încheie fără să confirmi această etichetă',
       journal: 'Jurnal',
       heading: 'Alegerea inițială: anxietate',
@@ -226,7 +226,9 @@ test.describe('Reflection trust boundary', () => {
       await page.getByRole('button', { name: scenario.back }).click()
       await page.getByTestId('quick-feeling-anxiety').click()
       await page.getByTestId('quick-continue').click()
-      await page.getByRole('button', { name: scenario.reject }).click()
+      const answers = scenario.language === 'ro' ? ['Da', 'Parțial', 'Nu'] : ['Yes', 'Partly', 'No']
+      for (const name of answers) await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
+      await page.getByRole('button', { name: scenario.reject, exact: true }).click()
       const finish = page.getByRole('button', { name: scenario.finish })
       await finish.scrollIntoViewIfNeeded()
       await expect(finish).toBeInViewport()
@@ -240,6 +242,7 @@ test.describe('Reflection trust boundary', () => {
       await expect(page.getByText(scenario.relationship, { exact: true })).toBeVisible()
       await page.getByRole('button', { name: new RegExp(scenario.heading, 'i') }).click()
       await expect(page.getByText(scenario.detailRelationship)).toBeVisible()
+      await expect(page.getByText(scenario.reject, { exact: true })).toBeVisible()
     })
   }
 })

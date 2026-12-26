@@ -18,6 +18,7 @@ export interface Session {
   crisisTier: CrisisTier
   reflectionAnswer?: 'yes' | 'partly' | 'no'
   explicitFit?: true
+  categoricalNo?: true
   interventionResponse?: 'better' | 'same' | 'worse'
   entryRoute?: 'quick' | 'body' | 'affect' | 'words' | 'plutchik'
   outcome?: 'body-observation'

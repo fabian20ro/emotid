@@ -265,9 +265,9 @@ describe('ReflectionScreen word ownership', () => {
     await user.click(answer('Done for now'))
     const checkLock = async () => {
       expect(word()).toBeDisabled()
-      expect(answer('Not really')).toBeDisabled()
+      expect(answer('No')).toBeDisabled()
       await user.click(word())
-      await user.click(answer('Not really'))
+      await user.click(answer('No'))
       expect(word()).toBeChecked()
       expect(answer('Yes')).toHaveAttribute('aria-pressed', 'true')
       expect(onFitChange).toHaveBeenCalledTimes(2)
@@ -872,7 +872,7 @@ describe('ReflectionScreen need selection', () => {
     const { onSave, onBack } = renderReflection([result('anxiety', 'rest')], { allowExternalAI: true })
 
     expect(screen.queryByRole('button', { name: need.en })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Not really' }))
+    await user.click(screen.getByRole('button', { name: 'No', exact: true }))
 
     expect(screen.getByRole('heading', { name: 'The result does not fit' })).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'What might help most right now?' })).not.toBeInTheDocument()
@@ -989,7 +989,7 @@ describe('ReflectionScreen need selection', () => {
     const user = userEvent.setup()
     renderReflection([result('anxietate', 'support')], { language: 'ro' })
 
-    await user.click(screen.getByRole('button', { name: 'Nu prea' }))
+    await user.click(screen.getByRole('button', { name: 'Nu', exact: true }))
     expect(screen.getByRole('heading', { name: 'Rezultatul nu se potrivește' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Încheie fără să confirmi această etichetă' })).toBeInTheDocument()
   })

@@ -40,12 +40,13 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
 
   const reflection = section('reflectionScreen')
   const groupAnswer = session.explicitFit && isSuggestionGroup(session, session.selectedResultIds)
-  const fitLabels = groupAnswer ? reflection.groupAnswers : reflection
   const relationship = getDetailRelationship(session)
   const resultTitle = relationship === 'groupPartial' ? t.originalSuggestions
     : relationship === 'rejected' && isNamedRoute(session.entryRoute) ? t.rejectedChoice
     : t.relationship[relationship]
-  const fit = getExplicitFit(session)
+  const answer = getExplicitFit(session)
+  const fit = answer && (groupAnswer ? reflection.groupAnswers[answer]
+    : answer === 'no' && !session.categoricalNo ? reflection.legacyNo : reflection[answer])
   const showPlutchikChoices = session.modelId === MODEL_IDS.PLUTCHIK &&
     session.selections.some(choice => !session.results.some(result => result.id === choice.emotionId))
   const displayLabel = (result: Session['results'][number]) => getEmotionDisplayLabel(result, language, session.entryRoute)
@@ -95,7 +96,7 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
             <dd><BodySignalList signals={bodySignals} /></dd>
           </div>
         )}
-        {fit && <div><dt>{groupAnswer || relationship === 'groupPartial' ? t.groupFit : t.fit}</dt><dd>{fitLabels[fit]}</dd></div>}
+        {fit && <div><dt>{groupAnswer || relationship === 'groupPartial' ? t.groupFit : t.fit}</dt><dd>{fit}</dd></div>}
         {choices.need && <div><dt>{t.need}</dt><dd>{choices.need}</dd></div>}
         {choices.step && <div><dt>{t.step}</dt><dd>{choices.step}</dd></div>}
       </dl>

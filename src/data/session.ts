@@ -36,11 +36,13 @@ export function createSession(input: CheckInCompletion, identity?: SessionIdenti
 }
 
 export function addReflectionDetail(session: Session, detail: ReflectionDetail): Session {
+  const group = isSuggestionGroup(session, detail.selectedResultIds)
   return {
     ...session,
     reflectionAnswer: detail.reflectionAnswer,
     // Mark explicit answers even without checkboxes; older group prompts used different wording.
-    explicitFit: detail.reflectionAnswer && (detail.selectedResultIds?.length || isSuggestionGroup(session, detail.selectedResultIds)) ? true : undefined,
+    explicitFit: detail.reflectionAnswer && (detail.selectedResultIds?.length || group) ? true : undefined,
+    categoricalNo: detail.reflectionAnswer === 'no' && !group && detail.selectedResultIds?.length !== 0 ? true : undefined,
     selectedResultIds: detail.selectedResultIds,
     selectedNeed: detail.selectedNeed,
     selectedNeedId: detail.selectedNeedId,
