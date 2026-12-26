@@ -55,7 +55,8 @@ export function useChainDraft(onSave: (entry: ChainAnalysisEntry) => Promise<voi
     }
   }
 
-  return { fields, status, savedId, setField, save, reset, clearSaved }
+  const hasDraft = Object.values(fields).some(Boolean)
+  return { fields, hasDraft, status, savedId, setField, save, reset, clearSaved }
 }
 
 export type ChainDraft = ReturnType<typeof useChainDraft>

@@ -166,6 +166,27 @@ describe('ChainAnalysis', () => {
     expect(screen.getByLabelText('What happened?')).toHaveValue('Snapshot')
   })
 
+  it('announces a delayed failure in the list without moving focus or revealing text', async () => {
+    const user = userEvent.setup()
+    let reject!: (error: Error) => void
+    renderChain({
+      entries: [{ id: 'old', timestamp: 1, version: 2, situation: 'Old', noticed: '', response: '', outcome: '' }],
+      onSave: () => new Promise<void>((_, fail) => { reject = fail }),
+    })
+    await user.type(screen.getByLabelText('What happened?'), 'Private draft')
+    await user.click(screen.getByRole('button', { name: 'Save reflection' }))
+    await user.click(screen.getByRole('button', { name: 'Read saved reflections' }))
+    const resume = screen.getByRole('button', { name: 'Continue this draft' })
+    resume.focus()
+    await act(async () => reject(new Error('abort')))
+    expect(screen.getByRole('alert')).toHaveTextContent('This reflection could not be saved')
+    expect(resume).toHaveFocus()
+    expect(document.body).not.toHaveTextContent('Private draft')
+    await user.click(resume)
+    expect(screen.getByLabelText('What happened?')).toHaveValue('Private draft')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+  })
+
   it('preserves the current draft when visiting saved reflections', async () => {
     const user = userEvent.setup()
     renderChain({ entries: [{ id: 'old', timestamp: 1, version: 2, situation: 'Old entry', noticed: '', response: '', outcome: '' }] })

@@ -76,14 +76,14 @@ export function ChainAnalysis({
     }
     focusDestination(headingRef.current?.querySelector<HTMLElement>('#screen-title') ?? null)
   }, [selectedId, selectedEntry, showEntries])
-  const { fields, savedId, reset } = draft
+  const { fields, hasDraft, savedId, reset } = draft
   useLayoutEffect(() => {
     if (!savedId || loading || historyError || entries.some(entry => entry.id === savedId)) return
     reset()
   }, [entries, savedId, loading, historyError, reset])
   const saved = draft.status === 'saved'
   const saving = draft.status === 'saving'
-  const hasDraft = Object.values(fields).some(Boolean)
+  const saveError = draft.status === 'error' && <p className="guided-error" role="alert">{chainT.saveError}</p>
   const [confirmOpen, setConfirmOpen] = useState<'delete' | 'discard' | null>(null)
   const savedHeading = useRef<HTMLHeadingElement>(null)
   const saveButton = useRef<HTMLButtonElement>(null)
@@ -168,6 +168,7 @@ export function ChainAnalysis({
         if (!showEntries) void verify?.()
         setShowEntries(!showEntries)
       }}>{showEntries ? (hasDraft ? chainT.resumeEntry : chainT.newEntry) : chainT.readEntries}</button>}
+      {showEntries && saveError}
       {historyError && <p role="alert">{section('journalScreen').exerciseErrorTitle}</p>}
       {showEntries && !loading && !historyError && entries.length === 0 && <p className="muted">{chainT.emptyEntries}</p>}
 
@@ -189,7 +190,7 @@ export function ChainAnalysis({
               />
             </label>
           ))}
-          {draft.status === 'error' && <p className="guided-error" role="alert">{chainT.saveError}</p>}
+          {saveError}
           <p id="exercise-save-hint" className="muted text-sm m-0">{chainT.saveHint}</p>
           <button ref={saveButton} type="submit" aria-describedby="exercise-save-hint" disabled={!canSave} className="primary-button guided-primary">
             {saving ? chainT.saving : chainT.save}
