@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { holdReads, releaseRead, waitForRead } from './held-reads'
-import { pressTab, suppressNotifications } from './helpers'
+import { completeQuick, openApp, pressTab, suppressNotifications } from './helpers'
 import { expect, test, type Page } from '@playwright/test'
 import { seedHistory } from '../e2e-performance/history-browser'
 import { makeHistoryFixture } from '../e2e-performance/history-fixtures'
@@ -127,6 +127,56 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       await expect(feedback).toHaveText(t.exportSuccess)
     })
   }
+}
+
+for (const notifications of [true, false]) for (const change of ['edit', 'reflection', 'exercise'] as const) {
+  test(`stale export after peer write: ${change} notifications=${notifications}`, async ({ page, context }) => {
+    const copy = notifications ? en : ro
+    const writer = await context.newPage()
+    await openApp(writer, notifications ? { language: 'en', theme: 'light' } : { language: 'ro', theme: 'dark' })
+    const click = (name: string) => writer.getByRole('button', { name, exact: true }).click()
+    const saved = () => expect(writer.getByTestId('session-save-status')).toHaveClass(/is-saved/)
+    if (change === 'edit') {
+      await completeQuick(writer)
+      await click(copy.reflectionScreen.yes)
+      await saved()
+    } else if (change === 'exercise') {
+      await click(copy.navigation.journal)
+      await click(copy.journalScreen.unpack)
+      await writer.locator('#chain-situation').fill('peer exercise')
+    }
+
+    if (!notifications) await suppressNotifications(page)
+    await page.goto('./')
+    await page.getByRole('button', { name: copy.navigation.settings, exact: true }).click()
+    await page.getByRole('button', { name: copy.settingsScreen.privacy, exact: true }).click()
+    const button = page.getByRole('button', { name: copy.privacyData.export, exact: true })
+    await expect(button).toBeEnabled()
+    await page.bringToFront()
+    await holdReads(page, change === 'exercise' ? 'emot-id-chain-analysis' : 'emot-id-sessions', 1)
+    let downloads = 0
+    page.on('download', () => downloads++)
+    await button.click()
+    await waitForRead(page)
+    if (change === 'exercise') {
+      await click(copy.chainAnalysis.save)
+      await expect(writer.getByRole('button', { name: copy.chainAnalysis.done, exact: true })).toBeVisible()
+    } else {
+      if (change === 'edit') await click(copy.reflectionScreen.no)
+      else await completeQuick(writer)
+      await saved()
+    }
+    await releaseRead(page)
+    await expect(page.getByRole('alert')).toHaveText(copy.privacyData.exportChanged)
+    expect(downloads).toBe(0)
+    const [file] = await Promise.all([page.waitForEvent('download'), button.click()])
+    const data = JSON.parse(await readFile(await file.path(), 'utf8'))
+    expect(downloads).toBe(1)
+    expect(data.chainEntries).toMatchObject(change === 'exercise' ? [{ situation: 'peer exercise' }] : [])
+    expect(data.sessions).toHaveLength(change === 'exercise' ? 0 : 1)
+    if (change === 'edit') expect(data.sessions[0].reflectionAnswer).toBe('no')
+    await expect(page.getByRole('status')).toHaveText(copy.privacyData.exportSuccess)
+  })
 }
 
 for (const notifications of [true, false]) for (const target of ['sessions', 'chainEntries', 'reset'] as const) {

@@ -211,20 +211,29 @@ export function createGuardedStore(database: string, records: string, canPut = (
     },
     async exportSnapshot() {
       await initialize()
-      // Capture the row set and its deletion marker under one lock. History
-      // refreshes can advance the tab's cached marker while export is pending.
-      let marker!: IDBRequest<string | undefined>
+      // Capture both markers with the rows. A history refresh can advance
+      // the tab's cached revisions while this export is still pending.
+      let snapshotDeletion!: IDBRequest<string | undefined>
+      let snapshotEdit!: IDBRequest<Edit | undefined>
       let snapshotEpoch: string | undefined
       const values = await transact<unknown[]>('readonly', (store, meta) => {
         snapshotEpoch = epoch
-        marker = meta.get(DELETION)
+        snapshotDeletion = meta.get(DELETION)
+        snapshotEdit = meta.get(EDIT)
         return store.getAll()
       })
-      const revision = marker.result
+      const deletionRevision = snapshotDeletion.result
+      const editRevision = snapshotEdit.result?.revision
       async function verify() {
         // transact also checks the persisted epoch, even without notifications.
-        const current = await transact('readonly', (_, meta) => meta.get(DELETION))
-        if (epoch !== snapshotEpoch || current !== revision) throw new StaleStorageError()
+        let currentEdit!: IDBRequest<Edit | undefined>
+        const currentDeletion = await transact('readonly', (_, meta) => {
+          currentEdit = meta.get(EDIT)
+          return meta.get(DELETION)
+        })
+        if (epoch !== snapshotEpoch || currentDeletion !== deletionRevision || currentEdit.result?.revision !== editRevision) {
+          throw new StaleStorageError()
+        }
       }
       return { values, verify }
     },
