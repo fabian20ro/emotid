@@ -55,6 +55,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   const [finishState, setFinishState] = useState<FinishState>('idle')
   const [saveOriginView, setSaveOriginView] = useState(requestedView)
   const [nextStepId, setNextStepId] = useDraftState('nextStepId', undefined)
+  const [stepCleared, setStepCleared] = useState(false)
   const screenRef = useRef<HTMLDivElement>(null)
   const stepButtonRef = useRef<HTMLButtonElement>(null)
   const doneRef = useRef<HTMLButtonElement>(null)
@@ -88,6 +89,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   }, [onBack, requestedView, view])
 
   useLayoutEffect(() => {
+    if (view === 'step') setStepCleared(false)
     if (finishState === 'error' && saveOriginView !== view) setFinishState('idle')
   }, [finishState, saveOriginView, view])
 
@@ -152,6 +154,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     const nextFit = fit === answer ? undefined : answer
     setFit(nextFit)
     if (nextFit === 'no') {
+      setStepCleared(false)
       setNextStepId(undefined)
       setSelectedNeedId(undefined)
     }
@@ -171,7 +174,10 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     if (selectedNeedId && !completion.results.some(result => result.needId === selectedNeedId && next.includes(result.id))) {
       setSelectedNeedId(undefined)
     }
-    setNextStepId(undefined)
+    if (nextStepId) {
+      setStepCleared(true)
+      setNextStepId(undefined)
+    }
     void onFitChange?.({ selectedResultIds: ids }).catch(() => {})
   }
 
@@ -270,16 +276,19 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   const finishDescription = [needDescription, pendingStep && 'pending-step'].filter(Boolean).join(' ')
   const stepButton = (
     <button ref={stepButtonRef} type="button" className="secondary-button" disabled={finishState === 'saving'}
-      aria-describedby={pendingStep ? 'pending-step' : undefined} onClick={() => onViewChange('step')}>
+      aria-describedby={pendingStep ? 'pending-step' : stepCleared ? 'cleared-step' : undefined}
+      onClick={() => onViewChange('step')}>
       {pendingStep ? t.reviewStep : t.nextStep}
     </button>
   )
   const finishActions = (
     <>
       {needPreview}
-      {pendingStep && (
+      {(pendingStep || stepCleared) && (
         <div className="pending-step">
-          <p id="pending-step">{t.pendingStep.replace('{step}', pendingStep)}</p>
+          {pendingStep
+            ? <p id="pending-step">{t.pendingStep.replace('{step}', pendingStep)}</p>
+            : <p id="cleared-step" role="status">{t.stepCleared}</p>}
           {stepButton}
         </div>
       )}
@@ -350,7 +359,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
           </fieldset>
         )}
 
-        {!pendingStep && stepButton}
+        {!pendingStep && !stepCleared && stepButton}
 
         {meanings.length > 0 && (
           <section className="meaning-block">
@@ -474,16 +483,15 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
               {completion.results.map((result, index) => (
                 <label key={result.id} className="result-choice">
                   <input type="checkbox" checked={!rejected && !!selectedResultIds?.includes(result.id)}
-                    aria-labelledby={`word-${index}`} aria-describedby={result.matchStrength ? `match-${index}` : undefined}
+                    aria-labelledby={`word-${index}`}
                     onChange={event => chooseResult(result.id, event.currentTarget.checked)} />
                   <strong id={`word-${index}`}>{displayLabel(result.label[language])}</strong>
-                  {result.matchStrength && <small id={`match-${index}`}>{result.matchStrength[language]}</small>}
                 </label>
               ))}
             </fieldset>
           ) : (
             <h2 className="emotion-heading" tabIndex={-1}>
-              {completion.results.map((result) => <span key={result.id}><i style={{ background: result.color }} />{displayLabel(result.label[language])}{result.matchStrength && <small>{result.matchStrength[language]}</small>}</span>)}
+              {completion.results.map((result) => <span key={result.id}><i style={{ background: result.color }} />{displayLabel(result.label[language])}</span>)}
             </h2>
           )}
           {!rejected && named && actions}

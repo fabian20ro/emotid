@@ -156,18 +156,28 @@ describe('ReflectionScreen word ownership', () => {
     renderReflection([result('love'), result('gratitude')], { route: 'body' })
     const user = userEvent.setup()
     const t = en.reflectionScreen
+    const notice = 'You changed the words, so the previous step was cleared.'
     await user.click(screen.getByRole('checkbox', { name: 'love' }))
+    expect(screen.queryByText(notice)).toBeNull()
     for (const name of [t.yes, t.exploreMore, t.nextStep, t.stepWrite, 'Back', 'Back', t.partly]) {
       await user.click(button(name))
     }
     expect(button(t.reviewStep)).toBeVisible()
-    if (action === 'change words') await user.click(screen.getByRole('checkbox', { name: 'gratitude' }))
-    else await user.click(button(t.no))
-    await user.click(button(t.yes))
+    if (action === 'change words') {
+      await user.click(screen.getByRole('checkbox', { name: 'gratitude' }))
+      expect(screen.getByText(notice)).toHaveAttribute('role', 'status')
+      expect(button(t.nextStep)).toHaveAccessibleDescription(notice)
+    } else {
+      await user.click(button(t.no))
+      expect(screen.queryByText(notice)).toBeNull()
+      await user.click(button(t.yes))
+      await user.click(button(t.exploreMore))
+    }
     expect(screen.queryByRole('button', { name: t.reviewStep })).not.toBeInTheDocument()
-    await user.click(button(t.exploreMore))
     await user.click(button(t.nextStep))
     expect(button(t.stepWrite)).toHaveAttribute('aria-pressed', 'false')
+    await user.click(button('Back'))
+    expect(screen.queryByText(notice)).toBeNull()
   })
 
   it.each([true, false])('keeps a need only while a checked source remains (saving: %s)', async saveSessions => {
@@ -946,16 +956,17 @@ describe('ReflectionScreen need selection', () => {
     expect(screen.getByText(/not a substitute for professional support/i)).toBeInTheDocument()
   })
 
-  it('shows qualitative match provenance for body-derived possibilities', () => {
+  it('does not present somatic scores as confidence in a word', () => {
     renderReflection([{
       ...result('grief'),
       matchStrength: { en: 'closer match', ro: 'potrivire mai apropiată' },
-    }])
+    }], { route: 'body' })
 
-    expect(screen.getByText('closer match')).toBeInTheDocument()
+    expect(screen.getByText('grief')).toBeVisible()
+    expect(screen.queryByText('closer match')).toBeNull()
   })
 
-  it('describes each suggestion separately after the acknowledgment', async () => {
+  it('keeps suggestions neutral and gated until acknowledgment', async () => {
     renderReflection([{
       ...result('grief'),
       matchStrength: { en: 'closer match', ro: 'potrivire mai apropiată' },
@@ -963,7 +974,8 @@ describe('ReflectionScreen need selection', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: en.reflectionScreen.acknowledge }))
     expect(screen.getByRole('group', { name: en.reflectionScreen.chooseWords })).toHaveFocus()
-    expect(screen.getByRole('checkbox', { name: 'grief' })).toHaveAccessibleDescription('closer match')
+    expect(screen.getByRole('checkbox', { name: 'grief' })).not.toHaveAccessibleDescription()
+    expect(screen.queryByText('closer match')).toBeNull()
     expect(screen.getByRole('checkbox', { name: 'sadness' })).not.toHaveAccessibleDescription()
   })
 
