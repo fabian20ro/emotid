@@ -5,6 +5,13 @@ export const JOURNAL_SUMMARY_MIN_ENTRIES = 3
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
 
+// Only vocabulary groups these paths. Matching labels alone can be homonyms.
+const vocabularyAliases = new Map([
+  ['overwhelmed_bad', 'overwhelmed'],
+  ['overwhelmed_fear', 'overwhelmed'],
+  ['disappointed_sad', 'disappointed_disg'],
+])
+
 export function getJournalSummary(sessions: readonly Session[], nowMs = Date.now()) {
   const words = new Map<string, { id: string; label: Session['results'][number]['label']; count: number }>()
   const regions = new Map<string, number>()
@@ -29,9 +36,10 @@ export function getJournalSummary(sessions: readonly Session[], nowMs = Date.now
     const recent = session.timestamp > nowMs - SEVEN_DAYS_MS && session.timestamp <= nowMs
     const previousTotal = valence.total
     for (const { id, label, valence: value } of results) {
-      const word = words.get(id)
+      const wordId = vocabularyAliases.get(id) ?? id
+      const word = words.get(wordId)
       if (word) word.count++
-      else words.set(id, { id, label, count: 1 })
+      else words.set(wordId, { id: wordId, label, count: 1 })
 
       if (value === undefined || !Number.isFinite(value)) continue
       if (session.timestamp > nowMs) nextChangeAt = Math.min(nextChangeAt, session.timestamp)

@@ -5570,3 +5570,13 @@ keeps the action fully visible at 320x568. No history schema changes.
 Passed npm run check (1111 tests), strict Playwright spec types, 374 production
 cases and 64 serial repeats without retries, Chromium/WebKit EN/RO light/dark.
 Entry gzip 48231 -> 48280, initial 108577 -> 108626, assets 957047 -> 957387.
+
+### [2026-12-26] #126 Journal vocabulary aliases (review C)
+
+Verified #125 (80263f1): Pages 51852577037, deployed smoke and 72/72 live.
+Red: 2 unit and 8 browser failures. Group only the approved Overwhelmed
+and Disappointed paths before ranking. Keep every eligible occurrence,
+original IDs, hierarchy paths, entry totals, valence and history intact.
+Passed npm run check (1113 tests), strict Playwright types, 290 production
+cases and 16 serial repeats without retries, Chromium/WebKit EN/RO light/dark.
+Entry gzip 48280 -> 48268, initial 108626 -> 108614, assets 957387 -> 957524.

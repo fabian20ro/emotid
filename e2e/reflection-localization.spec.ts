@@ -219,6 +219,59 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       selectedNeed: need, nextStep: copy.reflectionScreen.stepWrite, reflectionAnswer: 'yes' })
   })
 
+  test(`journal vocabulary groups aliases but preserves original paths (${language}/${theme})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await openApp(page, { language, theme })
+    const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+    const finish = async () => {
+      await click(copy.reflectionScreen.yes)
+      await click(copy.reflectionScreen.done)
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+    }
+    await completeQuick(page, 'overwhelmed')
+    await finish()
+    const paths = [
+      { id: 'overwhelmed_bad', en: ['Bad', 'Stressed', 'Overwhelmed'], ro: ['Rău', 'Stresat', 'Copleșit'] },
+      { id: 'overwhelmed_fear', en: ['Fearful', 'Anxious', 'Overwhelmed'], ro: ['Temător', 'Anxios', 'Copleșit'] },
+      { id: 'disappointed_sad', en: ['Sad', 'Hurt', 'Disappointed'], ro: ['Trist', 'Rănit', 'Dezamăgit'] },
+      { id: 'disappointed_disg', en: ['Disgusted', 'Disappointed'], ro: ['Dezgustat', 'Dezamăgit'] },
+    ]
+    for (const path of paths) {
+      await click(copy.navigation.explore)
+      await page.getByTestId('explore-words').click()
+      for (const word of path[language]) await chooseWordOption(page, word, language)
+      await click(copy.wordLadder.continueWith.replace('{word}', path[language].at(-1)!))
+      await finish()
+    }
+    const check = async (lang: 'en' | 'ro') => {
+      await expect(page.locator('.journal-stats strong')).toHaveText(['5', '2'])
+      await expect(page.locator('.pattern-words span')).toHaveText(lang === 'en'
+        ? ['Overwhelmed 3', 'Disappointed 2'] : ['copleșit 3', 'dezamăgit 2'])
+      await expect(page.locator('.journal-list button')).toHaveCount(5)
+    }
+    await click(copy.navigation.journal)
+    await check(language)
+    await switchLanguage(page, language, otherLanguage)
+    await check(otherLanguage)
+    await page.reload()
+    await click(other.navigation.journal)
+    await check(otherLanguage)
+    await click(other.navigation.settings)
+    await click(other.settingsScreen.privacy)
+    const downloaded = page.waitForEvent('download')
+    await click(other.privacyData.export)
+    const { sessions } = JSON.parse(await readFile(await (await downloaded).path(), 'utf8'))
+    expect(sessions).toHaveLength(5)
+    expect(sessions).toContainEqual(expect.objectContaining({ entryRoute: 'quick', results: [expect.objectContaining({ id: 'overwhelmed' })] }))
+    for (const { id, en, ro } of paths) {
+      const hierarchyPath = en.map((label, index) => ({ en: label, ro: ro[index] }))
+      expect(sessions).toContainEqual(expect.objectContaining({
+        entryRoute: 'words', selections: [expect.objectContaining({ emotionId: id })],
+        results: [expect.objectContaining({ id, hierarchyPath })],
+      }))
+    }
+  })
+
   test(`legacy details and Romanian count grammar remain readable (${language}/${theme})`, async ({ page }, testInfo) => {
     await openApp(page, { language, theme })
     await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
