@@ -43,6 +43,23 @@ async function stored(name: string, store: string) {
 }
 
 for (const [database, records] of [['emot-id-sessions', 'sessions'], ['emot-id-chain-analysis', 'entries']]) {
+  it.each(['create', 'update'] as const)(`${database}: export detects peer %s after history catches up`, async mode => {
+    const { createGuardedStore, StaleStorageError } = await import('../data/guarded-store')
+    const reader = createGuardedStore(database, records)
+    const writer = createGuardedStore(database, records)
+    if (mode === 'update') await writer.put('first', 1, undefined, 'create')
+    const snapshot = await reader.exportSnapshot()
+    await snapshot.verify()
+    await writer.put('first', 2, undefined, mode)
+    await reader.history.check()
+    const scans = vi.spyOn(IDBObjectStore.prototype, 'getAll')
+    await expect(snapshot.verify()).rejects.toBeInstanceOf(StaleStorageError)
+    expect(scans).not.toHaveBeenCalled()
+    const retry = await reader.exportSnapshot()
+    expect(retry.values).toEqual([2])
+    await retry.verify()
+  })
+
   it(`${database}: export snapshot rejects peer deletion even after a history refresh`, async () => {
     const { createGuardedStore, StaleStorageError } = await import('../data/guarded-store')
     const reader = createGuardedStore(database, records)

@@ -5611,3 +5611,15 @@ Passed npm run check (1117 tests), strict spec types, 357 production browser
 cases and 51 focused repeats without retries, EN/RO light/dark. Native CDP
 scroll Chromium only; both engines cover synthetic cancel, tap, mouse and keys.
 Entry gzip 48347 -> 48352, initial 108693 -> 108698, assets 958058 -> 958198.
+
+### [2026-12-26] #129 Reject exports superseded by peer writes (A)
+
+#128 d5bb27f: Pages 51909327814 and smoke green, 72/72 live.
+Capture the persisted edit revision with each collection and compare it
+alongside the deletion marker during post-serialization verification.
+No extra row scan, migration or cross-database atomicity guarantee.
+Red: 4 unit + 12 browser failures. Passed npm run check (1121 tests),
+strict spec types, 308 production Playwright cases and 36 focused repeats
+without retries. Two tabs, Chromium/WebKit, notifications on/off: edit,
+new reflection and exercise block stale download; retry exports current data.
+Entry gzip 48352 -> 48372, initial 108698 -> 108718, assets 958198 -> 958276.
