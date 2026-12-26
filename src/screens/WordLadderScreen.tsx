@@ -38,20 +38,22 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
   const selectionT = section('selectionBar')
   const model = useEmotionModel(emotionModel)
   const [path, setPath] = useDraftState('wordPath', [])
+  const [removedBranchIds, setRemovedBranchIds] = useDraftState('removedBranchIds', [])
   const [history, setHistory] = useDraftState('wordHistory', [])
   const [comparisonContext, setComparisonContext] = useDraftState('wordComparison', null)
   const [comparison, setComparison] = useState<BaseEmotion | null>(null)
   const [comparisonOpen, setComparisonOpen] = useState(false)
   const stopChoiceRef = useRef<HTMLButtonElement>(null)
+  const firstOptionRef = useRef<HTMLButtonElement>(null)
   const choseWord = useRef(false)
   const returnFocusId = useRef<string | undefined>(undefined)
 
   useLayoutEffect(() => {
     if (returnFocusId.current) {
-      focusDestination(document.getElementById(returnFocusId.current) ?? stopChoiceRef.current)
+      focusDestination(document.getElementById(returnFocusId.current) ?? stopChoiceRef.current ?? firstOptionRef.current)
       returnFocusId.current = undefined
     } else if (path.length > 0 || (choseWord.current && document.activeElement === document.body)) {
-      focusDestination(stopChoiceRef.current)
+      focusDestination(stopChoiceRef.current ?? firstOptionRef.current)
     }
     choseWord.current = false
   }, [path.length, model.selections.length])
@@ -84,6 +86,9 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
 
   const choosePathLevel = (index: number) => {
     const selected = path[index]
+    if (removedBranchIds.includes(selected.id)) {
+      setRemovedBranchIds(ids => ids.filter(id => id !== selected.id))
+    }
     prepareComparison(selected, history[index]?.emotions ?? [])
     model.handleBreadcrumbSelect(withNavigationPath(selected, path.slice(0, index + 1)))
     setHistory([])
@@ -103,6 +108,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
     const first = model.selections[0]
     returnFocusId.current = `word-option-${path[0]?.id ?? first.navigationPath?.[0] ?? first.id}`
     model.handleClear()
+    setRemovedBranchIds([])
     setHistory([])
     setPath([])
     setComparisonContext(null)
@@ -116,6 +122,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
       ? `remove-word-${adjacent.id}`
       : `word-option-${emotion.navigationPath?.[0] ?? emotion.id}`
     model.handleDeselect(emotion)
+    if (hasChildren(emotion)) setRemovedBranchIds(ids => [...ids, emotion.id])
     if (comparisonContext?.selected.id === emotion.id) {
       setComparisonContext(null)
       setComparison(null)
@@ -124,7 +131,8 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
   }
 
   const currentWord = path.at(-1)
-  const selections = currentWord
+  const canStopHere = currentWord && !removedBranchIds.includes(currentWord.id)
+  const selections = canStopHere
     ? [...model.selections.filter(item => item.id !== currentWord.id), withNavigationPath(currentWord, path)]
     : model.selections
   const continueLabel = t.continueWith.replace('{word}', selections.map(item => item.label[language]).join(', '))
@@ -169,7 +177,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
                 <ArrowLeft size={17} aria-hidden="true" />{t.backLevel}
               </button>
             </section>
-            <section
+            {canStopHere && <section
               className="word-stop-choice"
               aria-label={`${t.stopHere}: ${currentWord.label[language]}`}
             >
@@ -186,7 +194,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
               </button>
               <p id="word-more-specific">{t.moreSpecific}</p>
               {currentWord.description?.[language] && <details className="word-meaning"><summary>{t.meaning}</summary><p>{currentWord.description[language]}</p></details>}
-            </section>
+            </section>}
           </>
         )}
 
@@ -269,7 +277,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
           </>
         )}
 
-        {model.selections.length > 0 && path.length === 0 && (
+        {model.selections.length > 0 && !canStopHere && (
           <div className="route-action">
             <button ref={stopChoiceRef} type="button" className="primary-button" disabled={!model.modelReady} onClick={finish}>
               {continueLabel}
@@ -279,10 +287,11 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
         )}
 
         <ul className="word-options" aria-label={t.level}>
-          {model.visibleEmotions.map((emotion) => (
+          {model.visibleEmotions.map((emotion, index) => (
             <li key={emotion.id}>
               <button
                 id={`word-option-${emotion.id}`}
+                ref={index === 0 ? firstOptionRef : undefined}
                 type="button"
                 aria-label={(hasChildren(emotion) ? t.exploreWord : t.selectWord).replace('{word}', emotion.label[language])}
                 aria-describedby={emotion.id === 'bad' ? 'word-state-not-person' : undefined}

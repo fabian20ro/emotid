@@ -5666,3 +5666,16 @@ strict spec types, lint and 446 production Playwright cases without retries
 in Chromium/WebKit EN/RO light/dark, including Tab, Enter, map 503,
 new check-in reset, rejected answers, history and saving off.
 Entry gzip 48414 -> 48417, initial 108760 -> 108763, assets 958247 -> 958365.
+
+### [2026-12-26] #133 J: respect explicit word removal
+
+#132 deployment and PWA smoke passed, 72/72 live regressions.
+Track removed branch IDs only in the current draft. Exploring a removed
+branch still offers its children and other answers, but not an implicit
+answer. Choosing the breadcrumb explicitly restores it. Focus falls back
+to the first child when neither a selection nor Continue remains.
+Red: 1 unit and 8 browser failures. Green: npm run check (1126 tests),
+strict spec types, 424 production Playwright cases without retries
+(Chromium/WebKit EN/RO light/dark), including focus, reload, journal
+and exported selection/result IDs and hierarchy.
+Entry gzip 48417 -> 48402, initial 108763 -> 108748, assets 958365 -> 958560.
