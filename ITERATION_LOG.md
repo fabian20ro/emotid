@@ -5635,3 +5635,14 @@ Red: 3 unit + 16 browser failures. Passed npm run check (1121 tests),
 strict spec types and 542 production Playwright cases without retries,
 EN/RO light/dark, Chromium/WebKit. Checked RO dark WebKit at 320x568.
 Entry gzip 48372 -> 48392, initial 108718 -> 108738, assets 958276 -> 958070.
+
+### [2026-12-26] #131 Exercise retry focus and optional descriptions (F + J)
+
+#130 5fb4240: Pages 51937823670 and smoke green, 72/72 live.
+Restore lost focus on saving -> error only; preserve focus moved to Back.
+Associate the three optional descriptions without renaming the fields.
+Red: 2 unit + 16 browser failures. Passed npm run check (1123 tests),
+strict spec types, 320 production Playwright cases and 48 focused repeats
+without retries, Chromium/WebKit EN/RO light/dark. Delayed IndexedDB abort,
+retained draft, Enter retry, one stored record. No screen reader audio test.
+Entry gzip 48392 -> 48414, initial 108738 -> 108760, assets 958070 -> 958247.

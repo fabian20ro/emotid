@@ -1,28 +1,34 @@
 import { expect, test, type Page } from '@playwright/test'
-import { completeQuick, openApp, openArrival, pressTab, tabTo } from './helpers'
+import { completeQuick, openApp, openArrival, pressTab, recordCounts, tabTo } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
-async function holdWriteAcknowledgment(page: Page, store = 'entries') {
-  await page.evaluate((store) => {
+async function holdWriteAcknowledgment(page: Page, store = 'entries', outcome: 'complete' | 'abort' = 'complete') {
+  await page.evaluate(({ store, outcome }) => {
     const original = IDBObjectStore.prototype.put
     IDBObjectStore.prototype.put = function (value, key) {
       const request = original.call(this, value, key)
       if (this.name === store) {
         IDBObjectStore.prototype.put = original
         const tx = this.transaction
-        const complete = tx.oncomplete
-        tx.oncomplete = (event) => {
-          Object.assign(window, { releaseWrite: () => complete?.call(tx, event) })
+        const eventName = outcome === 'abort' ? 'onabort' : 'oncomplete'
+        const handler = tx[eventName]
+        tx[eventName] = (event) => {
+          Object.assign(window, { releaseWrite: () => handler?.call(tx, event) })
         }
+        if (outcome === 'abort') queueMicrotask(() => tx.abort())
       }
       return request
     }
-  }, store)
+  }, { store, outcome })
 }
 
 async function releaseWrite(page: Page) {
-  await page.evaluate(() => (window as unknown as { releaseWrite: () => void }).releaseWrite())
+  await page.evaluate(() => {
+    const pending = window as unknown as { releaseWrite?: () => void }
+    pending.releaseWrite!()
+    delete pending.releaseWrite
+  })
 }
 
 async function openExercise(page: Page, language: 'en' | 'ro' = 'en', theme: 'light' | 'dark' = 'light') {
@@ -33,6 +39,42 @@ async function openExercise(page: Page, language: 'en' | 'ro' = 'en', theme: 'li
 }
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  test(`exercise optional descriptions: ${language} ${theme}`, async ({ page }) => {
+    const t = (language === 'en' ? en : ro).chainAnalysis
+    await openExercise(page, language, theme)
+    for (const name of [t.situation, t.noticed, t.response, t.outcome]) {
+      const field = page.getByRole('textbox', { name, exact: true })
+      await expect(field).toHaveAccessibleDescription(name === t.situation ? '' : t.optional)
+      await expect(field).toHaveJSProperty('required', name === t.situation)
+    }
+  })
+
+  test(`exercise delayed failure restores only lost focus: ${language} ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    const copy = language === 'en' ? en : ro
+    const t = copy.chainAnalysis
+    await openExercise(page, language, theme)
+    const save = page.getByRole('button', { name: t.save, exact: true })
+    const back = page.getByRole('button', { name: copy.navigation.back, exact: true })
+    const field = page.locator('#chain-situation')
+    await field.fill('Keep this draft')
+    for (const moved of [true, false]) {
+      await holdWriteAcknowledgment(page, 'entries', 'abort')
+      await save.press('Enter')
+      await page.waitForFunction(() => 'releaseWrite' in window)
+      await expect(field).toBeDisabled()
+      if (moved) await back.focus()
+      await releaseWrite(page)
+      await expect(page.locator('.chain-form').getByRole('alert')).toHaveText(t.saveError)
+      await expect(field).toHaveValue('Keep this draft')
+      await expect(moved ? back : save).toBeFocused()
+    }
+    await expect(save).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { name: t.savedTitle, exact: true })).toBeFocused()
+    expect(await recordCounts(page)).toEqual([0, 1])
+  })
+
   test(`exercise keyboard success and draft disclosure: ${language} ${theme}`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
     const t = (language === 'en' ? en : ro).chainAnalysis
