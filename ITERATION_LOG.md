@@ -5712,3 +5712,6 @@ lint, strict spec types and 520 production Playwright cases without retries
 acknowledgment until navigation; verify export excludes unsaved text,
 retry saves once, pending success, discard, erasure and multi-tab deletion.
 Entry gzip 48471 -> 48519, initial 108817 -> 108865, assets 958763 -> 959158.
+Follow-up: reproduced old-tab update timeout on the former empty-state
+selector. Assert explicit resume after navigation. All 24 PWA cases passed
+without retries, including online/offline draft recovery in both engines.
