@@ -114,10 +114,24 @@ describe('ReflectionScreen word ownership', () => {
     expect(choices).toHaveAccessibleName(t.chooseWords)
     const reject = screen.getByRole('button', { name: t.no })
     await user.click(reject)
-    expect(choices).toHaveAccessibleName('Your previous selection')
-    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(2)
+    expect(choices).toHaveAccessibleName('Choose again (optional)')
+    expect(choices).toHaveAccessibleDescription('Your previous selection: love, gratitude')
+    expect(screen.queryByRole('checkbox', { checked: true })).not.toBeInTheDocument()
     await user.click(reject)
     expect(choices).toHaveAccessibleName(t.chooseWords)
+    expect(choices).not.toHaveAccessibleDescription()
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(2)
+  })
+
+  it('explains the scope of All only until a word replaces it', async () => {
+    const user = userEvent.setup()
+    renderReflection([result('love'), result('gratitude')], { route: 'body' })
+    const choices = screen.getByRole('group', { name: en.reflectionScreen.chooseWords })
+    await user.click(button('All'))
+    expect(choices).toHaveAccessibleDescription('All words fit. If you check any, only those words count.')
+    await user.click(screen.getByRole('checkbox', { name: 'love' }))
+    expect(choices).not.toHaveAccessibleDescription()
+    expect(screen.queryByRole('button', { pressed: true })).not.toBeInTheDocument()
   })
 
   it.each([[undefined, 'yes'], [undefined, 'partly'], ['yes', 'partly'], ['partly', 'yes'], ['yes', undefined], ['partly', undefined]] as const)(
@@ -283,7 +297,7 @@ describe('ReflectionScreen word ownership', () => {
 
   it.each([
     { toggle: 'pride', expected: ['pride'] },
-    { toggle: 'love', expected: undefined },
+    { toggle: 'love', expected: ['love'] },
   ])('does not silently accept rejected words when toggling $toggle', async ({ toggle, expected }) => {
     const user = userEvent.setup()
     const { onSave, onFitChange } = renderReflection([result('love'), result('gratitude'), result('pride')], { route: 'body' })
@@ -292,7 +306,7 @@ describe('ReflectionScreen word ownership', () => {
     await user.click(word('gratitude'))
     await user.click(button(en.reflectionScreen.no))
     await user.click(word(toggle))
-    expect(word('love')).not.toBeChecked()
+    expect(word('love')).toHaveProperty('checked', toggle === 'love')
     expect(word('gratitude')).not.toBeChecked()
     expect(onFitChange).toHaveBeenLastCalledWith({ selectedResultIds: expected })
     await user.click(button(en.reflectionScreen.done))
@@ -307,7 +321,6 @@ describe('ReflectionScreen word ownership', () => {
     const word = screen.getByRole('checkbox', { name: 'love' })
     await user.click(word)
     await user.click(screen.getByRole('button', { name: en.reflectionScreen.no }))
-    await user.click(word)
     expect(word).not.toBeChecked()
     await user.click(word)
     expect(word).toBeChecked()

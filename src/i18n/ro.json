@@ -316,6 +316,8 @@
   "reflectionScreen": {
     "chooseWords": "Bifează ce ți se potrivește (opțional)",
     "previousSelection": "Selecția anterioară",
+    "chooseAgain": "Alege din nou (opțional)",
+    "allHint": "Toate cuvintele ți se potrivesc. Dacă bifezi, rămân doar cele bifate.",
     "namedTitle": "Ce ai ales",
     "namedMismatch": "Poți alege alt cuvânt sau te poți opri aici.",
     "initialChoice": "Alegerea inițială: {result}",

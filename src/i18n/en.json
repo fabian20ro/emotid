@@ -316,6 +316,8 @@
   "reflectionScreen": {
     "chooseWords": "Choose any that fit (optional)",
     "previousSelection": "Your previous selection",
+    "chooseAgain": "Choose again (optional)",
+    "allHint": "All words fit. If you check any, only those words count.",
     "namedTitle": "Your choice",
     "namedMismatch": "You can choose another word or stop here.",
     "initialChoice": "Initial choice: {result}",
