@@ -18,6 +18,28 @@ function renderScreen() {
 }
 
 describe('WordLadderScreen', () => {
+  it('keeps a removed branch explorable but waits for an explicit answer', async () => {
+    const user = userEvent.setup()
+    const { onComplete } = renderScreen()
+    const click = (name: string) => user.click(screen.getByRole('button', { name }))
+    const explore = (word: string) => click('Explore more specific words under ' + word)
+    await explore('Happy')
+    await click('Choose Happy as the answer')
+    await explore('Happy')
+    await click('Remove Happy')
+    expect(screen.queryByRole('button', { name: /Continue with/ })).not.toBeInTheDocument()
+    await explore('Playful')
+    expect(screen.getByRole('button', { name: 'Continue with Playful' })).toBeVisible()
+    await click('Back one level')
+    expect(screen.queryByRole('button', { name: /Continue with/ })).not.toBeInTheDocument()
+    await click('Back one level')
+    await explore('Happy')
+    expect(screen.queryByRole('button', { name: /Continue with/ })).not.toBeInTheDocument()
+    await click('Choose Happy as the answer')
+    await click('Continue with Happy')
+    expect(onComplete.mock.calls[0][1].map(item => item.id)).toEqual(['happy'])
+  })
+
   it('moves to the next removal, then the previous one, then the original category', async () => {
     const user = userEvent.setup()
     renderScreen()

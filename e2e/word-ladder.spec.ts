@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 import { expectAccessibleTextContrast } from './contrast'
 import { openApp, openArrival } from './helpers'
@@ -45,6 +46,45 @@ test.describe('Word Ladder confirmation', () => {
       const origin = button(t.exploreWord, chosen[2])
       await expect(origin).toBeFocused()
       await expect(origin).toBeInViewport({ ratio: 1 })
+    })
+
+    test(`removed branch stays out of the journal and export (${language}/${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await openApp(page, { language, theme })
+      await openArrival(page)
+      await page.getByTestId('arrival-words').press('Enter')
+      const button = (label: string, word = '') =>
+        page.getByRole('button', { name: label.replace('{word}', word), exact: true })
+      const happy = chosen[0]
+      const [sad, vulnerable] = branch
+      await button(t.exploreWord, happy).press('Enter')
+      await button(t.useWord, happy).press('Enter')
+      await button(t.exploreWord, happy).press('Enter')
+      await button(copy.selectionBar.removeWord, happy).press('Enter')
+      await expect(page.locator('.word-ladder .primary-button')).toHaveCount(0)
+      await expect(page.locator('.word-options button:focus')).toBeInViewport()
+      await button(t.useWord, happy).click()
+      await button(t.exploreWord, sad).click()
+      await button(t.exploreWord, vulnerable).click()
+      await button(t.useWord, vulnerable).click()
+      await button(t.exploreWord, happy).click()
+      await button(copy.selectionBar.removeWord, happy).press('Enter')
+      await expect(button(copy.selectionBar.removeWord, vulnerable)).toBeFocused()
+      await button(t.continueWith, vulnerable).click()
+      await button(copy.reflectionScreen.done).click()
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      await page.reload()
+      await button(copy.navigation.journal).click()
+      await expect(page.locator('.journal-list button strong')).toHaveText([vulnerable])
+      await button(copy.navigation.settings).click()
+      await button(copy.settingsScreen.privacy).click()
+      const downloaded = page.waitForEvent('download')
+      await button(copy.privacyData.export).click()
+      const { sessions } = JSON.parse(await readFile(await (await downloaded).path(), 'utf8'))
+      expect(sessions).toMatchObject([{
+        selections: [{ emotionId: 'vulnerable' }],
+        results: [{ id: 'vulnerable', hierarchyPath: [{ en: 'Sad' }, { en: 'Vulnerable' }] }],
+      }])
     })
 
     for (const action of ['remove', 'repeat'] as const) {
