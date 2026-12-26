@@ -5623,3 +5623,15 @@ strict spec types, 308 production Playwright cases and 36 focused repeats
 without retries. Two tabs, Chromium/WebKit, notifications on/off: edit,
 new reflection and exercise block stale download; retry exports current data.
 Entry gzip 48352 -> 48372, initial 108698 -> 108718, assets 958198 -> 958276.
+
+### [2026-12-26] #130 Neutral body suggestions and step feedback (C + E)
+
+#129 f6b9096: Pages 51930732167 and smoke green, 72/72 live.
+Remove comparative labels from single and multiple results, including
+accessible descriptions. No scoring, ordering, storage or safety changes.
+When editing words clears a pending step, explain why and reuse the step
+button. Cover replacement, browser Forward, focus and journal reload.
+Red: 3 unit + 16 browser failures. Passed npm run check (1121 tests),
+strict spec types and 542 production Playwright cases without retries,
+EN/RO light/dark, Chromium/WebKit. Checked RO dark WebKit at 320x568.
+Entry gzip 48372 -> 48392, initial 108718 -> 108738, assets 958276 -> 958070.

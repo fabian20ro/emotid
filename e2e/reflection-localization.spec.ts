@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
-import { chooseWordOption, completeQuick, openApp, openArrival } from './helpers'
+import { chooseWordOption, completeQuick, openApp, openArrival, openChestWarmthSuggestions } from './helpers'
 import { expectAccessibleTextContrast } from './contrast'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
@@ -20,6 +20,65 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
   const other = otherLanguage === 'en' ? en : ro
   const need = language === 'en' ? 'grounding' : 'ancorare'
   const translatedNeed = otherLanguage === 'en' ? 'grounding' : 'ancorare'
+  test(`body possibilities stay neutral across intensity levels (${language}/${theme})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    for (const intensity of [/mild|ușoară/i, /moderate|moderată/i]) {
+      await openApp(page, { language, theme })
+      await openArrival(page)
+      await page.getByTestId('arrival-body').click()
+      await page.getByRole('button', { name: language === 'en' ? 'Chest' : 'Piept', exact: true }).click()
+      await page.getByRole('button', { name: language === 'en' ? 'Tension' : 'Tensiune', exact: true }).click()
+      await page.getByRole('button', { name: intensity }).click()
+      await page.locator('.route-action button').click()
+      await expect(page.locator('.emotion-heading')).toHaveText(language === 'en' ? 'anxiety' : 'anxietate')
+      await page.getByRole('button', { name: copy.reflectionScreen.done }).click()
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+    }
+  })
+
+  test(`changing body words explains the cleared step (${language}/${theme})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await openChestWarmthSuggestions(page, language, theme)
+    const t = copy.reflectionScreen
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const message = language === 'en' ? 'You changed the words, so the previous step was cleared.'
+      : 'Ai schimbat cuvintele, așa că pasul ales nu mai e selectat.'
+    const notice = page.getByText(message, { exact: true })
+    const choices = page.getByRole('checkbox')
+    await choices.first().check()
+    await expect(notice).toHaveCount(0)
+    for (const name of [t.yes, t.exploreMore, t.nextStep, t.stepWrite, copy.navigation.back, copy.navigation.back]) {
+      await button(name).click()
+    }
+    await expect(button(t.reviewStep)).toBeVisible()
+    await choices.nth(1).press('Space')
+    await expect(notice).toBeVisible()
+    await expect(choices.nth(1)).toBeFocused()
+    await expect(page.locator('.result-choice small')).toHaveCount(0)
+    for (const choice of await choices.all()) await expect(choice).toHaveAccessibleDescription('')
+    await expect(button(t.nextStep)).toHaveAccessibleDescription(message)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    if (theme === 'dark') {
+      await page.goForward()
+      await expect(page.getByTestId('reflection-exploration-screen')).toBeVisible()
+      await page.goForward()
+    } else await button(t.nextStep).click()
+    await expect(button(t.stepWrite)).toHaveAttribute('aria-pressed', 'false')
+    await button(t.stepPause).click()
+    await button(copy.navigation.back).click()
+    await expect(button(t.reviewStep)).toHaveAccessibleDescription(t.pendingStep.replace('{step}', t.stepPause))
+    await expect(notice).toHaveCount(0)
+    await button(t.reviewStep).click()
+    await button(t.keepStep).click()
+    await expect(page.getByTestId('today-screen')).toBeVisible()
+    await page.reload()
+    await button(copy.navigation.journal).click()
+    await page.locator('.journal-list button').click()
+    const detail = page.getByTestId('session-detail-screen')
+    await expect(detail).toContainText(t.stepPause)
+    await expect(detail).not.toContainText(t.stepWrite)
+  })
+
   for (const { first, second, blend, legacy, selections } of [
     {
       first: 'joy', second: 'disgust',

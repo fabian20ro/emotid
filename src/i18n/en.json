@@ -377,6 +377,7 @@
     "finishWithoutSaving": "Finish without saving",
     "pendingStep": "If you finish now, this step won’t be saved: {step}",
     "reviewStep": "Review step",
+    "stepCleared": "You changed the words, so the previous step was cleared.",
     "journalNeed": "For your journal: {need}",
     "removeNeed": "Remove need: {need}",
     "finishWithoutStep": "Finish without a step"

@@ -377,6 +377,7 @@
     "finishWithoutSaving": "Încheie fără salvare",
     "pendingStep": "Dacă închei acum, pasul nu se salvează: {step}",
     "reviewStep": "Revino la pas",
+    "stepCleared": "Ai schimbat cuvintele, așa că pasul ales nu mai e selectat.",
     "journalNeed": "Pentru jurnal: {need}",
     "removeNeed": "Elimină nevoia: {need}",
     "finishWithoutStep": "Încheie fără să păstrezi pasul"
