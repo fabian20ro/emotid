@@ -176,6 +176,29 @@ test.describe('Body observation choices', () => {
       await expect(page.getByTestId('body-signal-chest')).toContainText(warmth + ' - ' + (language === 'en' ? 'Moderate' : 'Moderată'))
     })
 
+    test(`List survives revision but not a new check-in (${variant})`, async ({ page }) => {
+      await openApp(page, { language, theme })
+      await openBodyCompass(page)
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      const r = copy.reflectionScreen
+      await button(t.list).click()
+      await button(chest).click()
+      await button(language === 'en' ? 'Warmth' : 'Căldură').click()
+      await page.getByRole('button', { name: /^Moderate|^Moderată/ }).click()
+      await button(t.continue).click()
+      await button(r.groupAnswers.no).click()
+      await button(r.revise).click()
+      await expect(button(t.list)).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByRole('group', { name: t.areasLabel })).toBeVisible()
+      await expect(page.getByTestId('body-signal-chest')).toBeVisible()
+      await button(t.continue).click()
+      await expect(button(r.groupAnswers.no)).toHaveAttribute('aria-pressed', 'true')
+      await button(r.finishWithoutLabel).click()
+      await openBodyCompass(page)
+      await expect(button(copy.somatic.front)).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByTestId('body-signal-chest')).toHaveCount(0)
+    })
+
     for (const saveSessions of [false, true]) {
       test(`observation matches saving=${saveSessions} after reload (${variant})`, async ({ page }) => {
         await openApp(page, { language, theme, saveSessions })
@@ -190,9 +213,19 @@ test.describe('Body observation choices', () => {
         await expect(heading).toBeFocused()
         await expect(heading).toBeInViewport({ ratio: 1 })
         await button(t.reviseSignals).press('Enter')
-        await expect(button(t.continue)).toBeFocused()
-        await expect(button(t.continue)).toBeInViewport({ ratio: 1 })
+        const edit = button(t.edit + ' ' + chest)
+        await expect(edit).toBeFocused()
+        await expect(edit).toBeInViewport({ ratio: 1 })
+        if (!saveSessions) {
+          await pressTab(page)
+          await expect(button(t.remove + ' ' + chest)).toBeFocused()
+          await edit.focus()
+        }
         await page.keyboard.press('Enter')
+        await expect(button(pressure)).toHaveAttribute('aria-pressed', 'true')
+        await button(pressure).click()
+        await page.getByRole('button', { name: mild }).click()
+        await button(t.continue).press('Enter')
         await expect(heading).toBeFocused()
         await expect(panel.getByRole('button', { name: t.leaveWithoutSaving })).toBeVisible()
         if (!saveSessions) await expect(panel).not.toContainText(/keep|păstr/i)

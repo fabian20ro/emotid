@@ -5646,3 +5646,23 @@ strict spec types, 320 production Playwright cases and 48 focused repeats
 without retries, Chromium/WebKit EN/RO light/dark. Delayed IndexedDB abort,
 retained draft, Enter retry, one stored record. No screen reader audio test.
 Entry gzip 48392 -> 48414, initial 108738 -> 108760, assets 958070 -> 958247.
+
+### [2026-12-26] Cross-review after #131
+
+Main ea2c5b7: Pages 51944867956 and smoke green, 72/72 live.
+Dependabot #26/#29 moderate on the development Workbox path; npm audit
+four moderate entries, production zero. Dry runs found no compatible fix.
+Four agents proposed independently and scored 12 items; local Playwright
+checks in docs/cross-review-131.md. Recommend C + I first. No app changes.
+
+### [2026-12-26] #132 Body revision focus and picker mode (C + I)
+
+Scope agreed: #132, #133 and #134 only. Change the sensations focuses
+Edit for the active signal or the first observation. Returning from a
+previous edit no longer steals focus from the empty result or Edit.
+Keep the chosen picker in the current draft only, not the map failure.
+Red: 3 unit + 24 browser failures. Passed npm run check (1125 tests),
+strict spec types, lint and 446 production Playwright cases without retries
+in Chromium/WebKit EN/RO light/dark, including Tab, Enter, map 503,
+new check-in reset, rejected answers, history and saving off.
+Entry gzip 48414 -> 48417, initial 108760 -> 108763, assets 958247 -> 958365.

@@ -7,15 +7,13 @@ import { MODEL_IDS } from '../models/constants'
 import { INTENSITY_LABELS, SENSATION_CONFIG } from '../models/somatic/display'
 import { isCompleteSomaticSelection } from '../models/somatic/scoring'
 import type { BodyGroup, SomaticRegion, SomaticSelection, SensationType } from '../models/somatic/types'
-import type { BodySide } from '../components/BodyRegionMap'
 import type { BaseEmotion, EmotionModel } from '../models/types'
 import type { CheckInFeatureProps } from '../features/check-in/registry'
 import { useDraftState } from '../features/check-in/workflow/draft'
 import type { BodyStep } from '../navigation/types'
 import { focusDestination } from '../utils/focusDestination'
 
-type BodyPickerMode = BodySide | 'list' | 'unavailable'
-type FocusTarget = { kind: 'signal'; id: string } | { kind: 'picker' | 'action' } | null
+type FocusTarget = { kind: 'signal'; id: string } | { kind: 'picker' | 'action' | 'edit' } | null
 
 const BODY_GROUPS: BodyGroup[] = ['head', 'torso', 'arms', 'legs']
 
@@ -54,8 +52,9 @@ export function BodyCompassScreen({
   const model = useEmotionModel(emotionModel)
   const [activeRegion, setActiveRegion] = useDraftState('activeRegion', null)
   const [draftSensation, setDraftSensation] = useDraftState('draftSensation', null)
-  const [pickerMode, setPickerMode] = useState<BodyPickerMode>('front')
-  const showList = pickerMode === 'list' || pickerMode === 'unavailable'
+  const [pickerMode, setPickerMode] = useDraftState('bodyPicker', 'front')
+  const [mapUnavailable, setMapUnavailable] = useState(false)
+  const showList = pickerMode === 'list' || mapUnavailable
   const [focusTarget, setFocusTarget] = useState<FocusTarget>(null)
   const [noSuggestion, setNoSuggestion] = useState(false)
   const screenRef = useRef<HTMLDivElement>(null)
@@ -76,13 +75,16 @@ export function BodyCompassScreen({
 
   useLayoutEffect(() => {
     if (step !== 'region') focusDestination(screenRef.current?.querySelector<HTMLElement>('#screen-title') ?? null)
-    else if (activeRegion && !focusTarget) pickerRef.current?.focus()
-  }, [step, activeRegion, focusTarget])
+    else if (activeRegion) pickerRef.current?.focus()
+  }, [step, activeRegion])
 
   useLayoutEffect(() => {
     if (step !== 'region' || !focusTarget) return
     if (focusTarget.kind === 'action') {
-      focusDestination(actionRef.current?.querySelector<HTMLElement>('h2, button') ?? null)
+      focusDestination(actionRef.current?.querySelector('h2') ?? null)
+    } else if (focusTarget.kind === 'edit') {
+      const signal = selections.find(item => item.id === activeRegion?.id) ?? selections[0]
+      focusDestination(signalRefs.current.get(signal.id)?.querySelector('button') ?? null)
     } else {
       const target = focusTarget.kind === 'signal'
         ? signalRefs.current.get(focusTarget.id)
@@ -91,7 +93,7 @@ export function BodyCompassScreen({
       target.focus()
     }
     setFocusTarget(null)
-  }, [focusTarget, selections, step])
+  }, [focusTarget, selections, step, activeRegion])
 
   const startRegion = (region: SomaticRegion) => {
     setNoSuggestion(false)
@@ -134,7 +136,7 @@ export function BodyCompassScreen({
 
   const showEmptyResult = (show: boolean) => {
     setNoSuggestion(show)
-    setFocusTarget({ kind: 'action' })
+    setFocusTarget({ kind: show ? 'action' : 'edit' })
   }
 
   const finish = () => {
@@ -178,7 +180,7 @@ export function BodyCompassScreen({
         <>
           <p className="body-stage-hint">{t.regionHint}</p>
           <div className={`model-stage model-stage-body${showList ? ' is-list' : ''}`}>
-            {pickerMode === 'unavailable' ? (
+            {mapUnavailable ? (
               <div ref={pickerRef} tabIndex={-1} role="status" className="body-map-notice">{t.mapUnavailable}</div>
             ) : (
               <div ref={pickerRef} tabIndex={-1} className="body-side-switch segmented" role="group" aria-label={somaticT.bodySide}>
@@ -230,7 +232,7 @@ export function BodyCompassScreen({
             ) : model.modelReady ? (
               <BodyMapBoundary onUnavailable={() => {
                 if (pickerRef.current?.contains(document.activeElement)) setFocusTarget({ kind: 'picker' })
-                setPickerMode('unavailable')
+                setMapUnavailable(true)
               }}>
                 <Suspense fallback={<div className="model-loading">...</div>}>
                   <BodyRegionMap
