@@ -85,8 +85,4 @@ export const somaticModel: EmotionModel<SomaticRegion> = {
   analyze(selections: SomaticRegion[]): AnalysisResult[] {
     return analyzeSomaticSelections(selections)
   },
-
-  getEmotionSize(_emotionId: string, _state: ModelState): 'small' | 'medium' | 'large' {
-    return 'medium'
-  },
 }

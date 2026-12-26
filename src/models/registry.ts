@@ -27,10 +27,6 @@ const entries: Record<ModelId, ModelEntry> = {
       const module = await import('./wheel')
       return module.wheelModel as EmotionModel<BaseEmotion>
     },
-    loadVisualization: async () => {
-      const module = await import('../components/BubbleField')
-      return module.BubbleField
-    },
   },
   [MODEL_IDS.SOMATIC]: {
     loadModel: async () => {

@@ -8,7 +8,6 @@ import { plutchikModel } from '../models/plutchik'
 const primaryEmotions = Array.from(plutchikModel.initialState.visibleEmotionIds.keys()).map(
   (id) => plutchikModel.allEmotions[id],
 )
-const sizes = new Map(primaryEmotions.map((emotion) => [emotion.id, 'medium' as const]))
 
 function renderWheel(selections = primaryEmotions.slice(0, 0)) {
   const onSelect = vi.fn()
@@ -18,7 +17,6 @@ function renderWheel(selections = primaryEmotions.slice(0, 0)) {
       <PlutchikWheel
         emotions={primaryEmotions}
         selections={selections}
-        sizes={sizes}
         onSelect={onSelect}
         onDeselect={onDeselect}
       />

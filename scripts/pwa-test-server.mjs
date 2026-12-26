@@ -6,11 +6,14 @@ import { extname, resolve, sep } from 'node:path'
 const host = '127.0.0.1'
 const port = 4174
 const root = resolve('.pwa-test-builds')
+// Optional production build from an earlier checkout, built with VITE_APP_VERSION=v1.
+const previous = process.env.PWA_PREVIOUS_BUILD
 const versions = ['v1', 'v2']
 let activeVersion = versions[0]
 let networkState = 'online'
 
 for (const version of versions) {
+  if (version === 'v1' && previous) continue
   execFileSync(
     process.execPath,
     ['node_modules/vite/bin/vite.js', 'build', '--outDir', resolve(root, version)],
@@ -88,7 +91,7 @@ const server = createServer((request, response) => {
     return
   }
 
-  const versionRoot = resolve(root, activeVersion)
+  const versionRoot = activeVersion === 'v1' && previous ? resolve(previous) : resolve(root, activeVersion)
   const relativePath = decodeURIComponent(url.pathname.slice('/emotid/'.length)) || 'index.html'
   let filePath = resolve(versionRoot, relativePath)
 

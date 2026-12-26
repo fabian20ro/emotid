@@ -166,11 +166,4 @@ export const plutchikModel: EmotionModel<PlutchikEmotion> = {
 
     return results
   },
-
-  getEmotionSize(emotionId: string, state: ModelState): 'small' | 'medium' | 'large' {
-    const gen = state.visibleEmotionIds.get(emotionId) ?? 0
-    const diff = state.currentGeneration - gen
-    if (diff === 0) return 'large'
-    return 'small'
-  },
 }

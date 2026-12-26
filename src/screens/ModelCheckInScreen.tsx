@@ -77,7 +77,6 @@ export function ModelCheckInScreen({ route, model: emotionModel, saveSessions, o
             modelId={modelId}
             emotions={model.visibleEmotions}
             selections={model.selections}
-            sizes={model.sizes}
             progressive
             onSelect={model.handleSelect}
             onDeselect={model.handleDeselect}

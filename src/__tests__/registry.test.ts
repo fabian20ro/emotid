@@ -19,14 +19,15 @@ describe('model registry', () => {
     expect(second).toBe(first)
   })
 
-  it('keeps generic visualizations separate from the route-specific body flow', () => {
+  it('keeps generic visualizations separate from the Words and Body screens', () => {
     expect(getVisualization(MODEL_IDS.PLUTCHIK)).toBeDefined()
-    expect(getVisualization(MODEL_IDS.WHEEL)).toBeDefined()
+    expect(getVisualization(MODEL_IDS.WHEEL)).toBeUndefined()
     expect(getVisualization(MODEL_IDS.DIMENSIONAL)).toBeDefined()
     expect(getVisualization(MODEL_IDS.SOMATIC)).toBeUndefined()
   })
 
-  it('preloads registered visualizations and ignores the route-specific body flow', async () => {
+  it('preloads registered visualizations and ignores route-specific screens', async () => {
+    await expect(preloadVisualization(MODEL_IDS.WHEEL)).resolves.toBeUndefined()
     await expect(preloadVisualization(MODEL_IDS.DIMENSIONAL)).resolves.toBeUndefined()
     await expect(preloadVisualization(MODEL_IDS.PLUTCHIK)).resolves.toBeUndefined()
     await expect(preloadVisualization(MODEL_IDS.SOMATIC)).resolves.toBeUndefined()

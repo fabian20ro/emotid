@@ -25,14 +25,6 @@ export function useEmotionModel(model: EmotionModel<BaseEmotion>) {
       .filter((e): e is BaseEmotion => e !== undefined)
   }, [modelState.visibleEmotionIds, model])
 
-  const sizes = useMemo(() => {
-    const map = new Map<string, 'small' | 'medium' | 'large'>()
-    for (const id of modelState.visibleEmotionIds.keys()) {
-      map.set(id, model.getEmotionSize?.(id, modelState) ?? 'medium')
-    }
-    return map
-  }, [modelState, model])
-
   const handleSelect = useCallback(
     (emotion: BaseEmotion) => {
       setModelState((prevState) => {
@@ -102,7 +94,6 @@ export function useEmotionModel(model: EmotionModel<BaseEmotion>) {
     selections,
     modelState,
     visibleEmotions,
-    sizes,
     combos,
     handleSelect,
     handleDeselect,

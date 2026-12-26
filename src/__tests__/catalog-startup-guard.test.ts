@@ -2,11 +2,11 @@ import { expect, it } from 'vitest'
 import { assertCatalogDeferred } from '../../scripts/catalog-startup-guard'
 
 const catalog = '/project/src/models/catalog/index.ts'
-it('keeps the animation runtime out of startup even through a shared dependency', () => {
+it('keeps the retired animation runtime out of lazy and shared chunks', () => {
   const motion = { fileName: 'shared.js', isEntry: false, imports: [],
     modules: { '/project/node_modules/framer-motion/dist/es/index.mjs': {} } }
   const app = { fileName: 'app.js', isEntry: true, imports: [], modules: {} }
-  expect(() => assertCatalogDeferred([app, motion])).not.toThrow()
+  expect(() => assertCatalogDeferred([app, motion])).toThrow(/motion/i)
   expect(() => assertCatalogDeferred([{ ...app, imports: ['shared.js'] }, motion])).toThrow(/motion/i)
 })
 it('allows a catalog that is only in a lazy chunk', () => {

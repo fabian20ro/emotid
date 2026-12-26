@@ -38,7 +38,6 @@ Privacy-first PWA for exploring emotions through words, body sensations, and aff
 - React 19 + TypeScript 5.9
 - Vite 7 + vite-plugin-pwa
 - Tailwind CSS 4
-- Framer Motion 12
 - Vitest + Testing Library
 
 ## Local Development

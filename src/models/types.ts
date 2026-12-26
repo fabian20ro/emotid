@@ -45,9 +45,7 @@ export interface VisualizationProps {
   emotions: BaseEmotion[]
   onSelect: (emotion: BaseEmotion) => void
   onDeselect: (emotion: BaseEmotion) => void
-  sizes: Map<string, 'small' | 'medium' | 'large'>
   selections?: BaseEmotion[]
-  topInset?: number
   progressive?: boolean
 }
 
@@ -62,5 +60,4 @@ export interface EmotionModel<E extends BaseEmotion = BaseEmotion> {
   onDeselect(emotion: E, state: ModelState): SelectionEffect
   onClear(): ModelState
   analyze(selections: E[]): AnalysisResult[]
-  getEmotionSize?(emotionId: string, state: ModelState): 'small' | 'medium' | 'large'
 }

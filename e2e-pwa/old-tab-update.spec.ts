@@ -7,8 +7,9 @@ import ro from '../src/i18n/ro.json' with { type: 'json' }
 import contrasts from '../src/i18n/practice-contrasts.json' with { type: 'json' }
 
 async function lazyBuild(version: 'v1' | 'v2') {
-  const root = `.pwa-test-builds/${version}`
+  const root = (version === 'v1' && process.env.PWA_PREVIOUS_BUILD) || `.pwa-test-builds/${version}`
   const manifest = JSON.parse(await readFile(`${root}/.vite/manifest.json`, 'utf8'))
+  if (version === 'v2') expect(manifest).not.toHaveProperty(['src/components/BubbleField.tsx'])
   const entry = manifest['src/screens/WordLadderScreen.tsx']
   expect(entry.isDynamicEntry).toBe(true)
   const bytes = await readFile(`${root}/${entry.file}`)
@@ -222,7 +223,9 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       const activated = await lifecycle(reopened)
       states.push({ phase: 'updated-reopened', state: activated })
       expect(activated.waiting).toBeNull()
-      expect(activated.caches.flatMap((cache) => cache.paths)).not.toContain(first.path)
+      const cached = activated.caches.flatMap((cache) => cache.paths)
+      expect(cached).not.toContain(first.path)
+      expect(cached).not.toContainEqual(expect.stringMatching(/\/(BubbleField|vendor-motion)-/))
       expect(errors).toEqual([])
       expect(externalRequests).toEqual([])
     } finally {
