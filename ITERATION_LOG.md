@@ -5580,3 +5580,22 @@ original IDs, hierarchy paths, entry totals, valence and history intact.
 Passed npm run check (1113 tests), strict Playwright types, 290 production
 cases and 16 serial repeats without retries, Chromium/WebKit EN/RO light/dark.
 Entry gzip 48280 -> 48268, initial 108626 -> 108614, assets 957387 -> 957524.
+
+### [2026-12-26] Cross-review after #126
+
+Main 3b05545: Pages 51893081018 and smoke green; 72/72 live (4.6m).
+Four agents proposed independently, then each scored all 12 items;
+see docs/cross-review-126.md for evidence and scores. Reproduced stale
+export after peer edit, canceled touch placement and ambiguous selection
+changes. Recommend K + D first. No product changes.
+
+### [2026-12-26] #127 Separate rejected choices and explain All (K + D)
+
+Show rejected words as a summary with fresh checkboxes. Explicit withdrawal
+restores the original checks. Explain All before a checkbox narrows scope.
+No storage, Google query or eligibility changes. At 320x568 the header hid
+the first All hint; moved it beside the fit answers and tested its bounds.
+Red: 4 unit + 16 browser failures. Green: npm run check (1114 tests),
+strict spec types, 484 production Playwright cases without retries, including
+EN/RO light/dark, Chromium/WebKit, reload, history, export and Google consent.
+Entry gzip 48268 -> 48347, initial 108614 -> 108693, assets 957524 -> 958058.

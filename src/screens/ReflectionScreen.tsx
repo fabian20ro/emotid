@@ -68,6 +68,8 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   const fitAnswers = groupFit ? t.groupAnswers : t
   const requiresAcknowledge = completion.crisisTier === 'tier4' && !tier4Acknowledged
   const rejected = fit === 'no'
+  const rejectedSelection = rejected && multipleSuggestions && !groupFit
+  const allConfirmed = groupFit && fit === 'yes'
   const observation = completion.outcome || completion.placement
   const view = requiresAcknowledge || rejected || observation ? 'result' : requestedView
   const previousViewRef = useRef(view)
@@ -463,11 +465,15 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
       ) : (
         <>
           {multipleSuggestions ? (
-            <fieldset className="emotion-heading result-options" tabIndex={-1} disabled={finishState === 'saving'}>
-              <legend>{rejected && !groupFit ? t.previousSelection : t.chooseWords}</legend>
+            <fieldset className="emotion-heading result-options" tabIndex={-1} disabled={finishState === 'saving'}
+              aria-describedby={rejectedSelection || allConfirmed ? 'choice-hint' : undefined}>
+              <legend>{rejectedSelection ? t.chooseAgain : t.chooseWords}</legend>
+              {rejectedSelection && <p id="choice-hint" className="fit-response" role="status">
+                {t.previousSelection}: {results.map(result => displayLabel(result.label[language])).join(', ')}
+              </p>}
               {completion.results.map((result, index) => (
                 <label key={result.id} className="result-choice">
-                  <input type="checkbox" checked={selectedResultIds?.includes(result.id) ?? false}
+                  <input type="checkbox" checked={!rejected && !!selectedResultIds?.includes(result.id)}
                     aria-labelledby={`word-${index}`} aria-describedby={result.matchStrength ? `match-${index}` : undefined}
                     onChange={event => chooseResult(result.id, event.currentTarget.checked)} />
                   <strong id={`word-${index}`}>{displayLabel(result.label[language])}</strong>
@@ -481,6 +487,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
             </h2>
           )}
           {!rejected && named && actions}
+          {allConfirmed && <p id="choice-hint" className="fit-response" role="status">{t.allHint}</p>}
 
           <fieldset className="fit-check" disabled={finishState === 'saving'}>
             <legend>{fitPrompt}</legend>

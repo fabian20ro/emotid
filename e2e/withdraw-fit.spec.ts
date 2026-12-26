@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { finishReflection, openChestWarmthSuggestions, recordCounts, revealRecent } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
@@ -8,7 +9,49 @@ test.use({ viewport: { width: 320, height: 568 }, serviceWorkers: 'block' })
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   const copy = language === 'en' ? en : ro
   const t = copy.reflectionScreen
-  const previous = language === 'en' ? 'Your previous selection' : 'Selecția anterioară'
+  const again = language === 'en' ? 'Choose again (optional)' : 'Alege din nou (opțional)'
+
+  test(`All to rejected subset preserves only the explicit decision (${language}/${theme})`, async ({ page }) => {
+    await openChestWarmthSuggestions(page, language, theme)
+    const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+    const words = await page.locator('.result-choice strong').allTextContents()
+    const choices = page.getByRole('checkbox')
+    const options = page.locator('.result-options')
+    await click(t.groupAnswers.yes)
+    await expect(options).toHaveAccessibleDescription(language === 'en'
+      ? 'All words fit. If you check any, only those words count.'
+      : 'Toate cuvintele ți se potrivesc. Dacă bifezi, rămân doar cele bifate.')
+    const hint = page.locator('#choice-hint')
+    await expect(hint).toBeInViewport({ ratio: 1 })
+    expect((await hint.boundingBox())!.y).toBeGreaterThanOrEqual(
+      (await page.getByRole('banner').boundingBox())!.height)
+    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
+    await choices.first().press('Space')
+    await expect(options).toHaveAccessibleDescription('')
+    await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
+    await choices.nth(1).check()
+    await click(t.no)
+    await expect(options).toHaveAccessibleName(again)
+    await expect(options).toHaveAccessibleDescription(t.previousSelection + ': ' + words.slice(0, 2).join(', '))
+    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: t.exploreMore })).toHaveCount(0)
+    await expect(page.getByTestId('external-ai-link')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    await click(t.finishWithoutLabel)
+    await expect(page.getByTestId('today-screen')).toBeVisible()
+    await page.reload()
+    await click(copy.navigation.journal)
+    await expect(page.locator('.journal-list button')).toContainText(copy.journalScreen.relationship.rejected)
+    await click(copy.navigation.settings)
+    await click(copy.settingsScreen.privacy)
+    const download = page.waitForEvent('download')
+    await click(copy.privacyData.export)
+    const { sessions } = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+    expect(sessions).toHaveLength(1)
+    expect(sessions[0]).toMatchObject({ reflectionAnswer: 'no', explicitFit: true,
+      selectedResultIds: [sessions[0].results[0].id, sessions[0].results[1].id] })
+    expect(sessions[0].results).toHaveLength(4)
+  })
   for (const reject of [true, false]) {
     test(`correct checked suggestions after rejection=${reject} (${language}/${theme})`, async ({ page }) => {
       await openChestWarmthSuggestions(page, language, theme)
@@ -18,13 +61,22 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       await choices.first().check()
       if (reject) {
         await button(t.no).click()
-        await expect(page.locator('.result-options')).toHaveAccessibleName(previous)
+        await expect(page.locator('.result-options')).toHaveAccessibleName(again)
+        await expect(choices.first()).not.toBeChecked()
       }
       await choices.nth(1).check()
       await expect(page.locator('.result-options')).toHaveAccessibleName(t.chooseWords)
       await expect(choices.first()).toBeChecked({ checked: !reject })
       await expect(choices.nth(1)).toBeChecked()
       await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
+      if (reject) {
+        await button(t.exploreMore).click()
+        const link = page.getByTestId('external-ai-link')
+        await expect(link).toBeVisible()
+        const url = new URL((await link.getAttribute('href'))!)
+        expect(url.searchParams.get('udm')).toBe('50')
+        expect(url.searchParams.get('q')).toBe(copy.analyze.aiPrompt.replace('{emotions}', words[1]))
+      }
       await button(t.done).click()
       await expect(page.getByTestId('today-screen')).toBeVisible()
       await page.reload()
@@ -52,7 +104,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       const fit = button(count ? t[answer] : t.groupAnswers[answer])
       await fit.click()
       await expect(fit).toHaveAttribute('aria-pressed', 'true')
-      await expect(page.locator('.result-options')).toHaveAccessibleName(answer === 'no' ? previous : t.chooseWords)
+      await expect(page.locator('.result-options')).toHaveAccessibleName(answer === 'no' ? again : t.chooseWords)
       if (theme === 'dark') await fit.press('Space')
       else await fit.tap()
       await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
