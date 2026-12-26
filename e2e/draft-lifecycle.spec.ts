@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { completeQuick, openApp, openArrival, pressTab, recordCounts, tabTo } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
@@ -39,6 +40,64 @@ async function openExercise(page: Page, language: 'en' | 'ro' = 'en', theme: 'li
 }
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  for (const destination of ['list', 'journal'] as const) {
+    test(`exercise failure after leaving for ${destination}: ${language} ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 })
+      const copy = language === 'en' ? en : ro
+      const t = copy.chainAnalysis
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      const field = page.locator('#chain-situation')
+      const resume = button(t.resumeEntry)
+      await openExercise(page, language, theme)
+      if (destination === 'list') {
+        await field.fill('First')
+        await button(t.save).click()
+        await button(t.readEntries).click()
+        await button(t.newEntry).click()
+      }
+      await field.fill('Private draft')
+      await page.locator('#chain-noticed').fill('Private observation')
+      await holdWriteAcknowledgment(page, 'entries', 'abort')
+      await button(t.save).click()
+      await page.waitForFunction(() => 'releaseWrite' in window)
+      await button(destination === 'list' ? t.readEntries : copy.navigation.back).click()
+      await resume.focus()
+      await releaseWrite(page)
+      const alert = page.getByRole('alert')
+      await expect(alert).toHaveText(t.saveError)
+      await expect(resume).toBeFocused()
+      if (destination === 'list') await button(copy.navigation.back).click()
+      await expect(page.getByTestId('journal-screen')).toBeVisible()
+      await expect(alert).toHaveText(t.saveError)
+      await expect(alert).toBeInViewport()
+      await expect(page.locator('body')).not.toContainText(/Private draft|Private observation/)
+      expect(await recordCounts(page)).toEqual([0, destination === 'list' ? 1 : 0])
+      if (destination === 'list') {
+        await button(copy.navigation.settings).click()
+        await button(copy.settingsScreen.privacy).click()
+        const download = page.waitForEvent('download')
+        await button(copy.privacyData.export).click()
+        const data = await readFile(await (await download).path(), 'utf8')
+        expect(data).not.toMatch(/Private draft|Private observation/)
+        expect(JSON.parse(data).chainEntries).toMatchObject([{ situation: 'First' }])
+        await button(copy.navigation.back).click()
+        await expect(page.getByTestId('settings-screen')).toBeVisible()
+        await button(copy.navigation.back).click()
+        await expect(alert).toHaveText(t.saveError)
+      }
+      await resume.press('Enter')
+      await expect(alert).toHaveText(t.saveError)
+      await expect(field).toHaveValue('Private draft')
+      await expect(page.locator('#chain-noticed')).toHaveValue('Private observation')
+      await button(t.save).click()
+      await button(t.done).click()
+      await expect(page.getByTestId('journal-screen')).toBeVisible()
+      await expect(alert).toHaveCount(0)
+      await expect(resume).toHaveCount(0)
+      expect(await recordCounts(page)).toEqual([0, destination === 'list' ? 2 : 1])
+    })
+  }
+
   test(`exercise optional descriptions: ${language} ${theme}`, async ({ page }) => {
     const t = (language === 'en' ? en : ro).chainAnalysis
     await openExercise(page, language, theme)
@@ -141,7 +200,7 @@ test('exercise pending state survives Journal navigation and saves only once', a
   await page.getByRole('button', { name: 'Save reflection', exact: true }).click()
   await page.waitForFunction(() => 'releaseWrite' in window)
   await page.getByRole('button', { name: 'Back', exact: true }).click()
-  await page.getByRole('button', { name: 'Unpack a moment' }).click()
+  await page.getByRole('button', { name: en.chainAnalysis.resumeEntry }).click()
   await expect(page.locator('#chain-situation')).toHaveValue('Pending across navigation')
   await expect(page.locator('#chain-situation')).toBeDisabled()
   await releaseWrite(page)
@@ -165,7 +224,7 @@ test('failed exercise retains editable text across navigation and retry', async 
   await page.getByRole('button', { name: 'Save reflection', exact: true }).click()
   await expect(page.getByRole('alert')).toBeVisible()
   await page.getByRole('button', { name: 'Back', exact: true }).click()
-  await page.getByRole('button', { name: 'Unpack a moment' }).click()
+  await page.getByRole('button', { name: en.chainAnalysis.resumeEntry }).click()
   await expect(page.locator('#chain-situation')).toHaveValue('Retry this text')
   await expect(page.locator('#chain-situation')).toBeEnabled()
   await page.getByRole('button', { name: 'Save reflection', exact: true }).click()

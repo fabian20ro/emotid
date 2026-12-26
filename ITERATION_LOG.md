@@ -5692,3 +5692,26 @@ case. Updated one remaining historical regex for a new answer.
 Green: npm run check (1127 tests), lint, strict spec types, 624 production
 Playwright cases without retries (Chromium/WebKit EN/RO light/dark).
 Entry gzip 48402 -> 48471, initial 108748 -> 108817, assets 958560 -> 958763.
+
+### [2026-12-26] Post-#134 interdisciplinary review
+
+60c77ca Pages, deployed smoke, CodeQL and 72/72 live regressions passed.
+Four independent reviewers and cross-votes: docs/cross-review-134.md.
+Isolated Vite experiment omitting WHEEL visualization: 958763 -> 829250
+raw bytes; 120/120 route tests and Chromium offline Words probe passed.
+No application changes. Prioritize draft recovery, size, accessibility.
+
+### [2026-12-26] #135 F + E: recover unsaved exercise drafts
+
+Expose only draft status to Journal. Offer explicit resume with or without
+saved exercises. Show a failed save in the form, exercise list and Journal
+without disclosing text or moving focus away from the active control.
+Red: 1 unit and 24 browser failures. Green: npm run check (1128 tests),
+lint, strict spec types and 520 production Playwright cases without retries
+(Chromium/WebKit EN/RO light/dark). Abort entries writes and delay the
+acknowledgment until navigation; verify export excludes unsaved text,
+retry saves once, pending success, discard, erasure and multi-tab deletion.
+Entry gzip 48471 -> 48519, initial 108817 -> 108865, assets 958763 -> 959158.
+Follow-up: reproduced old-tab update timeout on the former empty-state
+selector. Assert explicit resume after navigation. All 24 PWA cases passed
+without retries, including online/offline draft recovery in both engines.

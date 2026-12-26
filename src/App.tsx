@@ -249,6 +249,7 @@ function AppContent() {
         return <ExploreScreen onChoose={startRoute} onPractice={() => navigation.navigate({ name: 'granularity' })} />
       case 'journal':
         return <JournalScreen
+          draftStatus={chainDraft.hasDraft ? chainDraft.status : undefined}
           returnId={returnId}
           pagination={journalPagination}
           sessions={sessions}

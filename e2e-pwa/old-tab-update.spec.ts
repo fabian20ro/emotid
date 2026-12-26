@@ -182,7 +182,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       expect(responses.some((response) => response.tab === 'old' && response.path === first.path && response.status === 200 && response.fromWorker)).toBe(true)
       await page.getByRole('button', { name: copy.navigation.back, exact: true }).click()
       await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
-      await page.getByRole('button', { name: copy.journalScreen.unpack, exact: true }).click()
+      await page.getByRole('button', { name: copy.chainAnalysis.resumeEntry, exact: true }).click()
       await expect(page.getByLabel(copy.chainAnalysis.situation, { exact: true })).toHaveValue(draft)
       await other.close()
       await page.getByLabel(copy.chainAnalysis.noticed, { exact: true }).fill('Still editable with one tab open')

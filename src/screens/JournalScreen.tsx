@@ -4,6 +4,7 @@ import { ArrowRight, GitBranch, LockKeyhole } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { ScreenHeader } from '../components/ScreenHeader'
 import type { ChainAnalysisEntry, Session } from '../data/types'
+import type { ChainDraft } from '../hooks/useChainDraft'
 import { getSomaticRegionLabel } from '../models/somatic'
 import { getEmotionDisplayLabel, getJournalRelationship, getSessionResultHeading } from '../data/session-presentation'
 import { getJournalSummary } from '../data/journal-evidence'
@@ -13,6 +14,7 @@ import { HistoryPagination } from '../components/HistoryPagination'
 import type { HistoryPage } from '../hooks/useHistoryPage'
 
 interface JournalScreenProps {
+  draftStatus?: ChainDraft['status']
   returnId?: string
   pagination: HistoryPage
   sessions: Session[]
@@ -50,7 +52,7 @@ function useJournalSummary(sessions: Session[]) {
   return snapshot.summary
 }
 
-export function JournalScreen({ returnId, pagination, sessions, loading, chainEntries, chainLoading, chainError = false, error = false, saveSessions, onOpenSession, onOpenChain }: JournalScreenProps) {
+export function JournalScreen({ returnId, pagination, sessions, loading, chainEntries, chainLoading, chainError = false, draftStatus, error = false, saveSessions, onOpenSession, onOpenChain }: JournalScreenProps) {
   const returnRow = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -79,6 +81,14 @@ export function JournalScreen({ returnId, pagination, sessions, loading, chainEn
   return (
     <div className="screen" data-testid="journal-screen">
       <ScreenHeader eyebrow={t.eyebrow} title={t.title} lede={t.lede} />
+
+      {draftStatus && <>
+        {draftStatus === 'error' && <p className="guided-error" role="alert">{section('chainAnalysis').saveError}</p>}
+        <button type="button" className="secondary-button" onClick={() => onOpenChain()}>
+          <GitBranch size={19} aria-hidden="true" />
+          {section('chainAnalysis').resumeEntry}
+        </button>
+      </>}
 
       {!loading && !error && sessions.length > 0 && (
         <section aria-labelledby="patterns-title">
@@ -188,7 +198,7 @@ export function JournalScreen({ returnId, pagination, sessions, loading, chainEn
         )}
       </section>
 
-      {!chainLoading && !latestExercise && (
+      {!draftStatus && !chainLoading && !latestExercise && (
         <button type="button" className="secondary-button mt-6" onClick={() => onOpenChain()}>
           <GitBranch size={19} aria-hidden="true" />
           {t.unpack}
