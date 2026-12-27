@@ -5795,3 +5795,24 @@ Playwright cases without retries, including direct touch and keyboard
 revision, saving off/on, reload and JSON export (EN/RO light/dark).
 Gzip entry 48558 -> 48602/50000 B, initial 108904 -> 108948/150000 B,
 assets 826858 -> 827174/960000 B.
+
+### [2026-12-27] Post-#140 five-role review
+
+Added privacy by design. Five independent AI reviewers, 10 proposals,
+8 carryovers, 90 ratings. Local Playwright probes on the 7764adc tree:
+Chest touch selects Arms in 8/8 variants; two further rear overlaps.
+Simulated closed DB, failed reads/writes and partial preference reset.
+See docs/cross-review-140.md for evidence, limits and implementation order.
+Performance budgets passed. No runtime edits or deployment.
+
+### [2026-12-27] #141 U1: separate body map targets
+
+Red: three intersecting label pairs, Chest touch opened Arms, and labels
+intercepted limb centers. Space label columns outside the silhouette,
+enlarge hit areas and let pointers pass through connectors.
+Passed npm run check (1088 tests), strict spec TypeScript, 446 production
+Playwright cases without retries, including 16 Chromium/WebKit combinations
+of EN/RO, light/dark, 320x568 and 393x742. Touch edges, mouse centers,
+keyboard focus/activation, both sides, limb hits and retained list selection.
+Gzip entry 48602 -> 48615/50000 B, initial 108948 -> 108961/150000 B,
+assets 827174 -> 827193/960000 B.

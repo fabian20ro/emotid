@@ -17,5 +17,6 @@ sub-agents: `.claude/agents/`
 - `planner.md` - complex multi-step implementation
 - `ux-expert.md` - interaction, a11y, responsive decisions
 - `psychologist.md` - emotion-model/domain review
+- `privacy-expert.md` - consent, disclosure, retention, shared devices
 - `code-simplifier.md` - post-change cleanup without behavior change
 - `agent-creator.md` - create new focused agents

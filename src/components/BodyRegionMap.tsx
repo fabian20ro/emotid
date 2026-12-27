@@ -15,6 +15,8 @@ interface BodyRegionMapProps {
 
 const FRONT_ONLY_IDS = new Set(['jaw', 'throat', 'chest', 'stomach'])
 const BACK_ONLY_IDS = new Set(['upper-back', 'lower-back'])
+// At the compact map scale 60 SVG units give a touch height above 44 CSS px.
+const HIT_HEIGHT = 60
 
 function isValidSelection(selection: SomaticSelection) {
   return Boolean(selection.selectedSensation)
@@ -107,7 +109,7 @@ function BodyRegionMapBase({
               const { labelAnchor, labelSide, anchor } = path
               const labelWidth = label.length > 16 ? 104 : label.length > 12 ? 92 : 80
               const labelHeight = 32
-              const labelCenterX = labelAnchor.x + (labelSide === 'right' ? 24 : 4)
+              const labelCenterX = labelAnchor.x
               const arrowStartX = labelCenterX
                 + (labelSide === 'left' ? labelWidth / 2 - 10 : -(labelWidth / 2 - 10))
               const arrowEndX = labelSide === 'left'
@@ -124,12 +126,13 @@ function BodyRegionMapBase({
                 >
                   <rect
                     x={labelCenterX - labelWidth / 2 - 4}
-                    y={labelAnchor.y - 24}
+                    y={labelAnchor.y - HIT_HEIGHT / 2}
                     width={labelWidth + 8}
-                    height={48}
+                    height={HIT_HEIGHT}
                     fill="transparent"
                   />
                   <line
+                    pointerEvents="none"
                     x1={arrowStartX}
                     y1={labelAnchor.y}
                     x2={arrowEndX}

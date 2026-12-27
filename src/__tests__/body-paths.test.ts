@@ -110,7 +110,7 @@ describe('bodyRegionPaths', () => {
   })
 
   it('viewBox accommodates body and labels', () => {
-    expect(VIEWBOX).toBe('-50 -10 300 450')
+    expect(VIEWBOX).toBe('-76 -10 352 450')
   })
 
   it('all regions have valid anchor points within viewBox', () => {

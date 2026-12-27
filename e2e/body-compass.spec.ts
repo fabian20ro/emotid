@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
-import { openApp, openArrival, pressTab, recordCounts } from './helpers'
+import { openApp, openArrival, pressTab, recordCounts, tabTo } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
@@ -13,6 +13,76 @@ test.describe('Body observation choices', () => {
     const pressure = language === 'en' ? 'Pressure' : 'Presiune'
     const mild = language === 'en' ? /^Mild/ : /^Ușoară/
     const variant = language + '/' + theme
+    for (const width of [320, 393]) {
+      test(`body label targets: touch, mouse and keyboard (${variant}, ${width})`, async ({ page }) => {
+        await page.setViewportSize({ width, height: width === 320 ? 568 : 742 })
+        await openApp(page, { language, theme })
+        await openBodyCompass(page)
+        const side = page.locator('.body-side-switch')
+        const map = page.getByTestId('bodymap-root')
+        const label = (id: string) => map.locator(`[data-region-label="${id}"]`)
+        for (const back of [false, true]) {
+          if (back) await side.getByRole('button', { name: copy.somatic.back, exact: true }).click()
+          await expect(label(back ? 'upper-back' : 'chest')).toBeVisible()
+          await map.evaluate(el => el.scrollIntoView({ block: 'center' }))
+          const limbHits = await map.locator('svg').evaluate(svg => {
+            const matrix = (svg as SVGSVGElement).getScreenCTM()!
+            return [[49, 216], [151, 216], [42, 278], [158, 278]].map(([x, y]) => {
+              const point = new DOMPoint(x, y).matrixTransform(matrix)
+              return document.elementFromPoint(point.x, point.y)?.getAttribute('data-region')
+            })
+          })
+          expect.soft(limbHits).toEqual(['arms', 'arms', 'hands-hit', 'hands-hit'])
+          const issues = await map.locator('[data-region-label]').evaluateAll(groups => {
+            const errors: string[] = []
+            for (const group of groups) {
+              const target = group.querySelector('rect')!.getBoundingClientRect()
+              const canvas = group.closest('svg')!.getBoundingClientRect()
+              const text = group.querySelector('text')!.getBoundingClientRect()
+              if (target.height < 44 || target.width < 44 || target.left < canvas.left - 0.1 ||
+                target.right > canvas.right + 0.1 || target.top < canvas.top || target.bottom > canvas.bottom ||
+                text.left < canvas.left || text.right > canvas.right) errors.push(group.getAttribute('data-region-label')!)
+            }
+            return errors
+          })
+          expect.soft(issues).toEqual([])
+          for (const [region, offset] of back
+            ? [['upper-back', 0.25], ['lower-back', 0.25]] as const
+            : [['chest', 0.75]] as const) {
+            const target = label(region).locator('rect').first()
+            const name = (await label(region).locator('text').textContent())!
+            const hint = t.sensationHint.replace('{region}', name.toLowerCase())
+            for (const mode of ['touch', 'mouse', 'keyboard']) {
+              if (mode === 'keyboard') {
+                const button = map.getByRole('button', { name, exact: true })
+                await side.getByRole('button', { name: t.list, exact: true }).focus()
+                await tabTo(button)
+                await expect(button).toBeFocused()
+                await expect(button.locator('.body-region-shape')).toHaveCSS('stroke-width', '3px')
+                await page.keyboard.press(back ? 'Space' : 'Enter')
+              } else {
+                await target.evaluate(el => el.scrollIntoView({ block: 'center' }))
+                const box = (await target.boundingBox())!
+                const x = box.x + box.width / 2
+                const y = box.y + box.height * (mode === 'touch' ? offset : 0.5)
+                if (mode === 'touch') await page.touchscreen.tap(x, y)
+                else await page.mouse.click(x, y)
+              }
+              await expect(page.locator('.screen-lede')).toHaveText(hint)
+              await page.goBack()
+              await expect(target).toBeVisible()
+            }
+          }
+        }
+        await side.getByRole('button', { name: copy.somatic.front, exact: true }).click()
+        await label('chest').locator('text').tap()
+        await page.getByRole('button', { name: pressure, exact: true }).click()
+        await page.getByRole('button', { name: mild }).click()
+        await side.getByRole('button', { name: copy.somatic.back, exact: true }).click()
+        await side.getByRole('button', { name: t.list, exact: true }).click()
+        await expect(page.getByRole('button', { name: chest, exact: true })).toHaveAttribute('aria-pressed', 'true')
+      })
+    }
     const tension = language === 'en' ? 'Tension' : 'Tensiune'
     const only = language === 'en' ? 'Just the sensations' : 'Doar senzațiile'
     const moderate = language === 'en' ? /^Moderate/ : /^Moderată/
