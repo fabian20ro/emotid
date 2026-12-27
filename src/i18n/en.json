@@ -355,6 +355,7 @@
     "mismatchTitle": "The result does not fit",
     "mismatchBody": "You can try again or stop here. No suggested need or next step will be kept.",
     "revise": "Revise my selection",
+    "cancelRevision": "End without saving",
     "finishWithoutLabel": "Finish without confirming this label",
     "baseSaving": "Saving your reflection on this device…",
     "baseSaved": "Reflection saved. Everything below is optional.",

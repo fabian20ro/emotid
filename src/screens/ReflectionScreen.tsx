@@ -6,6 +6,7 @@ import { CrisisBanner } from '../components/CrisisBanner'
 import { BodySignalList } from '../components/BodySignalList'
 import { isCompleteSomaticSelection } from '../models/somatic/selection'
 import { SENSATION_CONFIG, getIntensityLabel } from '../models/somatic/display'
+import { QuickPicker } from './TodayScreen'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { buildGoogleAiSearchUrl } from '../utils/google-ai-search'
 import { storage } from '../data/storage'
@@ -25,6 +26,7 @@ function guardExternalLink(event: React.MouseEvent) {
 }
 
 interface ReflectionScreenProps {
+  onQuickComplete?: React.ComponentProps<typeof QuickPicker>['onQuickComplete']
   view: ReflectionView
   onViewChange: (view: ReflectionView) => void
   completion: CheckInCompletion
@@ -38,7 +40,7 @@ interface ReflectionScreenProps {
   onFitChange?: (detail: ReflectionDetail) => Promise<ReflectionSaveOutcome>
 }
 
-export function ReflectionScreen({ view: requestedView, onViewChange, completion, allowExternalAI, saveState, sessionCaptured, onBack, onRetryBaseSave, onSave, onReturn, onFitChange }: ReflectionScreenProps) {
+export function ReflectionScreen({ view: requestedView, onQuickComplete, onViewChange, completion, allowExternalAI, saveState, sessionCaptured, onBack, onRetryBaseSave, onSave, onReturn, onFitChange }: ReflectionScreenProps) {
   const { language, section } = useLanguage()
   const t = section('reflectionScreen')
   const bodyT = section('bodyCompass')
@@ -72,7 +74,10 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
   const rejectedSelection = rejected && multipleSuggestions && !groupFit
   const allConfirmed = groupFit && fit === 'yes'
   const observation = completion.outcome || completion.placement
-  const view = requiresAcknowledge || rejected || observation ? 'result' : requestedView
+  const reviseQuick = rejected && completion.route === 'quick' && saveState === 'disabled' && onQuickComplete
+  const view = requestedView === 'revise'
+    ? reviseQuick && !requiresAcknowledge ? 'revise' : 'result'
+    : requiresAcknowledge || rejected || observation ? 'result' : requestedView
   const previousViewRef = useRef(view)
   const canExploreWords = !rejected && (!!selectedResultIds?.length || fit === 'yes' || (fit === 'partly' && !multipleSuggestions))
   const aiLink = allowExternalAI && canExploreWords && results.length > 0
@@ -102,7 +107,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
       focusDestination(stepButtonRef.current)
       return
     }
-    if (previousView !== 'result' && view === 'result') {
+    if (previousView === 'exploration' && view === 'result') {
       focusDestination(screenRef.current?.querySelector<HTMLElement>('[data-testid="reflection-explore-more"]') ?? null)
       return
     }
@@ -231,6 +236,16 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
     </div>
   )
   const needDescription = journalNeed ? 'journal-need' : undefined
+
+  if (view === 'revise' && reviseQuick) {
+    return (
+      <div className="screen" ref={screenRef}>
+        <ScreenHeader title={t.revise} onBack={onBack} />
+        <QuickPicker saveSessions={false} revision onQuickComplete={reviseQuick} />
+        <button type="button" className="text-button w-full" onClick={onReturn}>{t.cancelRevision}</button>
+      </div>
+    )
+  }
 
   if (view === 'step') {
     return (
@@ -514,7 +529,7 @@ export function ReflectionScreen({ view: requestedView, onViewChange, completion
             <section className="mismatch-panel" aria-labelledby="mismatch-title">
               <h2 id="mismatch-title">{t.mismatchTitle}</h2>
               <p>{named ? t.namedMismatch : t.mismatchBody}</p>
-              <button type="button" className="secondary-button" onClick={onBack}>
+              <button type="button" className="secondary-button" onClick={reviseQuick ? () => onViewChange('revise') : onBack}>
                 <ArrowLeft size={18} aria-hidden="true" />{t.revise}
               </button>
               <button type="button" className="text-button w-full" onClick={() => finish()}>{t.finishWithoutLabel}</button>

@@ -1,9 +1,10 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import {
   SESSION_WRITE_TIMEOUT_MS,
   type SessionWriteDiagnostic,
 } from '../src/features/check-in/workflow/session-write-coordinator'
-import { completeQuick, finishReflection, openApp, openArrival, openChestWarmthSuggestions, pressTab, recordCounts, revealRecent } from './helpers'
+import { completeQuick, finishReflection, openApp, openArrival, openChestWarmthSuggestions, pressTab, recordCounts, revealRecent, suppressNotifications } from './helpers'
 import { expectAccessibleTextContrast } from './contrast'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
@@ -204,6 +205,60 @@ test.describe('Reflection persistence trust', () => {
   }
 
   for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+    for (const muted of [false, true]) {
+      test(`private quick revision (${language}/${theme}, muted=${muted})`, async ({ page, context }) => {
+        const copy = language === 'en' ? en : ro
+        const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+        if (muted) await suppressNotifications(page)
+        await instrumentSessionWrites(page, 0)
+        await openApp(page, { language, theme })
+        const other = await context.newPage()
+        await other.goto('./')
+        await other.getByRole('button', { name: copy.navigation.settings, exact: true }).click()
+        await other.getByRole('button', { name: copy.settingsScreen.privacy, exact: true }).click()
+        const saving = other.getByRole('switch', { name: copy.privacyData.saving })
+        await expect(saving).toBeChecked()
+        await page.bringToFront()
+        await page.getByTestId('quick-feeling-anxiety').click()
+        await click(copy.today.quickWithoutSaving)
+        for (const emotion of ['joy', 'anxiety']) {
+          await click(copy.reflectionScreen.no)
+          await click(copy.reflectionScreen.revise)
+          const choice = page.getByTestId('quick-feeling-' + emotion)
+          await expect(choice).toBeVisible()
+          await expect(page.getByText(copy.reflectionScreen.baseNotSaved)).toBeVisible()
+          await expect(page.getByRole('button', { name: copy.today.quickWithoutSaving })).toHaveCount(0)
+          await saving.click()
+          await expect(saving).not.toBeChecked()
+          await saving.click()
+          await expect(saving).toBeChecked()
+          await page.bringToFront()
+          await choice.click()
+          await choice.click()
+          await completeQuick(page, emotion)
+          await expect(page.getByRole('button', { name: copy.reflectionScreen.no, exact: true })).toHaveAttribute('aria-pressed', 'false')
+          expect(await putAttempts(page)).toBe(0)
+          await expect(page.getByTestId('session-save-status')).toHaveText(copy.reflectionScreen.baseNotSaved)
+        }
+        await click(copy.navigation.back)
+        await expect(page.getByTestId('today-screen')).toBeVisible()
+        await page.goForward()
+        await expect(page.getByTestId('session-save-status')).toHaveText(copy.reflectionScreen.baseNotSaved)
+        await finishReflection(page)
+        expect(await putAttempts(page)).toBe(0)
+        expect(await recordCounts(other)).toEqual([0, 0])
+        await completeQuick(page, 'sadness')
+        await expect(page.getByTestId('session-save-status')).toHaveText(copy.reflectionScreen.baseSaved)
+        await finishReflection(page)
+        expect(await recordCounts(other)).toEqual([1, 0])
+        await other.bringToFront()
+        const download = other.waitForEvent('download')
+        await other.getByRole('button', { name: copy.privacyData.export, exact: true }).click()
+        const { sessions } = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+        expect(sessions).toMatchObject([{ results: [{ id: 'sadness' }] }])
+      })
+    }
+
     for (const retry of [false, true]) test(`finalization preserves the checked word until acknowledged (retry=${retry}, ${language}/${theme})`, async ({ page }) => {
       const copy = language === 'en' ? en : ro
       const t = copy.reflectionScreen
@@ -234,6 +289,32 @@ test.describe('Reflection persistence trust', () => {
       const entry = page.locator('.journal-list button')
       await expect(entry).toHaveCount(1)
       await expect(entry.locator('strong')).toHaveText(language === 'en' ? /^gratitude$/i : /^recunoștință$/i)
+    })
+
+    test(`quick revision history and exit (${language}/${theme})`, async ({ page }) => {
+      const copy = language === 'en' ? en : ro
+      const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+      await openApp(page, { language, theme })
+      await page.getByTestId('quick-feeling-anxiety').click()
+      await click(copy.today.quickWithoutSaving)
+      await click(copy.reflectionScreen.no)
+      await click(copy.reflectionScreen.revise)
+      const cancel = page.getByRole('button', { name: copy.reflectionScreen.cancelRevision })
+      await expect(cancel).toBeVisible()
+      await page.goBack()
+      await expect(page.getByTestId('session-save-status')).toHaveText(copy.reflectionScreen.baseNotSaved)
+      await page.goForward()
+      await cancel.click()
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      expect(await recordCounts(page)).toEqual([0, 0])
+      await completeQuick(page, 'joy')
+      await expect(page.getByTestId('session-save-status')).toHaveText(copy.reflectionScreen.baseSaved)
+      await click(copy.reflectionScreen.no)
+      await click(copy.reflectionScreen.revise)
+      await expect(page.getByTestId('today-screen')).toBeVisible()
+      await completeQuick(page, 'sadness')
+      await finishReflection(page)
+      expect(await recordCounts(page)).toEqual([2, 0])
     })
 
     test(`one private quick reflection leaves saving on (${language}/${theme})`, async ({ page, context }, testInfo) => {

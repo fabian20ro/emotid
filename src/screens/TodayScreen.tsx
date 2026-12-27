@@ -19,9 +19,54 @@ interface TodayScreenProps {
 }
 
 export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSessions, onPlaceFeeling, onHelpChoose, onQuickComplete, onOpenJournal }: TodayScreenProps) {
-  const { language, section } = useLanguage()
+  const { section } = useLanguage()
   const t = section('today')
   const recent = sessions[0]
+  return (
+    <div className="screen" data-testid="today-screen">
+      <p className="screen-eyebrow">{t.eyebrow}</p>
+      <h1 id="screen-title" className="screen-title" tabIndex={-1}>{t.title}</h1>
+      <p className="screen-lede">{t.lede}</p>
+
+      <div className="today-entry-actions">
+        <button type="button" className="primary-button" onClick={onPlaceFeeling}>
+          <Crosshair size={19} aria-hidden="true" />
+          {t.placeFeeling}
+        </button>
+        <button type="button" className="secondary-button" data-testid="today-guided-entry" onClick={onHelpChoose}>
+          <CircleHelp size={19} aria-hidden="true" />
+          {t.helpChoose}
+        </button>
+      </div>
+
+      <QuickPicker saveSessions={saveSessions} onQuickComplete={onQuickComplete}>
+        <section aria-labelledby="recent-title">
+          <h2 id="recent-title" className="section-heading">{t.recentTitle}</h2>
+          <div className="soft-panel recent-thread">
+            {sessionsLoading ? (
+              <p className="muted text-sm m-0" role="status">{section('journalScreen').loading}</p>
+            ) : sessionsError ? (
+              <p className="muted text-sm m-0" role="status">{t.historyUnavailable}</p>
+            ) : recent ? (
+              <RecentThread key={recent.id} session={recent} onOpenJournal={onOpenJournal} />
+            ) : (
+              <p className="muted text-sm m-0">{t.recentEmpty}</p>
+            )}
+          </div>
+        </section>
+      </QuickPicker>
+    </div>
+  )
+}
+
+type QuickPickerProps = Pick<TodayScreenProps, 'saveSessions' | 'onQuickComplete'> & {
+  revision?: boolean
+  children?: React.ReactNode
+}
+
+export function QuickPicker({ saveSessions, onQuickComplete, revision, children }: QuickPickerProps) {
+  const { language, section } = useLanguage()
+  const t = section('today')
   const [quick, setQuick] = useState<{ emotion: BaseEmotion; startedPrivate: boolean } | null>(null)
   const quickSelection = quick?.emotion
   const quickActionsRef = useRef<HTMLDivElement>(null)
@@ -48,22 +93,7 @@ export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSess
   }
 
   return (
-    <div className="screen" data-testid="today-screen">
-      <p className="screen-eyebrow">{t.eyebrow}</p>
-      <h1 id="screen-title" className="screen-title" tabIndex={-1}>{t.title}</h1>
-      <p className="screen-lede">{t.lede}</p>
-
-      <div className="today-entry-actions">
-        <button type="button" className="primary-button" onClick={onPlaceFeeling}>
-          <Crosshair size={19} aria-hidden="true" />
-          {t.placeFeeling}
-        </button>
-        <button type="button" className="secondary-button" data-testid="today-guided-entry" onClick={onHelpChoose}>
-          <CircleHelp size={19} aria-hidden="true" />
-          {t.helpChoose}
-        </button>
-      </div>
-
+    <>
       <section aria-labelledby="quick-title">
         <h2 id="quick-title" className="section-heading">{t.quickTitle}</h2>
         <p className="muted text-sm mt-0 mb-3">{t.quickPrompt}</p>
@@ -100,27 +130,12 @@ export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSess
           </div>
         )}
       </section>
-
-      <section aria-labelledby="recent-title">
-        <h2 id="recent-title" className="section-heading">{t.recentTitle}</h2>
-        <div className="soft-panel recent-thread">
-          {sessionsLoading ? (
-            <p className="muted text-sm m-0" role="status">{section('journalScreen').loading}</p>
-          ) : sessionsError ? (
-            <p className="muted text-sm m-0" role="status">{t.historyUnavailable}</p>
-          ) : recent ? (
-            <RecentThread key={recent.id} session={recent} onOpenJournal={onOpenJournal} />
-          ) : (
-            <p className="muted text-sm m-0">{t.recentEmpty}</p>
-          )}
-        </div>
-      </section>
-
+      {children}
       <div className="privacy-line">
         <LockKeyhole size={15} aria-hidden="true" />
-        <span>{quick?.startedPrivate ? section('reflectionScreen').baseNotSaved
+        <span>{revision || quick?.startedPrivate ? section('reflectionScreen').baseNotSaved
           : saveSessions ? t.savedLocally : section('privacyData').savingOff}</span>
       </div>
-    </div>
+    </>
   )
 }
