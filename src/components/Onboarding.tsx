@@ -93,8 +93,8 @@ export function Onboarding({ mode = 'initial', onComplete, saveSessions, unconfi
           <p>{current.body}</p>
           {step === 0 && mode === 'initial' && (
             <div className="segmented onboarding-language" role="group" aria-label={section('settingsScreen').language}>
-              <button type="button" aria-pressed={language === 'en'} className={language === 'en' ? 'is-active' : ''} onClick={() => setLanguage('en')}>English</button>
-              <button type="button" aria-pressed={language === 'ro'} className={language === 'ro' ? 'is-active' : ''} onClick={() => setLanguage('ro')}>Română</button>
+              <button type="button" lang="en" aria-pressed={language === 'en'} className={language === 'en' ? 'is-active' : ''} onClick={() => setLanguage('en')}>English</button>
+              <button type="button" lang="ro" aria-pressed={language === 'ro'} className={language === 'ro' ? 'is-active' : ''} onClick={() => setLanguage('ro')}>Română</button>
             </div>
           )}
           {isLast && (

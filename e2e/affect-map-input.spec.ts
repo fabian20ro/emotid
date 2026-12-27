@@ -7,31 +7,33 @@ test.use({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce', servi
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   const copy = language === 'en' ? en : ro
-  const key = theme === 'light' ? 'Enter' : 'Space'
-
-  test(`marker focus follows visibility on ${key}: ${language}/${theme}`, async ({ page }) => {
-    await openApp(page, { language, theme })
-    await page.getByRole('button', { name: copy.today.placeFeeling, exact: true }).click()
-    const map = page.locator('#placement-map')
-    await map.press('ArrowRight')
-    await pressTab(page)
-    const marker = map.getByRole('button').first()
-    await expect(marker).toBeFocused()
-    await page.keyboard.press(key)
-    await expect(marker).toHaveAttribute('aria-pressed', 'true')
-    await page.keyboard.press(key)
-    await expect(marker).toHaveAttribute('aria-pressed', 'false')
-    await expect(marker).toBeFocused()
-    await page.keyboard.press(key)
-    await page.getByRole('button', { name: copy.dimensional.clearPlacement }).click()
-    await pressTab(page)
-    await expect(marker).toBeFocused()
-    await page.keyboard.press(key)
-    await expect(marker).toHaveCount(0)
-    await expect(map).toBeFocused()
-    await page.keyboard.press('ArrowUp')
-    await expect(page.getByTestId('affect-readout')).toContainText(copy.dimensional.readoutMoreEnergy)
-  })
+  for (const key of ['Enter', 'Space', 'click'] as const) {
+    test(`marker focus follows visibility on ${key}: ${language}/${theme}`, async ({ page }) => {
+      await openApp(page, { language, theme })
+      await page.getByRole('button', { name: copy.today.placeFeeling, exact: true }).click()
+      const map = page.locator('#placement-map')
+      await map.press('ArrowRight')
+      await pressTab(page)
+      const marker = map.getByRole('button').first()
+      const activate = () => key === 'click' ? marker.dispatchEvent('click') : page.keyboard.press(key)
+      await expect(marker).toBeFocused()
+      await activate()
+      await expect(marker).toHaveAttribute('aria-pressed', 'true')
+      await activate()
+      await expect(marker).toHaveAttribute('aria-pressed', 'false')
+      await expect(marker).toBeFocused()
+      await activate()
+      await page.getByRole('button', { name: copy.dimensional.clearPlacement }).click()
+      await pressTab(page)
+      await expect(marker).toBeFocused()
+      await activate()
+      await expect(marker).toHaveCount(0)
+      await expect(map).toBeFocused()
+      await expect(map).toBeInViewport()
+      await page.keyboard.press('ArrowUp')
+      await expect(page.getByTestId('affect-readout')).toContainText(copy.dimensional.readoutMoreEnergy)
+    })
+  }
 
   test(`touch cancel preserves placement, tap and mouse drag still work: ${language}/${theme}`, async ({ page }) => {
     await openApp(page, { language, theme })

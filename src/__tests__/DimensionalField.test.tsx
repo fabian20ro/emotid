@@ -86,18 +86,28 @@ describe('DimensionalField', () => {
     expect(screen.getByTestId('affect-readout')).toBeVisible()
   })
 
-  it.each(['Enter', ' '])('hands focus to the map only when %s removes the marker', key => {
+  it.each(['Enter', ' ', 'click'])('hands focus to the map only when %s removes the marker', key => {
     const { onDeselect } = renderField({ progressive: true, selections: [mockEmotions[0]] })
     const map = screen.getByRole('group', { name: 'Energy and pleasantness map' })
     const marker = screen.getByRole('button', { name: 'happy' })
+    const activate = () => key === 'click' ? fireEvent.click(marker) : fireEvent.keyDown(marker, { key })
     marker.focus()
-    fireEvent.keyDown(marker, { key })
+    activate()
     expect(onDeselect).toHaveBeenCalledOnce()
     expect(map).toHaveFocus()
     fireEvent.keyDown(map, { key: 'ArrowRight' })
     marker.focus()
-    fireEvent.keyDown(marker, { key })
+    activate()
     expect(marker).toHaveFocus()
+  })
+
+  it('does not steal focus from another marker on a synthesized click', () => {
+    const { onDeselect } = renderField({ progressive: true, selections: mockEmotions })
+    const other = screen.getByRole('button', { name: 'sad' })
+    other.focus()
+    fireEvent.click(screen.getByRole('button', { name: 'happy' }))
+    expect(onDeselect).toHaveBeenCalledOnce()
+    expect(other).toHaveFocus()
   })
 
   it.each([true, false])('explains word-only journal capture only with a point and saving enabled (%s)', async saveSessions => {

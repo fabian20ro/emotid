@@ -113,6 +113,8 @@ describe('Onboarding', () => {
     const english = screen.getByRole('button', { name: 'English' })
     const romanian = screen.getByRole('button', { name: 'Română' })
     expect(languageGroup).toContainElement(english)
+    expect(english).toHaveAttribute('lang', 'en')
+    expect(romanian).toHaveAttribute('lang', 'ro')
     expect(english).toHaveAttribute('aria-pressed', 'true')
     expect(romanian).toHaveAttribute('aria-pressed', 'false')
 
