@@ -129,13 +129,6 @@ describe('useEmotionModel', () => {
     expect(results[0].id).toBe(firstEmotion.id)
   })
 
-  it('provides sizes for all visible emotions', () => {
-    const { result } = renderHook(() => useEmotionModel(plutchikModel))
-    for (const emotion of result.current.visibleEmotions) {
-      expect(result.current.sizes.has(emotion.id)).toBe(true)
-    }
-  })
-
   describe('wheel intermediate selection', () => {
     it('handleBreadcrumbSelect adds branch emotion and resets to root', () => {
       const { result } = renderHook(() => useEmotionModel(wheelModel))

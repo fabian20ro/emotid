@@ -204,13 +204,6 @@ describe('dimensional data', () => {
       const deselResult = dimensionalModel.onDeselect(sampleEmotion, state)
       expect(deselResult.newState.visibleEmotionIds).toBe(state.visibleEmotionIds)
     })
-
-    it('getEmotionSize returns a valid size for any emotion', () => {
-      for (const e of emotions.slice(0, 5) as DimensionalEmotion[]) {
-        const size = dimensionalModel.getEmotionSize(e.id, dimensionalModel.initialState)
-        expect(['small', 'medium', 'large']).toContain(size)
-      }
-    })
   })
 
   describe('edge cases', () => {

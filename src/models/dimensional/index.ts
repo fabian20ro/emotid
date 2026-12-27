@@ -79,9 +79,4 @@ export const dimensionalModel: EmotionModel<DimensionalEmotion> = {
       arousal: s.arousal,
     }))
   },
-
-  getEmotionSize(_emotionId: string, _state: ModelState): 'small' | 'medium' | 'large' {
-    // DimensionalField doesn't use BubbleField — this is unused but required by interface
-    return 'small'
-  },
 }

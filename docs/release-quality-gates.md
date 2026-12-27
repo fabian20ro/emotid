@@ -51,6 +51,12 @@ Origin socket outage is used across engines; Chromium's native offline-emulation
 remains. WebKit's `setOffline` limitation and exact boundaries are in the
 [PWA investigation](pwa-old-tab-update.md). This is not native airplane-mode or AT evidence.
 
+To test a real prior release, build the previous checkout with its locked dependencies
+using `VITE_APP_VERSION=v1 npm run build`. From the current checkout run
+`PWA_PREVIOUS_BUILD=/absolute/path/to/previous/dist npm run test:pwa -- old-tab-update`.
+Use a trusted build directory including `.vite/manifest.json`, not the source tree.
+Without that variable the fixture builds both versions from the current checkout.
+
 CI uploads `test-results/pwa/` as `pwa-lifecycle-evidence` on success and failure for 14 days,
 including successful lifecycle/network/hash JSON evidence and first-failure traces.
 `test:pwa:retry` runs the real lifecycle with one deliberate failure

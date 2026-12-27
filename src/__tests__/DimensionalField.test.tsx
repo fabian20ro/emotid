@@ -33,18 +33,11 @@ const mockEmotions: DimensionalEmotion[] = [
   },
 ]
 
-const defaultSizes = new Map<string, 'small' | 'medium' | 'large'>([
-  ['happy', 'small'],
-  ['sad', 'small'],
-  ['angry', 'small'],
-])
-
 function renderField(overrides: Partial<React.ComponentProps<typeof DimensionalField>> = {}) {
   const defaults: React.ComponentProps<typeof DimensionalField> = {
     emotions: mockEmotions,
     onSelect: vi.fn(),
     onDeselect: vi.fn(),
-    sizes: defaultSizes,
     ...overrides,
   }
   return {
@@ -473,7 +466,7 @@ describe('DimensionalField', () => {
       const onDeselect = vi.fn()
       const parentKey = vi.fn()
       render(<LanguageProvider><div onKeyDown={parentKey}>
-        <DimensionalField emotions={mockEmotions} sizes={defaultSizes} selections={selected ? [mockEmotions[0]] : []} onSelect={onSelect} onDeselect={onDeselect} />
+        <DimensionalField emotions={mockEmotions} selections={selected ? [mockEmotions[0]] : []} onSelect={onSelect} onDeselect={onDeselect} />
       </div></LanguageProvider>)
       const dot = document.querySelector('g[role="button"]')!
       expect(fireEvent.keyDown(dot, { key })).toBe(false)
@@ -506,7 +499,6 @@ describe('DimensionalField', () => {
       emotions: mockEmotions,
       onSelect: mockOnSelect,
       onDeselect: mockOnDeselect,
-      sizes: defaultSizes,
       selections: [{ id: 'happy', label: { ro: 'fericit', en: 'happy' }, color: '#FFEB3B', valence: 0.7 }],
     })
 

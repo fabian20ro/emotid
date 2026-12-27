@@ -5715,3 +5715,19 @@ Entry gzip 48471 -> 48519, initial 108817 -> 108865, assets 958763 -> 959158.
 Follow-up: reproduced old-tab update timeout on the former empty-state
 selector. Assert explicit resume after navigation. All 24 PWA cases passed
 without retries, including online/offline draft recovery in both engines.
+
+### [2026-12-27] #136 G: retire the unused generic wheel visualization
+
+#135 e590da4 Pages and smoke passed, 72/72 live regressions.
+Keep the WHEEL model and Word Ladder route. Remove BubbleField, its
+layout, unused size calculations, dedicated tests and Framer Motion.
+Reject motion modules in lazy chunks too. Guard the manifest and activated
+cache. PWA_PREVIOUS_BUILD can supply an earlier v1 production build.
+Red: two unit tests and the PWA fixture. Green: npm run check (1079
+tests), strict PWA spec types, lint, 491 production Playwright passes
+(one Chromium-only CDP test skipped on WebKit), 24 standard PWA tests,
+retry isolation, 22 old-tab checks using the actual #135 build as v1
+(EN/RO, light/dark, Chromium/WebKit, online and origin outage).
+Raw assets 959158 -> 825815 bytes; unique precache URLs 45 -> 43,
+their raw file bytes 935971 -> 802962. Entry gzip 48519 -> 48458,
+initial gzip 108865 -> 108804. No budget changes.

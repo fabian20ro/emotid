@@ -71,7 +71,6 @@
     "check": "npm run lint && npm run test && npm run test:live:config && npm run check:policy && npm run build && npm run check-performance"
   },
   "dependencies": {
-    "framer-motion": "^12.29.2",
     "lucide-react": "^0.468.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

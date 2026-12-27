@@ -59,7 +59,6 @@
   --body-label-selected-line: #176b60;
   --body-focus: #176b60;
   --body-shadow: #17211e24;
-  /* Mobile compact breakpoint: 480px (matches bubble-layout.ts MOBILE_BREAKPOINT) */
 }
 
 :root[data-theme="dark"] {

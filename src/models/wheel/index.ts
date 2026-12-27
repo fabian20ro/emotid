@@ -134,8 +134,4 @@ export const wheelModel: EmotionModel<WheelEmotion> = {
       }
     })
   },
-
-  getEmotionSize(_emotionId: string, _state: ModelState): 'small' | 'medium' | 'large' {
-    return 'large'
-  },
 }
