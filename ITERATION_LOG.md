@@ -5731,3 +5731,15 @@ retry isolation, 22 old-tab checks using the actual #135 build as v1
 Raw assets 959158 -> 825815 bytes; unique precache URLs 45 -> 43,
 their raw file bytes 935971 -> 802962. Entry gzip 48519 -> 48458,
 initial gzip 108865 -> 108804. No budget changes.
+
+### [2026-12-27] #137 C + D: map focus and language names
+
+#136 3441fd9 Pages and deployed smoke passed, 72/72 live regressions.
+Return focus to the map only when deselection removes the focused marker.
+Mark English and Romanian onboarding buttons with their own language.
+Red: 2 unit and 16 browser failures. Green: npm run check (1081 tests),
+strict spec types, 309 Playwright passes without retries (Chromium/WebKit
+EN/RO light/dark, one CDP-only case skipped on WebKit). Covered synthetic
+click, Enter, Space, arrow navigation, language switches and reload.
+Language metadata verified, not device speech. Entry gzip 48458 -> 48468,
+initial 108804 -> 108814, assets 825815 -> 825914.

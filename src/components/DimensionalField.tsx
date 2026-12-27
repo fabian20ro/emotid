@@ -161,17 +161,18 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
     )
   }, [placeAt, placement])
 
-  const handleSuggestionClick = useCallback(
-    (emotion: DimensionalEmotion) => {
-      setHasInteracted(true)
-      if (selectedIds.has(emotion.id)) {
-        onDeselect(emotion)
-      } else {
-        onSelect(emotion)
+  function handleSuggestionClick(emotion: DimensionalEmotion) {
+    setHasInteracted(true)
+    if (selectedIds.has(emotion.id)) {
+      if (!visibleWithoutSelection(emotion.id) &&
+          svgRef.current?.querySelector(':focus')?.getAttribute('data-marker-id') === emotion.id) {
+        svgRef.current.focus()
       }
-    },
-    [onSelect, onDeselect, selectedIds]
-  )
+      onDeselect(emotion)
+    } else {
+      onSelect(emotion)
+    }
+  }
 
   function handleExpandedTarget(event: React.MouseEvent<SVGCircleElement>) {
     event.stopPropagation()
@@ -328,6 +329,7 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
               <g
                 key={emotion.id}
                 className="dimensional-emotion-control"
+                data-marker-id={emotion.id}
                 role="button"
                 tabIndex={0}
                 aria-label={emotion.label[language]}
@@ -338,7 +340,6 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault()
                     e.stopPropagation()
-                    if (isSelected && !visibleWithoutSelection(emotion.id)) svgRef.current?.focus()
                     handleSuggestionClick(emotion)
                   }
                 }}

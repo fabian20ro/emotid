@@ -9,6 +9,24 @@ const cases = [
 ] as const
 
 for (const scenario of cases) {
+  test(`language names keep their own language in ${scenario.language} ${scenario.theme}`, async ({ page }) => {
+    await startWithPreferences(page, { ...scenario, onboarding: true })
+    const english = page.getByRole('button', { name: 'English', exact: true })
+    const romanian = page.getByRole('button', { name: 'Română', exact: true })
+    const check = async (language: 'en' | 'ro') => {
+      await expect(page.locator('html')).toHaveAttribute('lang', language)
+      await expect(english).toHaveAttribute('lang', 'en')
+      await expect(romanian).toHaveAttribute('lang', 'ro')
+      await expect(language === 'en' ? english : romanian).toHaveAttribute('aria-pressed', 'true')
+    }
+    await check(scenario.language)
+    const other = scenario.language === 'en' ? 'ro' : 'en'
+    await (other === 'en' ? english : romanian).press('Enter')
+    await check(other)
+    await page.reload()
+    await check(other)
+  })
+
   test(`discloses default-on local saving in ${scenario.language} ${scenario.theme}`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
     await startWithPreferences(page, { language: scenario.language, theme: scenario.theme, onboarding: true })
