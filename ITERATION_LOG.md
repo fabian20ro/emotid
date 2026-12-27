@@ -5766,3 +5766,17 @@ Two tabs: saving off/on, repeated changes, zero private puts, IndexedDB
 counts, JSON export only of the next independent choice. Back/Forward,
 cancel and public history covered. Gzip entry 48468 -> 48562/50000 B,
 initial 108814 -> 108908/150000 B, assets 825914 -> 826794/960000 B.
+
+### [2026-12-27] #139 J: exercise deletion waits for save
+
+#138 04ad693 Pages and deployed smoke passed; 72/72 live cases in 4.6m.
+Red: stale collection clear accepted, confirmation enabled, four browser
+failures during delayed IndexedDB success/abort. Guard the trigger,
+confirmation and draft operation; only reset acknowledged saved drafts.
+Single-entry removal and Privacy reset unchanged. Verified alert, retained
+fields, focus, deletion after settlement and one record after retry.
+
+Passed npm run check (1083 tests), strict spec TypeScript, 278 production
+Playwright cases and 48 focused repeats without retries (Chromium/WebKit,
+EN/RO light/dark). Gzip entry 48562 -> 48558/50000 B, initial 108908 ->
+108904/150000 B, assets 826794 -> 826858/960000 B.

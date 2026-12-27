@@ -125,9 +125,10 @@ export function ChainAnalysis({
   }, [confirmOpen])
 
   const canSave = fields.situation.trim().length > 0 && !saving
+  const confirmDisabled = clearing || (saving && !selectedId)
 
   const clearEntries = async () => {
-    if (clearing) return
+    if (confirmDisabled) return
     if (confirmOpen === 'discard') {
       draft.reset()
       setConfirmOpen(null)
@@ -211,7 +212,7 @@ export function ChainAnalysis({
         <section className="guided-recent" aria-labelledby={showEntries ? 'screen-title' : 'recent-chains-title'}>
           <div className="guided-recent-heading">
             {!showEntries && <h2 id="recent-chains-title">{chainT.recent}</h2>}
-            <button ref={clearTriggerRef} type="button" onClick={() => setConfirmOpen('delete')} className="text-button danger-text">{chainT.clear}</button>
+            <button ref={clearTriggerRef} type="button" disabled={saving} onClick={() => setConfirmOpen('delete')} className="text-button danger-text">{chainT.clear}</button>
           </div>
           <HistoryPagination pagination={pagination} label={chainT.recent}>
             <ChainEntryList entries={visibleEntries} onSelect={selectEntry} language={language} start={pagination.start} readEntry={chainT.readEntry} />
@@ -233,7 +234,7 @@ export function ChainAnalysis({
           {clearError && <p className="privacy-feedback" role="alert">{chainT.clearError}</p>}
           <div className="confirm-dialog-actions">
             <button ref={cancelRef} type="button" className="secondary-button" disabled={clearing} onClick={closeConfirm}>{chainT.cancel}</button>
-            <button type="button" className="danger-button" disabled={clearing} onClick={() => { void clearEntries() }}>
+            <button type="button" className="danger-button" disabled={confirmDisabled} onClick={() => { void clearEntries() }}>
               <Trash2 size={18} aria-hidden="true" />
               {clearing ? chainT.clearing : confirmOpen === 'discard' ? chainT.discardDraft : selectedId ? chainT.deleteOne : chainT.confirmAction}
             </button>
