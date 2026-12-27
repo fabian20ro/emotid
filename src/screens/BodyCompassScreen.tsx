@@ -10,6 +10,7 @@ import type { BodyGroup, SomaticRegion, SomaticSelection, SensationType } from '
 import type { BaseEmotion, EmotionModel } from '../models/types'
 import type { CheckInFeatureProps } from '../features/check-in/registry'
 import { useDraftState } from '../features/check-in/workflow/draft'
+import { canSkipBodySuggestions } from '../features/check-in/workflow/build-completion'
 import type { BodyStep } from '../navigation/types'
 import { focusDestination } from '../utils/focusDestination'
 
@@ -139,8 +140,8 @@ export function BodyCompassScreen({
     setFocusTarget({ kind: show ? 'action' : 'edit' })
   }
 
+  const results = step === 'region' && selections.length ? model.analyze() : []
   const finish = () => {
-    const results = model.analyze()
     if (selections.length > 0 && results.length > 0) {
       onComplete(MODEL_IDS.SOMATIC, selections, results)
     } else if (selections.length > 0) showEmptyResult(true)
@@ -274,7 +275,7 @@ export function BodyCompassScreen({
               </div>
               <p className="body-stage-hint body-evidence-note" data-testid="body-evidence-note">{t.evidenceNote}</p>
               <div className="route-action" ref={actionRef}>
-                {noSuggestion ? <div className="body-no-suggestion" data-testid="body-no-suggestion">
+                {noSuggestion && !results.length ? <div className="body-no-suggestion" data-testid="body-no-suggestion">
                   <h2 tabIndex={-1}>{t.noSuggestionTitle}</h2>
                   <p role="status">{t.noSuggestionBody}</p>
                   <button type="button" className="primary-button" onClick={() => onComplete(MODEL_IDS.SOMATIC, selections, [])}>
@@ -287,6 +288,11 @@ export function BodyCompassScreen({
                   {t.continue}<ChevronRight size={19} aria-hidden="true" />
                 </button>}
               </div>
+              {canSkipBodySuggestions(results) && (
+                <button type="button" className="secondary-button mt-2" onClick={() => onComplete(MODEL_IDS.SOMATIC, selections, [])}>
+                  {t.onlySensations}
+                </button>
+              )}
             </section>
           )}
         </>

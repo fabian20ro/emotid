@@ -10,12 +10,20 @@ export interface CheckInCompletionInput {
   results: AnalysisResult[]
 }
 
+function supportTier(results: AnalysisResult[]) {
+  return getCrisisTier(results.map(result => result.id))
+}
+
+export function canSkipBodySuggestions(results: AnalysisResult[]) {
+  return results.length > 0 && supportTier(results) === 'none'
+}
+
 export function buildCheckInCompletion(
   input: CheckInCompletionInput,
 ): CheckInCompletion {
   return {
     ...input,
     ...(input.route === 'body' && input.results.length === 0 ? { outcome: 'body-observation' as const } : {}),
-    crisisTier: getCrisisTier(input.results.map((result) => result.id)),
+    crisisTier: supportTier(input.results),
   }
 }

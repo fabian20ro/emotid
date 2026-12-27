@@ -5780,3 +5780,18 @@ Passed npm run check (1083 tests), strict spec TypeScript, 278 production
 Playwright cases and 48 focused repeats without retries (Chromium/WebKit,
 EN/RO light/dark). Gzip entry 48562 -> 48558/50000 B, initial 108908 ->
 108904/150000 B, assets 826794 -> 826858/960000 B.
+
+### [2026-12-27] #140 C: sensations without suggested words
+
+#139 6155b7b Pages and deployed smoke passed; 72/72 live cases in 4.7m.
+TDD: three missing policy cases, then six browser failures before UI.
+Share the current completion tier calculation for any result set; offer
+the shortcut only for nonempty suggestions at tier none. Checked 183
+singles and 15300 distinct-region pairs, synthetic tiers 3/4, and actual
+tier 1/2 prompts after edits. Reuse body-observation; no schema change.
+
+Passed npm run check (1086 tests), strict spec TypeScript, 624 production
+Playwright cases without retries, including direct touch and keyboard
+revision, saving off/on, reload and JSON export (EN/RO light/dark).
+Gzip entry 48558 -> 48602/50000 B, initial 108904 -> 108948/150000 B,
+assets 826858 -> 827174/960000 B.
