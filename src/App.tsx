@@ -94,7 +94,12 @@ function AppContent() {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => storage.get('theme') === 'dark' ? 'dark' : 'light')
 
   const showReflection = useCallback((sessionId: string) => {
-    navigation.navigate({ name: 'reflection', sessionId })
+    const current = navigation.destination
+    if (current.name === 'reflection' && current.view === 'revise') {
+      navigation.replace({ name: 'reflection', sessionId })
+    } else {
+      navigation.navigate({ name: 'reflection', sessionId })
+    }
   }, [navigation])
 
   const returnToday = useCallback(() => {
@@ -243,7 +248,7 @@ function AppContent() {
           return <TodayScreen sessions={sessions} sessionsLoading={sessionsLoading} sessionsError={sessionsError} saveSessions={saveSessions} onPlaceFeeling={() => startRoute('affect')} onHelpChoose={() => navigation.navigate({ name: 'arrival' })} onQuickComplete={completeQuick} onOpenJournal={() => navigation.reset({ name: 'journal' })} />
         }
         return (
-          <CheckInFlowHost destination={destination} onBodyStepChange={navigation.changeBodyStep} completion={completion} allowExternalAI={allowExternalAI} saveSessions={canSaveCheckIn} saveState={sessionSaveState} sessionCaptured={sessionCaptured} onBack={navigation.back} onReflectionViewChange={(view) => { if (destination.name === 'reflection') navigation.navigate({ ...destination, view }) }} onGuideStepChange={navigation.changeGuideStep} onChoose={startRoute} onComplete={completeCheckIn} onRetryBaseSave={retryBaseSave} onSaveReflection={saveReflection} onFinish={finishCheckIn} />
+          <CheckInFlowHost destination={destination} onBodyStepChange={navigation.changeBodyStep} completion={completion} allowExternalAI={allowExternalAI} saveSessions={canSaveCheckIn} saveState={sessionSaveState} sessionCaptured={sessionCaptured} onBack={navigation.back} onQuickComplete={completeQuick} onReflectionViewChange={(view) => { if (destination.name === 'reflection') navigation.navigate({ ...destination, view }) }} onGuideStepChange={navigation.changeGuideStep} onChoose={startRoute} onComplete={completeCheckIn} onRetryBaseSave={retryBaseSave} onSaveReflection={saveReflection} onFinish={finishCheckIn} />
         )
       case 'explore':
         return <ExploreScreen onChoose={startRoute} onPractice={() => navigation.navigate({ name: 'granularity' })} />

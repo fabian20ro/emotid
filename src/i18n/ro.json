@@ -355,6 +355,7 @@
     "mismatchTitle": "Rezultatul nu se potrivește",
     "mismatchBody": "Poți încerca din nou sau te poți opri aici. Nevoile și pașii sugerați nu se păstrează.",
     "revise": "Revizuiește selecția",
+    "cancelRevision": "Încheie fără salvare",
     "finishWithoutLabel": "Încheie fără să confirmi această etichetă",
     "baseSaving": "Reflecția se salvează pe acest dispozitiv…",
     "baseSaved": "Reflecția este salvată. Tot ce urmează este opțional.",

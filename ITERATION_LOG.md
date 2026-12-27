@@ -5743,3 +5743,26 @@ EN/RO light/dark, one CDP-only case skipped on WebKit). Covered synthetic
 click, Enter, Space, arrow navigation, language switches and reload.
 Language metadata verified, not device speech. Entry gzip 48458 -> 48468,
 initial 108804 -> 108814, assets 825815 -> 825914.
+
+### [2026-12-27] Post-#137 interdisciplinary review
+
+b81920f Pages and PWA smoke passed, 72/72 live regressions in 4.7 min.
+Four reviewers scored eight new proposals and A/B/H from the prior review.
+Local Chromium/WebKit probes, including injected storage failures, in
+docs/cross-review-137.md. Priorities: private revision, pending exercise
+deletion, observation-only body route subject to safety parity. No app edits.
+
+### [2026-12-27] #138 G: private quick revision
+
+Red: Chromium and WebKit attempted one session put after private quick
+reselection, with and without peer notifications. Reused the picker in
+a private reflection view; a new private session resets the rejected fit
+without changing the saving preference. Back and public revision stay
+independent. Explicit exit returns to Today without saving.
+
+Passed npm run check (1081 tests), strict spec TypeScript, 588 production
+Playwright cases without retries, including 24 new EN/RO light/dark cases.
+Two tabs: saving off/on, repeated changes, zero private puts, IndexedDB
+counts, JSON export only of the next independent choice. Back/Forward,
+cancel and public history covered. Gzip entry 48468 -> 48562/50000 B,
+initial 108814 -> 108908/150000 B, assets 825914 -> 826794/960000 B.

@@ -34,6 +34,7 @@ interface CheckInFlowHostProps {
   saveState: SessionSaveState
   sessionCaptured: boolean
   onBack: () => void
+  onQuickComplete: (selection: BaseEmotion, result: AnalysisResult, startedPrivate: boolean) => void
   onReflectionViewChange: (view: ReflectionView) => void
   onGuideStepChange: (step: GuideStep) => void
   onChoose: (route: Exclude<CheckInRoute, 'quick'>) => void
@@ -57,6 +58,7 @@ export function CheckInFlowHost({
   saveState,
   sessionCaptured,
   onBack,
+  onQuickComplete,
   onReflectionViewChange,
   onGuideStepChange,
   onChoose,
@@ -89,7 +91,9 @@ export function CheckInFlowHost({
   return (
     <LazyRouteBoundary onBack={onBack}>
       <ReflectionScreen
+        key={destination.sessionId}
         view={destination.view ?? 'result'}
+        onQuickComplete={onQuickComplete}
         onViewChange={onReflectionViewChange}
         completion={completion}
         allowExternalAI={allowExternalAI}
