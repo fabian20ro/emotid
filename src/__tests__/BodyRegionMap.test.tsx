@@ -56,6 +56,27 @@ function renderedRegionPaths() {
 }
 
 describe('BodyRegionMap', () => {
+  it.each(['front', 'back'] as const)('keeps %s label targets separate inside the map', side => {
+    renderMap({ side })
+    const targets = Array.from(document.querySelectorAll('[data-region-label] rect:first-child'), rect => {
+      const x = Number(rect.getAttribute('x'))
+      const y = Number(rect.getAttribute('y'))
+      return { id: rect.parentElement!.getAttribute('data-region-label'), x, y,
+        right: x + Number(rect.getAttribute('width')), bottom: y + Number(rect.getAttribute('height')) }
+    })
+    expect(targets).toHaveLength(side === 'front' ? 10 : 8)
+    const [left, top, width, height] = document.querySelector('.body-region-map-svg')!.getAttribute('viewBox')!.split(' ').map(Number)
+    for (const [i, a] of targets.entries()) {
+      expect(a.x).toBeGreaterThanOrEqual(left)
+      expect(a.y).toBeGreaterThanOrEqual(top)
+      expect(a.right).toBeLessThanOrEqual(left + width)
+      expect(a.bottom).toBeLessThanOrEqual(top + height)
+      for (const b of targets.slice(i + 1)) {
+        expect.soft(a.right < b.x || b.right < a.x || a.bottom < b.y || b.bottom < a.y, a.id + ' / ' + b.id).toBe(true)
+      }
+    }
+  })
+
   it('renders only front-facing regions for the front side', () => {
     renderMap()
 
@@ -96,13 +117,13 @@ describe('BodyRegionMap', () => {
     )
   })
 
-  it('keeps labels as a second 48px pointer target for the same region', async () => {
+  it('keeps labels as a second enlarged pointer target for the same region', async () => {
     const user = userEvent.setup()
     const props = renderMap()
     const label = document.querySelector('[data-region-label="chest"]')!
     const hitRect = label.querySelector('rect')
 
-    expect(hitRect).toHaveAttribute('height', '48')
+    expect(Number(hitRect?.getAttribute('height'))).toBeGreaterThanOrEqual(48)
     await user.click(label)
     expect(props.onRegionActivate).toHaveBeenCalledWith(expect.objectContaining({ id: 'chest' }))
   })
