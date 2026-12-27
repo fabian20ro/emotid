@@ -1,5 +1,6 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
-import { openApp, openArrival, pressTab } from './helpers'
+import { openApp, openArrival, pressTab, recordCounts } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
@@ -12,6 +13,35 @@ test.describe('Body observation choices', () => {
     const pressure = language === 'en' ? 'Pressure' : 'Presiune'
     const mild = language === 'en' ? /^Mild/ : /^Ușoară/
     const variant = language + '/' + theme
+    const tension = language === 'en' ? 'Tension' : 'Tensiune'
+    const only = language === 'en' ? 'Just the sensations' : 'Doar senzațiile'
+    const moderate = language === 'en' ? /^Moderate/ : /^Moderată/
+
+    test(`body shortcut cannot bypass support after edits (${variant})`, async ({ page }) => {
+      await openApp(page, { language, theme })
+      await openBodyCompass(page)
+      const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+      await button(t.list).click()
+      await button(chest).click()
+      await button(tension).click()
+      await button(moderate).click()
+      await expect(button(only)).toBeVisible()
+      await button(t.edit + ' ' + chest).click()
+      await button(language === 'en' ? 'Heaviness' : 'Greutate').click()
+      await button(moderate).click()
+      await expect(button(t.continue)).toBeVisible()
+      await expect(button(only)).toHaveCount(0)
+      await button(t.continue).click()
+      await expect(page.locator('.crisis-message')).toHaveText(copy.crisis.tier1)
+      await button(copy.navigation.back).click()
+      await button(language === 'en' ? 'Throat' : 'Gât').click()
+      await button(tension).click()
+      await button(moderate).click()
+      await expect(button(t.continue)).toBeVisible()
+      await expect(button(only)).toHaveCount(0)
+      await button(t.continue).click()
+      await expect(page.locator('.crisis-message')).toHaveText(copy.crisis.tier2)
+    })
 
     test(`body step history preserves an unconfirmed choice (${variant})`, async ({ page }) => {
       await openApp(page, { language, theme })
@@ -200,6 +230,49 @@ test.describe('Body observation choices', () => {
     })
 
     for (const saveSessions of [false, true]) {
+      test(`body shortcut omits inferred words saving=${saveSessions} (${variant})`, async ({ page }) => {
+        await openApp(page, { language, theme, saveSessions })
+        await openBodyCompass(page)
+        const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+        await button(chest).press('Enter')
+        await button(tension).click()
+        await button(moderate).click()
+        const reflection = page.getByTestId('reflection-screen')
+        if (theme === 'dark') {
+          await button(t.continue).click()
+          await expect(reflection).toContainText(/anxiety|anxietate/i)
+          await button(copy.navigation.back).click()
+        }
+        await expect(button(only)).toBeVisible()
+        if (theme === 'light') {
+          expect(await recordCounts(page)).toEqual([0, 0])
+          await button(only).tap()
+        } else await button(only).press('Enter')
+        const r = copy.reflectionScreen
+        await expect(page.getByTestId('session-save-status')).toHaveText(saveSessions ? r.baseSaved : r.baseNotSaved)
+        await expect(reflection.getByRole('listitem')).toContainText(tension)
+        await expect(reflection).not.toContainText(/anxiety|anxietate/i)
+        await expect(page.getByTestId('external-ai-link')).toHaveCount(0)
+        await expect(button(r.exploreMore)).toHaveCount(0)
+        await button(r.done).click()
+        await expect(page.getByTestId('today-screen')).toBeVisible()
+        await page.reload()
+        await button(copy.navigation.journal).click()
+        expect(await recordCounts(page)).toEqual([saveSessions ? 1 : 0, 0])
+        const rows = page.locator('.journal-list button')
+        await expect(rows).toHaveCount(saveSessions ? 1 : 0)
+        if (!saveSessions) return
+        await expect(rows.locator('strong')).toHaveText(chest)
+        await button(copy.navigation.settings).click()
+        await button(copy.settingsScreen.privacy).click()
+        const download = page.waitForEvent('download')
+        await button(copy.privacyData.export).click()
+        const { sessions } = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+        expect(sessions).toMatchObject([{ outcome: 'body-observation', results: [], crisisTier: 'none',
+          selections: [{ emotionId: 'chest', extras: { sensationType: 'tension', intensity: 2 } }] }])
+        expect(JSON.stringify(sessions)).not.toMatch(/anxiety|anxietate/i)
+      })
+
       test(`observation matches saving=${saveSessions} after reload (${variant})`, async ({ page }) => {
         await openApp(page, { language, theme, saveSessions })
         await openBodyCompass(page)
@@ -207,6 +280,7 @@ test.describe('Body observation choices', () => {
         await button(chest).press('Enter')
         await button(pressure).click()
         await page.getByRole('button', { name: mild }).click()
+        await expect(button(only)).toHaveCount(0)
         await button(t.continue).press('Enter')
         const panel = page.getByTestId('body-no-suggestion')
         const heading = panel.getByRole('heading', { name: t.noSuggestionTitle })
