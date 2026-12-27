@@ -32,6 +32,27 @@ it('retains a failed draft for retry and clears it only after successful save', 
   expect(result.current.fields.situation).toBe('')
 })
 
+it('blocks even a stale collection clear until the save settles', async () => {
+  let reject!: () => void
+  const save = vi.fn(() => new Promise<void>((_, fail) => { reject = () => fail(new Error('disk')) }))
+  const clear = vi.fn().mockResolvedValue(undefined)
+  const { result } = renderHook(() => useChainDraft(save))
+  act(() => result.current.setField('situation', 'Keep this'))
+  const staleClear = result.current.clearSaved
+  let pending!: Promise<void>
+  act(() => { pending = result.current.save() })
+  await act(async () => {
+    await expect(staleClear(clear)).rejects.toThrow()
+    await expect(result.current.clearSaved(clear)).rejects.toThrow()
+  })
+  expect(clear).not.toHaveBeenCalled()
+  await act(async () => { reject(); await pending })
+  await act(() => result.current.clearSaved(clear))
+  expect(clear).toHaveBeenCalledOnce()
+  expect(result.current.status).toBe('error')
+  expect(result.current.fields.situation).toBe('Keep this')
+})
+
 it('keeps an unsaved draft when deleting only saved history', async () => {
   const { result } = renderHook(() => useChainDraft(vi.fn()))
   act(() => result.current.setField('situation', 'Unrelated draft'))

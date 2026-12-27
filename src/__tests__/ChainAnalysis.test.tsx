@@ -307,6 +307,30 @@ describe('ChainAnalysis', () => {
     expect(row).not.toHaveAccessibleName(/plan changed|pause might help|felt tense/)
   })
 
+  it('guards an already open collection confirmation while saving', async () => {
+    const user = userEvent.setup()
+    let finish!: () => void
+    const { props } = renderChain({
+      entries: [{ id: 'old', version: 2, timestamp: 1, situation: 'Old', noticed: '', response: '', outcome: '' }],
+      onSave: () => new Promise<void>(resolve => { finish = resolve }),
+    })
+    const field = screen.getByLabelText('What happened?')
+    await user.type(field, 'Pending')
+    await user.click(screen.getByRole('button', { name: 'Delete journal exercises' }))
+    const confirm = screen.getByRole('button', { name: 'Delete exercises' })
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+    act(() => field.closest('form')!.requestSubmit())
+    expect(confirm).toBeDisabled()
+    expect(cancel).toHaveFocus()
+    confirm.click()
+    expect(props.onClearAll).not.toHaveBeenCalled()
+    await act(async () => { finish() })
+    expect(cancel).toHaveFocus()
+    expect(confirm).toBeEnabled()
+    await user.click(cancel)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Delete journal exercises' })).toHaveFocus())
+  })
+
   it('confirms deletion, restores focus on cancel, and clears only after confirmation', async () => {
     const user = userEvent.setup()
     const onClearAll = vi.fn().mockResolvedValue(undefined)

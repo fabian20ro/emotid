@@ -26,10 +26,10 @@ export function useChainDraft(onSave: (entry: ChainAnalysisEntry) => Promise<voi
   }, [])
 
   const clearSaved = async (clear: () => Promise<void>) => {
+    if (pending.current) throw new Error('Exercise save in progress')
     const started = generation.current
-    const committed = status === 'saving' || status === 'saved'
     await clear()
-    if (committed && started === generation.current) reset()
+    if (status === 'saved' && started === generation.current) reset()
   }
 
   const save = async () => {
