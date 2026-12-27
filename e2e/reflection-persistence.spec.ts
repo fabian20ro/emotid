@@ -4,7 +4,7 @@ import {
   SESSION_WRITE_TIMEOUT_MS,
   type SessionWriteDiagnostic,
 } from '../src/features/check-in/workflow/session-write-coordinator'
-import { completeQuick, finishReflection, openApp, openArrival, openChestWarmthSuggestions, pressTab, recordCounts, revealRecent, suppressNotifications } from './helpers'
+import { completeQuick, finishReflection, openApp, openArrival, openChestWarmthSuggestions, pressTab, tabTo, recordCounts, revealRecent, suppressNotifications } from './helpers'
 import { expectAccessibleTextContrast } from './contrast'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
@@ -205,6 +205,37 @@ test.describe('Reflection persistence trust', () => {
   }
 
   for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+    test(`keyboard save retry keeps a stable status (${language}/${theme})`, async ({ page }) => {
+      const copy = language === 'en' ? en : ro
+      await page.setViewportSize({ width: 320, height: 568 })
+      await instrumentSessionWrites(page, 2)
+      await holdTransactionCompletions(page)
+      await openApp(page, { language, theme })
+      await completeQuick(page)
+      const status = page.getByTestId('session-save-status')
+      const retry = status.getByRole('button', { name: copy.reflectionScreen.retrySave })
+      await expect(retry).toBeVisible()
+      await expect(status).not.toBeFocused()
+      await tabTo(retry)
+      await page.keyboard.press('Enter')
+      await expect.poll(() => putAttempts(page)).toBe(2)
+      await expect(retry).toBeVisible()
+      await expect(status).toBeFocused()
+      await expect(status).toBeInViewport()
+      await pressTab(page)
+      await expect(retry).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect.poll(() => page.evaluate(() => (window as InstrumentedWindow).__pendingSessionTransactions)).toBe(1)
+      await expect(status).toBeFocused()
+      const back = page.getByRole('button', { name: copy.navigation.back, exact: true })
+      if (theme === 'dark') await back.focus()
+      await page.evaluate(() => (window as InstrumentedWindow).__releaseSessionTransactions())
+      await expect(status).toHaveText(copy.reflectionScreen.baseSaved)
+      await expect(theme === 'dark' ? back : status).toBeFocused()
+      await back.click()
+      await expect(page.getByTestId('reflection-screen')).toHaveCount(0)
+    })
+
     for (const muted of [false, true]) {
       test(`private quick revision (${language}/${theme}, muted=${muted})`, async ({ page, context }) => {
         const copy = language === 'en' ? en : ro
