@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { IDBDatabase, IDBFactory, IDBObjectStore } from 'fake-indexeddb'
+import { forceCloseDatabase, IDBDatabase, IDBFactory, IDBObjectStore } from 'fake-indexeddb'
 
 beforeEach(() => {
   localStorage.clear()
@@ -29,6 +29,12 @@ it('exercise saves signal a creation once and cannot overwrite an existing exerc
   expect(await getAllChainAnalyses()).toEqual([entry])
 })
 
+async function disconnect(db: IDBDatabase) {
+  const closed = new Promise<void>(resolve => db.addEventListener('close', () => resolve(), { once: true }))
+  forceCloseDatabase(db)
+  await closed
+}
+
 async function stored(name: string, store: string) {
   return new Promise<unknown[]>((resolve, reject) => {
     const request = indexedDB.open(name)
@@ -43,6 +49,66 @@ async function stored(name: string, store: string) {
 }
 
 for (const [database, records] of [['emot-id-sessions', 'sessions'], ['emot-id-chain-analysis', 'entries']]) {
+  it(`${records}: concurrent callers share a lazy reopen without skipping missed changes`, async () => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const peer = createGuardedStore(database, records)
+    await peer.put('old', { id: 'old' }, undefined, 'create')
+    const open = vi.spyOn(indexedDB, 'open')
+    const reader = createGuardedStore(database, records)
+    const removed = vi.fn()
+    const edited = vi.fn()
+    reader.history.subscribe(removed, edited)
+    const snapshot = await reader.exportSnapshot()
+    await disconnect(open.mock.results[0].value.result)
+    await peer.delete('old')
+    await peer.put('new', { id: 'new' }, undefined, 'create')
+    expect(open).toHaveBeenCalledOnce()
+    await Promise.all([reader.values(), reader.history.check()])
+    expect(open).toHaveBeenCalledTimes(2)
+    expect(removed).toHaveBeenCalledWith(new Set(['new']))
+    expect(edited).toHaveBeenCalledWith([{ id: 'new' }], true)
+    await expect(snapshot.verify()).rejects.toMatchObject({ name: 'StaleStorageError' })
+    await reader.clear()
+    expect(await stored(database, '_lifecycle')).toHaveLength(2) // epoch and lastDeletion only
+    await disconnect(open.mock.results[1].value.result)
+    await reader.put('fresh', { id: 'fresh' }, undefined, 'create')
+    expect(await reader.values()).toEqual([{ id: 'fresh' }])
+  })
+
+  it(`${records}: an interrupted reopen does not adopt a newer epoch`, async () => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const open = vi.spyOn(indexedDB, 'open')
+    const tab = createGuardedStore(database, records)
+    await tab.clear()
+    await disconnect(open.mock.results[0].value.result)
+    open.mockImplementationOnce(() => { throw new Error('temporarily unavailable') })
+    await expect(tab.values()).rejects.toThrow('temporarily unavailable')
+    await createGuardedStore(database, records).clear()
+    await expect(tab.put('stale', 1)).rejects.toMatchObject({ name: 'StaleStorageError' })
+    expect(await stored(database, records)).toEqual([])
+  })
+
+  it.each(['clear', 'recreate', 'peer recreation'])(`${records}: refuses a stale draft after disconnect and %s`, async change => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const open = vi.spyOn(indexedDB, 'open')
+    const tab = createGuardedStore(database, records)
+    await tab.values()
+    await disconnect(open.mock.results[0].value.result)
+    if (change === 'clear') {
+      await createGuardedStore(database, records).clear()
+    } else {
+      await new Promise<void>((resolve, reject) => {
+        const request = indexedDB.deleteDatabase(database)
+        request.onsuccess = () => resolve()
+        request.onerror = () => reject(request.error)
+      })
+      if (change === 'peer recreation') await createGuardedStore(database, records).values()
+    }
+    await expect(tab.put('stale', 1)).rejects.toMatchObject({ name: 'StaleStorageError' })
+    await expect(tab.exportSnapshot()).rejects.toMatchObject({ name: 'StaleStorageError' })
+    expect(await stored(database, records)).toEqual([])
+  })
+
   it.each(['create', 'update'] as const)(`${database}: export detects peer %s after history catches up`, async mode => {
     const { createGuardedStore, StaleStorageError } = await import('../data/guarded-store')
     const reader = createGuardedStore(database, records)

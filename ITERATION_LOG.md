@@ -5816,3 +5816,20 @@ of EN/RO, light/dark, 320x568 and 393x742. Touch edges, mouse centers,
 keyboard focus/activation, both sides, limb hits and retained list selection.
 Gzip entry 48602 -> 48615/50000 B, initial 108948 -> 108961/150000 B,
 assets 827174 -> 827193/960000 B.
+
+### [2026-12-27] #142 R1: recover closed IndexedDB connections
+
+#141 86345f9 Pages and deployed smoke passed; 72/72 live cases in 4.8m.
+Red: closed handles failed the next retry on both stores and engines.
+Reopen on demand, retaining peer edit/deletion markers. Distinguish an
+initial database from a recreated one using local lifecycle metadata until
+the first clear replaces that identity with the clear epoch. No automatic
+write replay, database version bump or changes to exported records.
+
+Passed VITEST_MAX_WORKERS=2 npm run check (1098 tests; two unrelated UI
+timeouts at default parallelism), strict spec TypeScript, 446 production
+Playwright cases without retries. Includes 16 two-tab cases with/without
+notifications, simulated close at write time, explicit retry and peer clear.
+Unit tests force-close and recreate databases; not a physical eviction test.
+Gzip entry 48615 -> 48722/50000 B, initial 108961 -> 109068/150000 B,
+assets 827193 -> 827439/960000 B.

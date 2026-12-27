@@ -2,6 +2,7 @@ import { announceStorageChange, getStorageInvalidation, invalidateStorage, watch
 
 const META = '_lifecycle'
 const EPOCH = 'epoch'
+const INSTANCE = 'instance'
 const DELETION = 'lastDeletion'
 const EDIT = 'lastEdit'
 type Edit = { revision: number; key?: string; created?: boolean }
@@ -21,6 +22,7 @@ export function createGuardedStore(database: string, records: string, canPut = (
   catch { /* No independent proof of a previous clear. */ }
   let recovering = false
   let opening: Promise<IDBDatabase> | undefined
+  let instance: string | undefined
   let epoch: string | undefined
   let deletion: string | undefined
   const listeners = new Set<HistoryListener>()
@@ -51,20 +53,42 @@ export function createGuardedStore(database: string, records: string, canPut = (
         if (blocked) { db.close(); return }
         db.onversionchange = () => { db.close(); invalidateStorage('upgrade') }
         try {
-          const tx = db.transaction(META)
-          const read = tx.objectStore(META).get(EPOCH)
-          const revision = tx.objectStore(META).get(DELETION)
-          const edit = tx.objectStore(META).get(EDIT)
+          // A recreated database can also have epoch zero. Establish its identity
+          // once, atomically across tabs, without changing the schema version.
+          const first = epoch === undefined
+          const tx = db.transaction(META, first ? 'readwrite' : 'readonly')
+          const meta = tx.objectStore(META)
+          const read = meta.get(EPOCH)
+          const revision = meta.get(DELETION)
+          const edit = meta.get(EDIT)
+          const identity = meta.get(INSTANCE)
+          let current: string | undefined
+          identity.onsuccess = () => {
+            current = identity.result
+            if (first && read.result === undefined && current === undefined) {
+              current = crypto.randomUUID()
+              meta.add(current, INSTANCE)
+            }
+          }
           tx.oncomplete = () => {
-            epoch = read.result ?? '0'
-            if (recovering && epoch !== '0' && epoch !== initialEpoch) {
+            const persisted = read.result ?? '0'
+            const stale = first
+              ? recovering && persisted !== '0' && persisted !== initialEpoch
+              : persisted !== epoch || current !== instance
+            if (stale) {
               db.close()
-              invalidateStorage('unverified')
+              invalidateStorage(first || current !== instance ? 'unverified' : 'deleted')
               reject(new StaleStorageError())
               return
             }
-            deletion = revision.result
-            seenEdit = edit.result?.revision ?? 0
+            // Preserve the last observed revisions so check() reconciles missed changes.
+            if (first) {
+              instance = current
+              epoch = persisted
+              deletion = revision.result
+              seenEdit = edit.result?.revision ?? 0
+            }
+            db.onclose = () => { opening = undefined }
             resolve(db)
           }
           tx.onabort = () => {
@@ -294,10 +318,12 @@ export function createGuardedStore(database: string, records: string, canPut = (
       const next = crypto.randomUUID()
       await transact('readwrite', (store, meta) => {
         meta.put(next, EPOCH)
+        meta.delete(INSTANCE)
         meta.delete(EDIT)
         return store.clear()
       })
       epoch = next
+      instance = undefined
       seenEdit = 0
       try { localStorage.setItem(marker, next) }
       catch { /* The clear committed. A later uncertain recovery must fail closed. */ }
