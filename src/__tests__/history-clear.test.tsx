@@ -9,8 +9,22 @@ vi.mock('../data/session-repo', () => ({ sessionHistory: { subscribe: () => () =
 vi.mock('../data/chain-analysis-repo', () => ({ exerciseHistory: { subscribe: () => () => {} }, getAllChainAnalyses: repos.load, clearAllChainAnalyses: repos.clear, saveChainAnalysis: repos.save }))
 beforeEach(() => { vi.resetAllMocks(); repos.clear.mockResolvedValue(undefined) })
 
+it.each([true, false])('revalidates an explicit recovery read before publishing (valid: %s)', async valid => {
+  const history = { subscribe: () => () => {}, check: vi.fn().mockResolvedValue(valid) }
+  const rows = [{ id: 'existing' }]
+  const load = repos.load.mockRejectedValueOnce(new Error('unavailable')).mockResolvedValue(rows)
+  const { result } = renderHook(() => useHistoryRecords(load, history))
+  await waitFor(() => expect(result.current.error).toBe(true))
+  expect(history.check).not.toHaveBeenCalled()
+  await act(async () => result.current.retry())
+  expect(history.check).toHaveBeenCalledOnce()
+  expect(result.current.records).toEqual(valid ? rows : [])
+  expect(result.current.error).toBe(!valid)
+  expect(result.current.loading).toBe(false)
+})
+
 it.each([true, false])('only clears a history error after a complete reread (available: %s)', async available => {
-  const history = { subscribe: () => () => {}, check: vi.fn() }
+  const history = { subscribe: () => () => {}, check: vi.fn().mockResolvedValue(true) }
   const load = repos.load.mockRejectedValue(new Error('unavailable'))
   const { result } = renderHook(() => useHistoryRecords(load, history))
   await waitFor(() => expect(result.current.error).toBe(true))

@@ -5,7 +5,7 @@ import { decodeChainEntries } from '../data/record-validation'
 import { useHistoryRecords } from './useHistoryRecords'
 
 export function useChainAnalysis() {
-  const { records, loading, error, save: commit, remove: forget, clear } = useHistoryRecords(
+  const { records, loading, error, retry, save: commit, remove: forget, clear } = useHistoryRecords(
     getAllChainAnalyses, exerciseHistory, decodeChainEntries,
   )
 
@@ -22,5 +22,5 @@ export function useChainAnalysis() {
     clear()
   }, [clear])
 
-  return { entries: records, loading, error, save, remove, clearAll }
+  return { entries: records, loading, error, retry, save, remove, clearAll }
 }

@@ -41,7 +41,10 @@ export function useHistoryRecords<T extends { id: string; timestamp?: number }>(
         ? [...updates.values(), ...previous.filter(record => !updates.has(record.id))].sort(newestFirst)
         : previous.map(record => updates.get(record.id) ?? record))
     } : undefined)
-    load().then(loaded => {
+    load().then(async loaded => {
+      if (!active || started !== generation.current) return
+      // A peer can erase data during recovery even if its notification never arrives.
+      if (reload && !await history.check()) throw new Error('Unverified history')
       if (!active || started !== generation.current) return
       setError(false)
       const snapshot = retained
@@ -85,5 +88,12 @@ export function useHistoryRecords<T extends { id: string; timestamp?: number }>(
     setLoading(false)
   }, [])
 
-  return { records, loading, error, save, remove, clear }
+  const retry = useCallback(() => {
+    if (!error || loading) return
+    setLoading(true)
+    setRecords([])
+    setReload(previous => previous + 1)
+  }, [error, loading])
+
+  return { records, loading, error, save, remove, clear, retry }
 }

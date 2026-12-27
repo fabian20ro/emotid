@@ -5,7 +5,7 @@ import { useHistoryRecords } from './useHistoryRecords'
 import { decodeSessions } from '../data/record-validation'
 
 export function useSessionHistory() {
-  const { records, loading, error, save: commit, remove: forget, clear } = useHistoryRecords(getAllSessions, sessionHistory, decodeSessions)
+  const { records, loading, error, retry, save: commit, remove: forget, clear } = useHistoryRecords(getAllSessions, sessionHistory, decodeSessions)
 
   const save = useCallback((record: Session, signal?: AbortSignal, mode?: 'create' | 'update') =>
     commit(record, () => saveSession(record, signal, mode)), [commit])
@@ -20,5 +20,5 @@ export function useSessionHistory() {
     clear()
   }, [clear])
 
-  return { sessions: records, loading, error, save, remove, clearAll }
+  return { sessions: records, loading, error, retry, save, remove, clearAll }
 }

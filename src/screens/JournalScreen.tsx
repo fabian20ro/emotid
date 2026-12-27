@@ -22,6 +22,8 @@ interface JournalScreenProps {
   chainEntries: ChainAnalysisEntry[]
   chainLoading: boolean
   chainError?: boolean
+  onRetrySessions?: () => void
+  onRetryExercises?: () => void
   error?: boolean
   saveSessions: boolean
   onOpenSession: (id: string) => void
@@ -52,7 +54,9 @@ function useJournalSummary(sessions: Session[]) {
   return snapshot.summary
 }
 
-export function JournalScreen({ returnId, pagination, sessions, loading, chainEntries, chainLoading, chainError = false, draftStatus, error = false, saveSessions, onOpenSession, onOpenChain }: JournalScreenProps) {
+export function JournalScreen({ returnId, pagination, sessions, loading, chainEntries, chainLoading, chainError = false, draftStatus, error = false, saveSessions, onOpenSession, onOpenChain, onRetrySessions, onRetryExercises }: JournalScreenProps) {
+  const exercisesTitle = useRef<HTMLHeadingElement>(null)
+  const recentTitle = useRef<HTMLHeadingElement>(null)
   const returnRow = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -133,13 +137,17 @@ export function JournalScreen({ returnId, pagination, sessions, loading, chainEn
 
       {(chainLoading || chainError || latestExercise) && (
         <section aria-labelledby="journal-exercises-title">
-          <h2 id="journal-exercises-title" className="section-heading">{t.exercises}</h2>
+          <h2 ref={exercisesTitle} tabIndex={-1} id="journal-exercises-title" className="section-heading">{t.exercises}</h2>
           {chainLoading ? (
             <p className="muted" role="status">{t.loadingExercises}</p>
           ) : chainError ? (
             <div className="soft-panel journal-empty" role="alert">
               <strong>{t.exerciseErrorTitle}</strong>
-              <p>{t.exerciseErrorBody}</p>
+              <p>{t.errorBody}</p>
+              <button type="button" className="secondary-button" onClick={() => {
+                focusDestination(exercisesTitle.current)
+                onRetryExercises?.()
+              }}>{t.retryExercises}</button>
             </div>
           ) : latestExercise ? (
             <button
@@ -159,13 +167,17 @@ export function JournalScreen({ returnId, pagination, sessions, loading, chainEn
       )}
 
       <section aria-labelledby="recent-reflections-title">
-        <h2 id="recent-reflections-title" className="section-heading">{t.recent}</h2>
+        <h2 ref={recentTitle} tabIndex={-1} id="recent-reflections-title" className="section-heading">{t.recent}</h2>
         {loading ? (
           <p className="muted" role="status">{t.loading}</p>
         ) : error ? (
           <div className="soft-panel journal-empty" role="alert">
             <strong>{t.errorTitle}</strong>
             <p>{t.errorBody}</p>
+            <button type="button" className="secondary-button" onClick={() => {
+              focusDestination(recentTitle.current)
+              onRetrySessions?.()
+            }}>{t.retrySessions}</button>
           </div>
         ) : sessions.length === 0 ? (
           <div className="soft-panel journal-empty">

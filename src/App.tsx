@@ -86,8 +86,8 @@ function AppContent() {
   const [isOffline, setIsOffline] = useState(() => typeof navigator !== 'undefined' && !navigator.onLine)
   const onboardingReturnFocusRef = useRef<HTMLElement | null>(null)
 
-  const { sessions, loading: sessionsLoading, error: sessionsError, save: saveSession, remove: removeSession, clearAll: clearAllSessions } = useSessionHistory()
-  const { entries: chainEntries, loading: chainLoading, error: chainError, save: saveChainEntry, clearAll: clearAllChains, remove: removeChainEntry } = useChainAnalysis()
+  const { sessions, loading: sessionsLoading, error: sessionsError, retry: retrySessions, save: saveSession, remove: removeSession, clearAll: clearAllSessions } = useSessionHistory()
+  const { entries: chainEntries, loading: chainLoading, error: chainError, retry: retryExercises, save: saveChainEntry, clearAll: clearAllChains, remove: removeChainEntry } = useChainAnalysis()
   const chainDraft = useChainDraft(saveChainEntry)
   const [saveSessions, setSaving, unconfirmedSaving] = usePrivacyPreference('saveSessions')
   const [allowExternalAI, setExternalAI, unconfirmedAI] = usePrivacyPreference('allowExternalAI')
@@ -254,6 +254,7 @@ function AppContent() {
         return <ExploreScreen onChoose={startRoute} onPractice={() => navigation.navigate({ name: 'granularity' })} />
       case 'journal':
         return <JournalScreen
+          onRetrySessions={retrySessions} onRetryExercises={retryExercises}
           draftStatus={chainDraft.hasDraft ? chainDraft.status : undefined}
           returnId={returnId}
           pagination={journalPagination}
@@ -295,7 +296,7 @@ function AppContent() {
       default:
         return null
     }
-  }, [allowExternalAI, canSaveCheckIn, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, destination, exercisesLoading, finishCheckIn, journalPagination, journalLoading, navigation, openExercise, retryBaseSave, returnId, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, removeSession, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
+  }, [allowExternalAI, canSaveCheckIn, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, destination, exercisesLoading, finishCheckIn, journalPagination, journalLoading, navigation, openExercise, retryBaseSave, retrySessions, retryExercises, returnId, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, removeSession, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
 
   if (onboardingMode === 'initial') {
     return (
