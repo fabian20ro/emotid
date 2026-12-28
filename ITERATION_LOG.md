@@ -5881,3 +5881,20 @@ notice with notifications, next interaction without them, one session
 write and unchanged exported sessions after reload.
 Gzip entry 49067 -> 49058/50000 B, initial 109413 -> 109404/150000 B,
 assets 827893 -> 827928/960000 B.
+
+### [2026-12-28] #146: compatible dependency majors and audit
+
+#145 0ee4550 Pages and deployed smoke passed; 72/72 live cases in 4.6m.
+Dependabot #26/#29 remain open: PWA 2 still uses workbox-build 7.4.1
+requiring glob ^11.0.1 (11.1.0 -> minimatch 10.2.6). Production audit
+clean; four moderate npm entries in the development chain. No compatible
+audit fix; rejected forced PWA downgrade and out-of-range overrides.
+
+Updated Vite 8, React plugin 6, PWA 2, TypeScript 6, Node types 26,
+jsdom 29 and Lucide 1. Kept Node support: newer jsdom, jest-dom and
+Vitest raise its floor; TypeScript 7 exceeds typescript-eslint peers.
+Strict npm ci and npm ls passed. npm run check (1106 tests), PWA 24/24,
+retry isolation, hydration 10/10, local deployed smoke, 388 production
+Playwright cases without retries passed. Rolldown splits more startup
+files: entry gzip 49058 -> 30907/50000 B but total initial JS gzip
+109404 -> 108555/150000 B; assets 827928 -> 826707/960000 B.
