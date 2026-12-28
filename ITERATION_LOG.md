@@ -5833,3 +5833,18 @@ notifications, simulated close at write time, explicit retry and peer clear.
 Unit tests force-close and recreate databases; not a physical eviction test.
 Gzip entry 48615 -> 48722/50000 B, initial 108961 -> 109068/150000 B,
 assets 827193 -> 827439/960000 B.
+
+### [2026-12-27] #143 K + U2: retry journal reads and retain save focus
+
+#142 fe5a2b3 Pages and deployed smoke passed; 72/72 live cases in 4.7m.
+Red: no collection retry; keyboard focus lost on repeated save failure.
+K: reload reflections or exercises independently, preserving the exercise
+draft. Recheck durable markers before publishing recovery reads, including
+a delayed result after peer erasure with notifications suppressed.
+U2: focus the persistent status on explicit retry, never on completion.
+
+Passed VITEST_MAX_WORKERS=2 npm run check (1100 tests), strict TypeScript
+for both specs and 366 production Playwright cases without retries
+(Chromium/WebKit, EN/RO, light/dark). Simulated read errors, quota errors
+and delayed acknowledgment. Gzip entry 48722 -> 48803/50000 B, initial
+109068 -> 109149/150000 B, assets 827439 -> 827947/960000 B.

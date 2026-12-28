@@ -188,6 +188,7 @@ export function ReflectionScreen({ view: requestedView, onQuickComplete, onViewC
 
   const removed = saveState === 'removed'
   const canSave = !removed && saveState !== 'disabled'
+  const saveStatusRef = useRef<HTMLDivElement>(null)
   const noticeRef = useRef<HTMLParagraphElement>(null)
   useLayoutEffect(() => {
     if (removed && document.activeElement === document.body) focusDestination(noticeRef.current)
@@ -453,6 +454,8 @@ export function ReflectionScreen({ view: requestedView, onQuickComplete, onViewC
       {support}
 
       {removalNotice || <div
+          ref={saveStatusRef}
+          tabIndex={-1}
           className={`session-save-status is-${saveState}`}
           data-testid="session-save-status"
           role={saveState === 'error' ? 'alert' : 'status'}
@@ -472,7 +475,10 @@ export function ReflectionScreen({ view: requestedView, onQuickComplete, onViewC
                   : sessionCaptured ? t.changesNotSaved : t.baseNotSaved}
           </span>
           {saveState === 'error' && (
-            <button type="button" className="text-button" onClick={onRetryBaseSave}>
+            <button type="button" className="text-button" onClick={() => {
+              focusDestination(saveStatusRef.current)
+              onRetryBaseSave()
+            }}>
               <RotateCcw size={16} aria-hidden="true" />{t.retrySave}
             </button>
           )}
