@@ -5848,3 +5848,20 @@ for both specs and 366 production Playwright cases without retries
 (Chromium/WebKit, EN/RO, light/dark). Simulated read errors, quota errors
 and delayed acknowledgment. Gzip entry 48722 -> 48803/50000 B, initial
 109068 -> 109149/150000 B, assets 827439 -> 827947/960000 B.
+
+### [2026-12-28] #144 V1: hide journal content on background
+
+#143 d7353be Pages and deployed smoke passed; 72/72 live cases in 4.5m.
+Red: journal rows remained in the DOM during pagehide. Share the Today
+disclosure rule, removing content synchronously on pagehide or hidden
+visibility, not blur. One explicit reveal after backgrounding, none on
+first visit. Keep pagination, detail and draft; close destructive dialogs.
+Not authentication or a guarantee about OS task-switcher snapshots.
+
+Passed VITEST_MAX_WORKERS=2 npm run check (1102 tests), strict TypeScript
+for the spec, 458 production Playwright cases without retries, including
+EN/RO x light/dark on Chromium and WebKit. Default Playwright can keep
+both tabs visible; also verified a real hidden transition and return focus
+in headed Chromium via CDP with noDefaults and an isolated profile.
+Gzip entry 48803 -> 49067/50000 B, initial 109149 -> 109413/150000 B,
+assets 827947 -> 827893/960000 B.

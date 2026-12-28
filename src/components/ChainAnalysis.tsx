@@ -108,7 +108,7 @@ export function ChainAnalysis({
   useLayoutEffect(() => {
     setConfirmOpen(null)
     setClearError(false)
-  }, [selectedId])
+  }, [selectedId, isOpen])
   const closeConfirm = useCallback(() => {
     if (clearing) return
     setConfirmOpen(null)

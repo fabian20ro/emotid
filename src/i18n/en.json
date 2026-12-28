@@ -403,6 +403,8 @@
     "practiceHint": "Compare nearby words through short examples."
   },
   "journalScreen": {
+    "hiddenTitle": "Journal hidden",
+    "reveal": "Show journal",
     "eyebrow": "Journal",
     "title": "Your emotional thread",
     "lede": "Saved entries and simple summaries stay on this device. They offer context, not conclusions about you.",
