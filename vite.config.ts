@@ -5,9 +5,9 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { catalogStartupGuard } from './scripts/catalog-startup-guard'
-import en from './src/i18n/en.json'
-import ro from './src/i18n/ro.json'
+import { catalogStartupGuard } from './scripts/catalog-startup-guard.ts'
+import en from './src/i18n/en.json' with { type: 'json' }
+import ro from './src/i18n/ro.json' with { type: 'json' }
 
 let outputDir: string
 
@@ -84,13 +84,10 @@ export default defineConfig({
   base: '/emotid/',
   build: {
     manifest: true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
-            return 'vendor-react'
-          }
-          return undefined
+        codeSplitting: {
+          groups: [{ name: 'vendor-react', test: /\/node_modules\/react(?:-dom)?\// }],
         },
       },
     },
