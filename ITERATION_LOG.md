@@ -5865,3 +5865,19 @@ both tabs visible; also verified a real hidden transition and return focus
 in headed Chromium via CDP with noDefaults and an isolated profile.
 Gzip entry 48803 -> 49067/50000 B, initial 109149 -> 109413/150000 B,
 assets 827947 -> 827893/960000 B.
+
+### [2026-12-28] #145 I: show saving opt-out during reflection
+
+#144 c05e1c1 Pages and deployed smoke passed; 72/72 live cases in 4.6m.
+Red: missing earlier-version notice in exploration and step, lost focus
+when the keep action vanished. Reuse changesNotSaved only for captured
+reflections with saving disabled. Removed and private remain distinct.
+Keep active choices focused; recover lost focus on the status.
+
+Passed VITEST_MAX_WORKERS=2 npm run check (1106 tests), strict spec
+TypeScript and 628 production Playwright cases without retries. Includes
+40 new two-tab cases (EN/RO x light/dark, Chromium/WebKit): immediate
+notice with notifications, next interaction without them, one session
+write and unchanged exported sessions after reload.
+Gzip entry 49067 -> 49058/50000 B, initial 109413 -> 109404/150000 B,
+assets 827893 -> 827928/960000 B.
