@@ -190,11 +190,12 @@ export function ReflectionScreen({ view: requestedView, onQuickComplete, onViewC
   const canSave = !removed && saveState !== 'disabled'
   const saveStatusRef = useRef<HTMLDivElement>(null)
   const noticeRef = useRef<HTMLParagraphElement>(null)
+  const notice = removed ? t.removed : saveState === 'disabled' && sessionCaptured ? t.changesNotSaved : null
   useLayoutEffect(() => {
-    if (removed && document.activeElement === document.body) focusDestination(noticeRef.current)
-  }, [removed])
-  const removalNotice = removed && (
-    <p ref={noticeRef} tabIndex={-1} className="session-save-status is-disabled" data-testid="session-save-status" role="status">{t.removed}</p>
+    if (notice && document.activeElement === document.body) focusDestination(noticeRef.current)
+  }, [notice])
+  const journalNotice = notice && (
+    <p ref={noticeRef} tabIndex={-1} className="session-save-status is-disabled" data-testid="session-save-status" role="status">{notice}</p>
   )
 
   if (!removed && finishState === 'error' && saveOriginView === view) {
@@ -253,7 +254,7 @@ export function ReflectionScreen({ view: requestedView, onQuickComplete, onViewC
       <div ref={screenRef} className="screen" data-testid="next-step-screen" aria-busy={finishState === 'saving'}>
         <ScreenHeader title={t.nextStep} onBack={onBack} lede={t.nextStepChoicePrompt} />
         {support}
-        {removalNotice}
+        {journalNotice}
         {selectedNeedId && !canSave && <p className="next-step-need"><Lightbulb size={18} aria-hidden="true" />{t.need}: {needOptions[selectedNeedId][language]}</p>}
         <div className="next-step-options" role="group" aria-label={t.nextStepChoicePrompt}>
           {nextStepIds.map((option) => (
@@ -333,7 +334,7 @@ export function ReflectionScreen({ view: requestedView, onQuickComplete, onViewC
       <div ref={screenRef} className="screen reflection-exploration-screen" data-testid="reflection-exploration-screen" aria-busy={finishState === 'saving'}>
         <ScreenHeader title={t.exploreMore} onBack={onBack} lede={t.exploreHint} />
         {support}
-        {removalNotice}
+        {journalNotice}
 
         {needs.length > 0 && (
           <fieldset className="need-choice">
@@ -453,7 +454,7 @@ export function ReflectionScreen({ view: requestedView, onQuickComplete, onViewC
 
       {support}
 
-      {removalNotice || <div
+      {removed ? journalNotice : <div
           ref={saveStatusRef}
           tabIndex={-1}
           className={`session-save-status is-${saveState}`}
@@ -472,7 +473,7 @@ export function ReflectionScreen({ view: requestedView, onQuickComplete, onViewC
                 ? t.baseSaved
                 : saveState === 'error'
                   ? t.baseSaveError
-                  : sessionCaptured ? t.changesNotSaved : t.baseNotSaved}
+                  : notice ?? t.baseNotSaved}
           </span>
           {saveState === 'error' && (
             <button type="button" className="text-button" onClick={() => {

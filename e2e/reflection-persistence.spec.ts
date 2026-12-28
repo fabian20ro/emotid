@@ -237,6 +237,64 @@ test.describe('Reflection persistence trust', () => {
     })
 
     for (const muted of [false, true]) {
+      for (const view of muted ? ['exploration', 'step'] : ['exploration', 'step', 'focused keep action']) {
+        test(`peer saving opt-out in ${view} (${language}/${theme}, muted=${muted})`, async ({ page, context }) => {
+          const copy = language === 'en' ? en : ro
+          const t = copy.reflectionScreen
+          const button = (name: string) => page.getByRole('button', { name, exact: true })
+          if (muted) await suppressNotifications(page)
+          await instrumentSessionWrites(page, 0)
+          await openApp(page, { language, theme })
+          await completeQuick(page)
+          const status = page.getByTestId('session-save-status')
+          await expect(status).toHaveText(t.baseSaved)
+          await button(t.exploreMore).click()
+          const need = page.locator('.need-choice button').first()
+          const inStep = view !== 'exploration'
+          if (inStep) {
+            await need.click()
+            await button(t.nextStep).click()
+          }
+          const choice = inStep ? button(t.stepWrite) : need
+          const losesAction = view === 'focused keep action'
+          if (losesAction) {
+            await choice.click()
+            await button(t.keepStep).focus()
+          } else await choice.focus()
+          const peer = await context.newPage()
+          const exportSessions = async () => {
+            await peer.goto('./')
+            for (const name of [copy.navigation.settings, copy.settingsScreen.privacy]) {
+              await peer.getByRole('button', { name, exact: true }).click()
+            }
+            const download = peer.waitForEvent('download')
+            await peer.getByRole('button', { name: copy.privacyData.export, exact: true }).click()
+            return JSON.parse(await readFile(await (await download).path(), 'utf8')).sessions
+          }
+          const before = await exportSessions()
+          expect(before).toMatchObject([{ results: [{ id: 'anxiety' }] }])
+          const saving = peer.getByRole('switch', { name: copy.privacyData.saving })
+          await saving.click()
+          await expect(saving).not.toBeChecked()
+          if (!muted) await expect(status).toHaveText(t.changesNotSaved)
+          await page.bringToFront()
+          if (!losesAction) {
+            await expect(choice).toBeFocused()
+            await page.keyboard.press('Enter')
+          }
+          await expect(choice).toHaveAttribute('aria-pressed', 'true')
+          await expect(status).toHaveText(t.changesNotSaved)
+          await expect(losesAction ? status : choice).toBeFocused()
+          if (losesAction) await expect(status).toBeInViewport()
+          await expect(page.locator('.journal-need')).toHaveCount(0)
+          await expect(button(t.keepStep)).toHaveCount(0)
+          await button(inStep ? t.finishWithoutSaving : t.done).click()
+          await expect(page.getByTestId('today-screen')).toBeVisible()
+          expect(await putAttempts(page)).toBe(1)
+          expect(await exportSessions()).toEqual(before)
+        })
+      }
+
       test(`private quick revision (${language}/${theme}, muted=${muted})`, async ({ page, context }) => {
         const copy = language === 'en' ? en : ro
         const click = (name: string) => page.getByRole('button', { name, exact: true }).click()

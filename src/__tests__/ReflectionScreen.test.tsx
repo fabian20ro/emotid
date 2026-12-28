@@ -1062,6 +1062,24 @@ describe('ReflectionScreen need selection', () => {
     expect(onReturn).toHaveBeenCalledOnce()
   })
 
+  it.each([
+    ['disabled', true, en.reflectionScreen.changesNotSaved],
+    ['disabled', false, null],
+    ['removed', true, en.reflectionScreen.removed],
+    ['saved', true, null],
+  ] as const)('shows the correct journal notice in exploration and step (%s, captured=%s)', async (saveState, sessionCaptured, message) => {
+    const user = userEvent.setup()
+    renderReflection([result('calm', 'grounding')], { saveState, sessionCaptured })
+    for (const name of [en.reflectionScreen.exploreMore, en.reflectionScreen.nextStep]) {
+      await user.click(screen.getByRole('button', { name }))
+      const notice = screen.queryByTestId('session-save-status')
+      if (message) {
+        expect(notice).toHaveAttribute('role', 'status')
+        expect(notice).toHaveTextContent(message)
+      } else expect(notice).toBeNull()
+    }
+  })
+
   it('makes early local capture explicit and lets the user retry it', async () => {
     const user = userEvent.setup()
     const { onRetryBaseSave } = renderReflection([result('calm')], {
