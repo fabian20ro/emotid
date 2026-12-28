@@ -1,4 +1,6 @@
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { usePrivateDisclosure } from './hooks/usePrivateDisclosure'
+import { ScreenHeader } from './components/ScreenHeader'
 import { AppShell } from './components/AppShell'
 import { StorageBoundary } from './components/StorageBoundary'
 import { Onboarding } from './components/Onboarding'
@@ -80,7 +82,7 @@ function useJournalCheckPending(destination: AppDestination, history: typeof ses
 }
 
 function AppContent() {
-  const { setLanguage } = useLanguage()
+  const { setLanguage, section } = useLanguage()
   const navigation = useAppNavigation()
   const [onboardingMode, setOnboardingMode] = useState<'initial' | 'replay' | null>(() => storage.get('onboarded') !== 'true' ? 'initial' : null)
   const [isOffline, setIsOffline] = useState(() => typeof navigator !== 'undefined' && !navigator.onLine)
@@ -186,6 +188,9 @@ function AppContent() {
   }, [setLanguage])
 
   const destination = navigation.destination
+  const inJournal = destination.name === 'journal' || destination.name === 'session' || destination.name === 'chain'
+  const [journalShown, setJournalShown] = usePrivateDisclosure(true, inJournal)
+  const masked = inJournal && !journalShown
   const journalLoading = useJournalCheckPending(destination, sessionHistory)
   const exercisesLoading = useJournalCheckPending(destination, exerciseHistory)
   const [verified, setVerified] = useState<typeof destination | null>(null)
@@ -289,14 +294,14 @@ function AppContent() {
       case 'granularity':
         return <GranularityTraining isOpen onClose={navigation.back} />
       case 'chain':
-        return <ChainAnalysis isOpen initialView={destination.view} onClose={navigation.back}
+        return <ChainAnalysis isOpen={!masked} initialView={destination.view} onClose={navigation.back}
           selectedId={destination.entryId} verified={verified === destination} onSelect={openExercise}
           entries={chainEntries} loading={chainLoading} historyError={chainError} verify={exerciseHistory.check}
           draft={chainDraft} onClearAll={() => chainDraft.clearSaved(clearAllChains)} onDelete={removeChainEntry} />
       default:
         return null
     }
-  }, [allowExternalAI, canSaveCheckIn, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, destination, exercisesLoading, finishCheckIn, journalPagination, journalLoading, navigation, openExercise, retryBaseSave, retrySessions, retryExercises, returnId, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, removeSession, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
+  }, [allowExternalAI, canSaveCheckIn, chainDraft, chainEntries, chainError, chainLoading, clearAllChains, clearData, resetPreferences, completeCheckIn, completeQuick, completion, destination, exercisesLoading, finishCheckIn, journalPagination, journalLoading, masked, navigation, openExercise, retryBaseSave, retrySessions, retryExercises, returnId, saveReflection, saveSessions, sessionCaptured, sessionSaveState, sessions, sessionsError, sessionsLoading, setExternalAI, setSaving, startRoute, theme, removeChainEntry, removeSession, staleReflection, unconfirmedSaving, unconfirmedAI, verified, selectedSession])
 
   if (onboardingMode === 'initial') {
     return (
@@ -329,7 +334,14 @@ function AppContent() {
               onBack={navigation.canGoBack ? navigation.back : returnToday}
               onRetry={destination.name === 'settings' ? navigation.retrySettings : undefined}
             >
-              {content}
+              {masked && <div className="screen">
+                <ScreenHeader title={section('journalScreen').hiddenTitle} />
+                <button type="button" className="primary-button" onClick={() => setJournalShown(true)}>
+                  {section('journalScreen').reveal}
+                </button>
+                {!showTabs && <button type="button" className="text-button" onClick={returnToday}>{section('navigation').today}</button>}
+              </div>}
+              {(!masked || destination.name === 'chain') && content}
             </LazyRouteBoundary>
           )}
         </CheckInDraftContext.Provider>

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { usePrivateDisclosure } from '../hooks/usePrivateDisclosure'
 import { sessionHistory } from '../data/session-repo'
 import type { Session } from '../data/types'
 import { useLanguage } from '../context/LanguageContext'
@@ -9,20 +10,8 @@ type Presentation = typeof import('../data/session-presentation')
 export function RecentThread({ session, onOpenJournal }: { session: Session; onOpenJournal: () => void }) {
   const { section } = useLanguage()
   const t = section('today')
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = usePrivateDisclosure(false)
   const Icon = expanded ? EyeOff : Eye
-
-  useEffect(() => {
-    if (!expanded) return
-    const hide = () => setExpanded(false)
-    const visibilityChanged = () => { if (document.hidden) hide() }
-    document.addEventListener('visibilitychange', visibilityChanged)
-    window.addEventListener('pagehide', hide)
-    return () => {
-      document.removeEventListener('visibilitychange', visibilityChanged)
-      window.removeEventListener('pagehide', hide)
-    }
-  }, [expanded])
 
   return (
     <>

@@ -403,6 +403,8 @@
     "practiceHint": "Compară cuvinte apropiate prin exemple scurte."
   },
   "journalScreen": {
+    "hiddenTitle": "Jurnal ascuns",
+    "reveal": "Arată jurnalul",
     "eyebrow": "Jurnal",
     "title": "Firul tău emoțional",
     "lede": "Înregistrările salvate și rezumatele simple rămân pe acest dispozitiv. Oferă context, nu concluzii despre tine.",
