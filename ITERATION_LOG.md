@@ -5898,3 +5898,14 @@ retry isolation, hydration 10/10, local deployed smoke, 388 production
 Playwright cases without retries passed. Rolldown splits more startup
 files: entry gzip 49058 -> 30907/50000 B but total initial JS gzip
 109404 -> 108555/150000 B; assets 827928 -> 826707/960000 B.
+
+### [2026-12-29] #147: isolate hydration preview from merge smoke
+
+Main f2a0d6f (#146), run 52396987200: hydration passed, then Vite 8
+refused smoke startup because it detected the control preview on 4178.
+Pages stayed on #145. Reproduced the lock conflict across distinct ports.
+Use a distinct control preview mode for unchanged dist and request SIGTERM
+for both hydration servers. Keep strict ports and duplicate-process checks.
+Local: 72 regression cases on unpublished #146, hydration 10/10 alongside
+a production preview, npm run check (1106 tests), then hydration 10/10
+followed by production smoke 26/26 without retries. Verify Pages after merge.
