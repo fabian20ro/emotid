@@ -5924,3 +5924,18 @@ with and without notifications. Strict spec/navigation TypeScript passed;
 standalone guarded-store.test.ts has the same five diagnostics as main
 (fake-indexeddb forceCloseDatabase declaration and mock receivers).
 Entry gzip 30976/50000 B, initial 108624/150000 B, assets 826891/960000 B.
+
+### [2026-12-29] #149 C4: clear affect words without submitting
+
+Verified #148 Pages deployment + smoke and 72/72 live regressions.
+Safety probe across 38 labels: distressed, depressed and apathetic each
+yield tier 1, together tier 2; an observation alone yields none. No direct
+completion shortcut. Clear all words, retain placement and focus the
+existing observation action. No change to support logic or Google.
+
+Red/green: missing action and repeat-tap overlap at scroll end (320x568).
+Passed npm run check (1118 tests), strict changed-spec TypeScript, 369
+production Playwright cases (one CDP-only skip on WebKit), 16 repeat-tap
+checks, no retries. EN/RO light/dark, private mode, journal, export,
+reselection with support. Entry gzip 30980/50000 B, initial 108647/150000 B,
+assets 827219/960000 B.

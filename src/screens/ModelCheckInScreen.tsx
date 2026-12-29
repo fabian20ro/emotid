@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Check, ChevronRight } from 'lucide-react'
 import { useLanguage } from '../context/LanguageContext'
 import { useEmotionModel } from '../hooks/useEmotionModel'
@@ -37,7 +38,9 @@ export function ModelCheckInScreen({ route, model: emotionModel, saveSessions, o
   const requiredSelections = route === 'plutchik' ? 2 : 1
   const [placed, setPlaced] = useState(false)
   const observation = route === 'affect' && placed && !model.selections.length
-  const wordsOnly = route === 'affect' && placed && model.selections.length > 0 && saveSessions
+  const hasPlacedWords = route === 'affect' && placed && model.selections.length > 0
+  const wordsOnly = hasPlacedWords && saveSessions
+  const actionRef = useRef<HTMLButtonElement>(null)
   const completionRef = useRef<HTMLDivElement>(null)
   const readyToComplete = model.modelReady && model.selections.length >= requiredSelections
 
@@ -58,6 +61,12 @@ export function ModelCheckInScreen({ route, model: emotionModel, saveSessions, o
         ?? document.getElementById('placement-map')
     focusDestination(target)
     model.handleDeselect(selection)
+  }
+
+  const clearWords = () => {
+    // Update the action's accessible name before moving focus to it.
+    flushSync(model.handleClear)
+    focusDestination(actionRef.current)
   }
 
   const finish = () => {
@@ -101,7 +110,8 @@ export function ModelCheckInScreen({ route, model: emotionModel, saveSessions, o
         </div>
       )}
 
-      <div ref={completionRef} className="route-completion">
+      {/* Keep the primary action out of the cleared button's tap area at scroll end. */}
+      <div ref={completionRef} className={observation ? 'route-completion pb-12' : 'route-completion'}>
         {route === 'plutchik' && model.combos.length > 0 && (
           <div className="plutchik-combination" aria-live="polite" data-testid="plutchik-combination">
             <span>{model.selections.map(selection => selection.label[language]).join(' + ')}</span>
@@ -114,11 +124,14 @@ export function ModelCheckInScreen({ route, model: emotionModel, saveSessions, o
 
         <div className="route-action">
           {wordsOnly && <p id="map-words-only" className="text-sm mb-2">{affectT.wordsOnly}</p>}
-          <button type="button" className="primary-button" aria-describedby={wordsOnly ? 'map-words-only' : undefined}
+          <button ref={actionRef} type="button" className="primary-button" aria-describedby={wordsOnly ? 'map-words-only' : undefined}
             disabled={!readyToComplete && !observation} onClick={finish}>
             {observation ? affectT.keepObservation : copy.action}<ChevronRight size={19} aria-hidden="true" />
           </button>
         </div>
+        {hasPlacedWords && (
+          <button type="button" className="text-button w-full" onClick={clearWords}>{affectT.clearWords}</button>
+        )}
       </div>
     </div>
   )
