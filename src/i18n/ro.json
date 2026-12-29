@@ -520,6 +520,8 @@
     "clearSuccess": "Datele locale au fost șterse. Setările pentru salvarea reflecțiilor și linkurile Google AI Mode au rămas neschimbate.",
     "resetError": "Reflecțiile și exercițiile din jurnal au fost șterse. Nu am putut verifica resetarea tuturor celorlalte preferințe. Setările pentru salvare și Google AI Mode au rămas neschimbate.",
     "retryReset": "Reîncearcă resetarea preferințelor",
+    "confirmDraft": "Vei pierde și ciorna nesalvată a exercițiului.",
+    "resetSuccess": "Preferințele au fost resetate. Setările pentru salvare și Google AI Mode au rămas neschimbate.",
     "clearError": "Ștergerea nu s-a încheiat. Este posibil ca unele date să fi fost deja șterse. Preferințele au fost păstrate. Încearcă să ștergi din nou.",
     "dataError": "Acțiunea nu a putut fi finalizată. Redeschide aplicația și încearcă din nou."
   },

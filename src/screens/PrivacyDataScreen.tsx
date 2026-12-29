@@ -9,6 +9,7 @@ import { Toggle } from '../components/Toggle'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 
 interface PrivacyDataScreenProps {
+  hasExerciseDraft: boolean
   saveSessions: boolean
   allowExternalAI: boolean
   unconfirmedSaving?: boolean
@@ -37,12 +38,13 @@ async function downloadJournal(signal: AbortSignal) {
   }
 }
 
-export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSaving, unconfirmedAI, onBack, onSaveSessionsChange, onExternalAIChange, onExport = downloadJournal, onClear, onResetPreferences }: PrivacyDataScreenProps) {
+export function PrivacyDataScreen({ hasExerciseDraft, saveSessions, allowExternalAI, unconfirmedSaving, unconfirmedAI, onBack, onSaveSessionsChange, onExternalAIChange, onExport = downloadJournal, onClear, onResetPreferences }: PrivacyDataScreenProps) {
   const { section } = useLanguage()
   const t = section('privacyData')
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [pending, setPending] = useState<'export' | 'clear' | null>(null)
-  const [feedback, setFeedback] = useState<{ type: 'status' | 'alert'; key: 'exportSuccess' | 'exportPartial' | 'exportChanged' | 'dataError' | 'clearSuccess' | 'clearError' | 'resetError' } | null>(null)
+  const [resetIncomplete, setResetIncomplete] = useState(false)
+  const [feedback, setFeedback] = useState<{ type: 'status' | 'alert'; key: 'exportSuccess' | 'exportPartial' | 'exportChanged' | 'dataError' | 'clearSuccess' | 'clearError' | 'resetSuccess' } | null>(null)
   const closeConfirm = useCallback(() => {
     if (pending !== 'clear') setConfirmOpen(false)
   }, [pending])
@@ -72,12 +74,14 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
     }
   }
 
-  const resetPreferences = () => {
-    if (onResetPreferences()) {
-      setFeedback({ type: 'status', key: 'clearSuccess' })
+  const resetPreferences = (success: 'clearSuccess' | 'resetSuccess') => {
+    const complete = onResetPreferences()
+    setResetIncomplete(!complete)
+    if (complete) {
+      setFeedback({ type: 'status', key: success })
       clearTriggerRef.current?.focus()
     } else {
-      setFeedback({ type: 'alert', key: 'resetError' })
+      setFeedback(null)
     }
   }
 
@@ -93,7 +97,7 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
       setPending(null)
     }
     setConfirmOpen(false)
-    resetPreferences()
+    resetPreferences('clearSuccess')
   }
 
   return (
@@ -119,8 +123,12 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
       </button>
       <button ref={clearTriggerRef} type="button" className="danger-button mt-3" disabled={pending !== null} onClick={() => { setFeedback(null); setConfirmOpen(true) }}><Trash2 size={19} aria-hidden="true" />{t.clear}</button>
       {feedback && !confirmOpen && <p className="privacy-feedback" role={feedback.type}>{t[feedback.key]}</p>}
-      {feedback?.key === 'resetError' && (
-        <button type="button" className="secondary-button mt-3" onClick={resetPreferences}>{t.retryReset}</button>
+      {resetIncomplete && !confirmOpen && (
+        <>
+          <p id="reset-error" className="privacy-feedback" role="alert">{t.resetError}</p>
+          <button type="button" className="secondary-button mt-3" aria-describedby="reset-error"
+            disabled={pending !== null} onClick={() => resetPreferences('resetSuccess')}>{t.retryReset}</button>
+        </>
       )}
 
       {confirmOpen && (
@@ -132,7 +140,7 @@ export function PrivacyDataScreen({ saveSessions, allowExternalAI, unconfirmedSa
           panelClassName="confirm-dialog"
         >
           <h2 id="clear-data-title">{t.confirmTitle}</h2>
-          <p id="clear-data-description">{t.confirmClear}</p>
+          <p id="clear-data-description">{hasExerciseDraft && `${t.confirmDraft} `}{t.confirmClear}</p>
           {feedback && <p className="privacy-feedback" role={feedback.type}>{t[feedback.key]}</p>}
           <div className="confirm-dialog-actions">
             <button type="button" className="secondary-button" disabled={pending !== null} onClick={closeConfirm}>{t.cancel}</button>

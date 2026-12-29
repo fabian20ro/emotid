@@ -7,6 +7,7 @@ import { PrivacyDataScreen } from '../screens/PrivacyDataScreen'
 function renderPrivacy(overrides: Partial<React.ComponentProps<typeof PrivacyDataScreen>> = {}) {
   const props: React.ComponentProps<typeof PrivacyDataScreen> = {
     saveSessions: true,
+    hasExerciseDraft: false,
     allowExternalAI: true,
     onBack: vi.fn(),
     onSaveSessionsChange: vi.fn(),
@@ -57,6 +58,36 @@ describe('PrivacyDataScreen', () => {
     expect(button).not.toHaveAttribute('aria-disabled', 'true')
   })
 
+  it.each([false, true])('describes draft loss only for an active exercise draft (%s)', hasExerciseDraft => {
+    renderPrivacy({ hasExerciseDraft })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all local data' }))
+    const dialog = screen.getByRole('dialog')
+    if (hasExerciseDraft) expect(dialog).toHaveAccessibleDescription(/unsaved exercise draft/)
+    else expect(dialog).not.toHaveAccessibleDescription(/unsaved exercise draft/)
+  })
+
+  it('keeps preference recovery across cancellation, failed export and repeated failure', async () => {
+    const onResetPreferences = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(false).mockReturnValue(true)
+    const { props } = renderPrivacy({ onResetPreferences, onExport: vi.fn().mockRejectedValue(new Error()) })
+    const button = (name: string) => screen.getByRole('button', { name })
+    fireEvent.click(button('Delete all local data'))
+    fireEvent.click(button('Delete everything'))
+    await screen.findByRole('alert')
+    fireEvent.click(button('Delete all local data'))
+    fireEvent.click(button('Cancel'))
+    const retry = button('Retry preference reset')
+    fireEvent.click(button('Export my data'))
+    expect(retry).toBeDisabled()
+    await screen.findByText(/action could not be completed/i)
+    expect(retry).toBeEnabled()
+    fireEvent.click(retry)
+    expect(screen.getByRole('alert')).toHaveTextContent('could not verify')
+    fireEvent.click(retry)
+    expect(retry).not.toBeInTheDocument()
+    expect(props.onClear).toHaveBeenCalledOnce()
+    expect(onResetPreferences).toHaveBeenCalledTimes(3)
+  })
+
   it('retries only preferences after confirmed journal deletion', async () => {
     const onResetPreferences = vi.fn().mockReturnValueOnce(false).mockReturnValue(true)
     const { props } = renderPrivacy({ onResetPreferences })
@@ -66,7 +97,7 @@ describe('PrivacyDataScreen', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('could not verify')
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Retry preference reset' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Local data was deleted')
+    expect(screen.getByRole('status')).toHaveTextContent('Preferences reset')
     expect(props.onClear).toHaveBeenCalledOnce()
     expect(onResetPreferences).toHaveBeenCalledTimes(2)
   })

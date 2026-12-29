@@ -5939,3 +5939,18 @@ production Playwright cases (one CDP-only skip on WebKit), 16 repeat-tap
 checks, no retries. EN/RO light/dark, private mode, journal, export,
 reselection with support. Entry gzip 30980/50000 B, initial 108647/150000 B,
 assets 827219/960000 B.
+
+### [2026-12-29] #150 V4 + R2: global deletion and partial preference reset
+
+Verified #149 Pages deployment, smoke and 72/72 live regressions.
+Reproduced missing exercise draft warning and lost retry after cancellation.
+Pass only draft presence to the confirmation. Keep incomplete preference
+reset independent of export feedback while Privacy is open. Retry resets
+preferences only and reports that result, not a second deletion.
+
+Passed npm run check (1121 tests), strict spec TypeScript, 320 production
+Playwright cases without retries, EN/RO light/dark, Chromium/WebKit.
+Injected removeItem failure, verified opt-outs across tabs with/without
+notifications, cancellation, export and unchanged IndexedDB clear count.
+Unit coverage includes repeated failure and failed export.
+Entry gzip 30993/50000 B, initial 108723/150000 B, assets 827812/960000 B.
