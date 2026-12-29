@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useRef, useState } from 'react'
+import { StrictMode, useRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ModalShell } from '../components/ModalShell'
 import { useFocusTrap } from '../hooks/useFocusTrap'
@@ -33,6 +33,24 @@ it('keeps focus inside a dialog without enabled actions and restores its opener'
   expect(dialog).toHaveFocus()
   await user.keyboard('{Escape}')
   await waitFor(() => expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus())
+})
+
+it.each([false, true])('restores prior root isolation on unmount (inert=%s)', alreadyInert => {
+  const root = document.createElement('div')
+  root.id = 'root'
+  if (alreadyInert) root.setAttribute('inert', '')
+  document.body.append(root)
+  const { unmount } = render(
+    <StrictMode>
+      <ModalShell onClose={() => {}} panelClassName={panelClassName}>Confirm</ModalShell>
+    </StrictMode>,
+    { container: root },
+  )
+  expect(root).toHaveAttribute('inert')
+  expect(screen.getByRole('dialog').closest('[inert]')).toBeNull()
+  expect(document.querySelector('.dialog-backdrop')?.closest('[inert]')).toBeNull()
+  unmount()
+  expect(root.hasAttribute('inert')).toBe(alreadyInert)
 })
 
 describe('ModalShell ARIA references', () => {
