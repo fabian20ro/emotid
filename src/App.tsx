@@ -208,13 +208,13 @@ function AppContent() {
   useEffect(() => {
     let active = true
     if (destination.name === 'session') {
-      void sessionHistory.check(destination.sessionId).then(exists => {
+      void sessionHistory.check(destination.sessionId, () => active).then(exists => {
         if (!active) return
         if (exists) setVerified(destination)
         else replace({ name: 'journal' })
       })
     } else if (destination.name === 'chain' && destination.entryId) {
-      void exerciseHistory.check(destination.entryId).then(exists => {
+      void exerciseHistory.check(destination.entryId, () => active).then(exists => {
         if (!active) return
         if (exists) setVerified(destination)
         else back()

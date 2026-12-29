@@ -49,6 +49,39 @@ async function stored(name: string, store: string) {
 }
 
 for (const [database, records] of [['emot-id-sessions', 'sessions'], ['emot-id-chain-analysis', 'entries']]) {
+  it.each(['exists', 'deleted', 'left', 'error'])(`${records}: rechecks only active superseded details (%s)`, async scenario => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const reader = createGuardedStore(database, records)
+    const peer = createGuardedStore(database, records)
+    await peer.put('one', { id: 'one' }, undefined, 'create')
+    await reader.values()
+    const lookup = vi.spyOn(IDBObjectStore.prototype, 'getKey')
+    const transaction = IDBDatabase.prototype.transaction
+    let release!: () => void
+    const held = new Promise<void>(resolve => {
+      vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementationOnce(function (this: IDBDatabase, ...args) {
+        const tx = transaction.apply(this, args)
+        Object.defineProperty(tx, 'oncomplete', { set(handler) {
+          tx.addEventListener('complete', event => {
+            release = () => handler.call(tx, event)
+            resolve()
+          })
+        } })
+        return tx
+      })
+    })
+    let active = true
+    const pending = reader.history.check('one', () => active)
+    await held
+    await reader.history.check()
+    if (scenario === 'deleted') await peer.delete('one')
+    if (scenario === 'left') active = false
+    if (scenario === 'error') lookup.mockImplementationOnce(() => { throw new Error('unavailable') })
+    release()
+    expect(await pending).toBe(scenario === 'exists')
+    expect(lookup).toHaveBeenCalledTimes(active ? 2 : 1)
+  })
+
   it(`${records}: concurrent callers share a lazy reopen without skipping missed changes`, async () => {
     const { createGuardedStore } = await import('../data/guarded-store')
     const peer = createGuardedStore(database, records)
