@@ -110,6 +110,32 @@ describe('DimensionalField', () => {
     expect(other).toHaveFocus()
   })
 
+  it.each([1, 3])('clears %i words without submitting the placement', async count => {
+    const onComplete = vi.fn()
+    render(
+      <LanguageProvider>
+        <ModelCheckInScreen route="affect" model={dimensionalModel} saveSessions onBack={vi.fn()} onComplete={onComplete} />
+      </LanguageProvider>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Sliders' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Use the midpoint' }))
+    const clear = () => screen.queryByRole('button', { name: 'Clear selected words' })
+    expect(clear()).toBeNull()
+    const chips = screen.getAllByTestId(/^dimensional-suggestion-chip-/).slice(0, count)
+    expect(chips).toHaveLength(count)
+    chips.forEach(chip => fireEvent.click(chip))
+    expect(clear()).not.toBeNull()
+    clear()!.focus()
+    fireEvent.click(clear()!)
+    expect(onComplete).not.toHaveBeenCalled()
+    expect(clear()).toBeNull()
+    for (const chip of chips) expect(chip).toHaveAttribute('aria-pressed', 'false')
+    const observe = screen.getByRole('button', { name: 'Keep just the observation' })
+    expect(observe).toHaveFocus()
+    fireEvent.click(observe)
+    expect(onComplete).toHaveBeenCalledWith(dimensionalModel.id, [], [])
+  })
+
   it.each([true, false])('explains word-only journal capture only with a point and saving enabled (%s)', async saveSessions => {
     render(
       <LanguageProvider>
@@ -130,6 +156,7 @@ describe('DimensionalField', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear placement' }))
     expect(screen.queryByText(hint)).toBeNull()
     expect(action).not.toHaveAttribute('aria-describedby')
+    expect(screen.queryByRole('button', { name: 'Clear selected words' })).toBeNull()
   })
 
   it.each(['suggestion', 'slider', 'map'])('returns focus to the %s when removing a summary word', async target => {

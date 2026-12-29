@@ -99,7 +99,11 @@ test.describe('Crisis boundary by completion route', () => {
     await field.focus()
     for (let index = 0; index < 4; index++) await page.keyboard.press('ArrowLeft')
     for (let index = 0; index < 3; index++) await page.keyboard.press('ArrowUp')
-    await page.getByTestId('dimensional-suggestion-chip-distressed').click()
+    const distressed = page.getByTestId('dimensional-suggestion-chip-distressed')
+    await distressed.click()
+    await page.getByRole('button', { name: 'Clear selected words' }).click()
+    await expect(page.getByRole('button', { name: 'Keep just the observation' })).toBeFocused()
+    await distressed.click()
     await page.getByRole('button', { name: 'Reflect on these words' }).click()
 
     await expect(page.locator('.emotion-heading')).toContainText(/distressed/i)
