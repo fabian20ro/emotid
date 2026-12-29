@@ -154,7 +154,7 @@ export function createGuardedStore(database: string, records: string, canPut = (
 
   // Read the marker and the affected rows in one snapshot. One missed edit
   // needs one row; a gap can cover several different keys.
-  async function check(id?: string): Promise<boolean> {
+  async function check(id?: string, stillViewing?: () => boolean): Promise<boolean> {
     let keys: IDBRequest<IDBValidKey[]> | undefined
     let lookup: IDBRequest<IDBValidKey | undefined> | undefined
     let edit: Edit | undefined
@@ -187,7 +187,12 @@ export function createGuardedStore(database: string, records: string, canPut = (
       })
       // Deletion can leave the edit revision unchanged. Ignore older snapshots
       // delivered after a newer check or a local deletion.
-      if (sequence < applied || expectedEpoch !== epoch) return false
+      if (expectedEpoch !== epoch) return false
+      if (sequence < applied) {
+        // A newer refresh need not have checked this ID. Retry an active
+        // detail once, without reapplying the stale snapshot or looping.
+        return id !== undefined && stillViewing?.() ? check(id) : false
+      }
       applied = sequence
       if (keys && (current !== deletion || (lookup && lookup.result === undefined))) {
         deletion = current

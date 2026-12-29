@@ -100,6 +100,13 @@ export function useAppNavigation() {
     window.history.back()
   }, [])
 
+  const leaveMissingSession = useCallback(() => {
+    const { stack } = snapshotRef.current
+    if (stack.at(-1)?.name !== 'session') return
+    if (stack.at(-2)?.name === 'journal') back()
+    else replace({ name: 'journal' })
+  }, [back, replace])
+
   const stack = snapshot.stack
 
   const retrySettings = useCallback(() => {
@@ -111,6 +118,7 @@ export function useAppNavigation() {
   return {
     destination: stack[stack.length - 1],
     canGoBack: stack.length > 1,
+    leaveMissingSession,
     retrySettings,
     changeBodyStep,
     changeGuideStep,

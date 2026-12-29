@@ -5909,3 +5909,18 @@ for both hydration servers. Keep strict ports and duplicate-process checks.
 Local: 72 regression cases on unpublished #146, hydration 10/10 alongside
 a production preview, npm run check (1106 tests), then hydration 10/10
 followed by production smoke 26/26 without retries. Verify Pages after merge.
+
+### [2026-12-29] #148 R3 + R4: journal detail verification and history
+
+#147 24e8d8e Pages and deployed smoke passed; 72/72 live cases in 4.8m.
+Included the retrospective #146 council report. Red: a superseded detail
+read closed an existing record; a missing session produced two consecutive
+Journal destinations. Retry only an active detail once within its epoch.
+Return to the Journal parent when present, otherwise replace the detail.
+
+Passed npm run check (1116 tests, two workers), 466 production Playwright
+cases and 36 focused repeats without retries, Chromium/WebKit, two tabs
+with and without notifications. Strict spec/navigation TypeScript passed;
+standalone guarded-store.test.ts has the same five diagnostics as main
+(fake-indexeddb forceCloseDatabase declaration and mock receivers).
+Entry gzip 30976/50000 B, initial 108624/150000 B, assets 826891/960000 B.
