@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
 interface ModalShellProps {
@@ -22,6 +22,14 @@ export function ModalShell({
   panelClassName,
   children,
 }: ModalShellProps) {
+  // The dialog and backdrop are body portals, outside the app root.
+  useLayoutEffect(() => {
+    const root = document.getElementById('root')
+    if (!root || root.hasAttribute('inert')) return
+    root.setAttribute('inert', '')
+    return () => root.removeAttribute('inert')
+  }, [])
+
   // Validate after the portal children commit; render-time checks report valid child targets as missing.
   useEffect(() => {
     if (labelledBy && !document.getElementById(labelledBy)) {

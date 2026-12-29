@@ -5954,3 +5954,17 @@ Injected removeItem failure, verified opt-outs across tabs with/without
 notifications, cancellation, export and unchanged IndexedDB clear count.
 Unit coverage includes repeated failure and failed export.
 Entry gzip 30993/50000 B, initial 108723/150000 B, assets 827812/960000 B.
+
+### [2026-12-29] #151 F: isolate modal backgrounds
+
+Verified #150 Pages deployment, smoke and 72/72 live regressions.
+Reproduced background focus escape in Chromium and WebKit before the fix.
+ModalShell makes the app root inert while mounted, leaving the body portal
+interactive and preserving pre-existing inert on cleanup. Kept the shared
+focus trap and opener restoration. No native screen reader claims.
+
+Passed npm run check (1123 tests), strict changed-spec TypeScript and
+340 production Playwright cases without retries. Five confirmation flows,
+EN/RO light/dark, touch, Tab/Shift+Tab, Escape, short viewport, pending
+erasure, failure/retry and focus restoration. StrictMode unmount tested.
+Entry gzip 30987/50000 B, initial 108717/150000 B, assets 827974/960000 B.
