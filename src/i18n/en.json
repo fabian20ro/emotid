@@ -520,6 +520,8 @@
     "clearSuccess": "Local data was deleted. Your settings for saving reflections and Google AI Mode links are unchanged.",
     "resetError": "Reflections and journal exercises were deleted. We could not verify that all other preferences were reset. Your saving and Google AI Mode settings are unchanged.",
     "retryReset": "Retry preference reset",
+    "confirmDraft": "Your unsaved exercise draft will also be lost.",
+    "resetSuccess": "Preferences reset. Your saving and Google AI Mode settings are unchanged.",
     "clearError": "Deletion could not be completed. Some data may already have been deleted. Preferences were kept. Try deleting again.",
     "dataError": "The action could not be completed. Reopen the app and try again."
   },

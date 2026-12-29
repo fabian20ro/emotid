@@ -288,7 +288,7 @@ function AppContent() {
           }} />
         )
       case 'privacy':
-        return <PrivacyDataScreen unconfirmedSaving={unconfirmedSaving} unconfirmedAI={unconfirmedAI} saveSessions={saveSessions} allowExternalAI={allowExternalAI} onBack={navigation.back} onSaveSessionsChange={setSaving} onExternalAIChange={setExternalAI} onClear={clearData} onResetPreferences={resetPreferences} />
+        return <PrivacyDataScreen hasExerciseDraft={chainDraft.hasDraft} unconfirmedSaving={unconfirmedSaving} unconfirmedAI={unconfirmedAI} saveSessions={saveSessions} allowExternalAI={allowExternalAI} onBack={navigation.back} onSaveSessionsChange={setSaving} onExternalAIChange={setExternalAI} onClear={clearData} onResetPreferences={resetPreferences} />
       case 'support':
         return <SupportScreen onBack={navigation.back} />
       case 'granularity':
