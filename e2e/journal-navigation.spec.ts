@@ -24,6 +24,45 @@ async function deleteDetail(page: Page, exercise: boolean) {
 }
 
 for (const notifications of [true, false]) {
+  test(`peer deletion returns to the journal parent even after Forward (notifications=${notifications})`, async ({ page, context, baseURL }) => {
+    if (!notifications) await suppressNotifications(page, true)
+    await seedHistory(page, baseURL!, 2, 'en', 'light')
+    const rows = await openList(page, false)
+    await rows.first().click()
+    const detail = page.getByTestId('session-detail-screen')
+    await expect(detail).toBeVisible()
+    const peer = await context.newPage()
+    await peer.goto(baseURL!)
+    const other = await openList(peer, false)
+    await other.first().click()
+    await deleteDetail(peer, false)
+    if (!notifications) await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+    await page.bringToFront()
+    await expect(rows).toHaveCount(1)
+    const stack = () => page.evaluate(() => history.state.emotIdNavigation.stack.map((item: { name: string }) => item.name))
+    expect(await stack()).toEqual(['journal'])
+    await page.evaluate(() => {
+      new MutationObserver(records => {
+        for (const record of records) for (const node of record.addedNodes) {
+          if (node instanceof Element && (node.matches('[data-testid="session-detail-screen"]')
+            || node.querySelector('[data-testid="session-detail-screen"]'))) document.body.dataset.disclosed = 'true'
+        }
+      }).observe(document.body, { childList: true, subtree: true })
+    })
+    await holdReads(page, 'emot-id-sessions', 1)
+    await page.goForward()
+    await waitForRead(page)
+    expect(await stack()).toEqual(['journal', 'session'])
+    await releaseRead(page)
+    await expect(rows).toHaveCount(1)
+    expect(await stack()).toEqual(['journal'])
+    expect(await page.locator('body').getAttribute('data-disclosed')).toBeNull()
+    await rows.first().click()
+    await expect(detail).toBeVisible()
+    await page.goBack()
+    await expect(rows.first()).toBeFocused()
+  })
+
   for (const exercise of [false, true]) {
     test(`late detail survives unrelated peer deletion (exercise=${exercise}, notifications=${notifications})`, async ({ page, context, baseURL }) => {
       if (!notifications) await suppressNotifications(page, true)

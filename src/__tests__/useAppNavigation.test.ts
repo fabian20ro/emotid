@@ -3,6 +3,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppNavigation } from '../hooks/useAppNavigation'
 
 describe('useAppNavigation', () => {
+  it.each(['journal', 'today'] as const)('returns from a missing session with parent %s', parent => {
+    const { result } = renderHook(() => useAppNavigation())
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {})
+    try {
+      act(() => result.current.reset({ name: parent }))
+      act(() => result.current.navigate({ name: 'session', sessionId: 'missing' }))
+      act(() => result.current.leaveMissingSession())
+      expect(back).toHaveBeenCalledTimes(parent === 'journal' ? 1 : 0)
+      if (parent !== 'journal') expect(result.current.destination).toEqual({ name: 'journal' })
+    } finally {
+      back.mockRestore()
+    }
+  })
+
   it('ignores repeated guide destinations instead of duplicating a step or reloading', () => {
     const { result } = renderHook(() => useAppNavigation())
     const go = vi.spyOn(window.history, 'go').mockImplementation(() => {})
