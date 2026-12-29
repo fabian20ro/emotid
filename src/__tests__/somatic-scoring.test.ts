@@ -3,6 +3,25 @@ import { scoreSomaticSelections } from '../models/somatic/scoring'
 import { emotionCatalog } from '../models/catalog'
 import type { SomaticSelection, EmotionSignal, BodyGroup } from '../models/somatic/types'
 
+it.each([
+  [0.4999, 1, undefined], [0.5, 1, 'worth exploring'],
+  [0.5999, 1, 'worth exploring'], [0.6, 1, 'possible match'],
+  [0.9999, 1, 'possible match'], [1, 1, 'closer match'],
+  [0.7999, 2, 'worth exploring'], [0.8, 2, 'possible match'],
+  [1.3999, 2, 'possible match'], [1.4, 2, 'closer match'],
+] as const)('preserves match thresholds at score %s with maximum %s', (score, maximum, strength) => {
+  const region = (emotionId: string, value: number) => makeSelection(emotionId, 'tension', 2, [
+    makeSignal({ emotionId, sensationType: 'tension', weight: value / 2 }),
+  ])
+  const target = region('anger', score)
+  const peak = region('love', maximum)
+  for (const pair of [[peak, target], [target, peak]]) {
+    const result = scoreSomaticSelections(pair).find(r => r.id === 'anger')
+    expect(result?.score).toBe(strength ? score : undefined)
+    expect(result?.matchStrength.en).toBe(strength)
+  }
+})
+
 function makeSignal(overrides: Partial<EmotionSignal> & Pick<EmotionSignal, 'emotionId' | 'sensationType'>): EmotionSignal {
   return {
     minIntensity: 1,

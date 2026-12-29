@@ -1,5 +1,6 @@
 import type { AnalysisResult, BaseEmotion } from '../types'
 import { getCanonicalEmotion } from '../catalog'
+import { HIGH_DISTRESS_IDS } from '../distress'
 import type { SomaticSelection } from './types'
 import { isCompleteSomaticSelection } from './selection'
 export { isCompleteSomaticSelection } from './selection'
@@ -15,6 +16,11 @@ const MAX_RESULTS = 4
 /** Absolute score floor: if the best score is below this, downgrade all labels */
 const STRONG_FLOOR = 1.0
 const POSSIBLE_FLOOR = 0.6
+
+function compareId(a: string, b: string) {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
 export function analyzeSomaticSelections(selections: readonly BaseEmotion[]): ScoredEmotion[] {
   return scoreSomaticSelections(selections.filter(isCompleteSomaticSelection))
 }
@@ -43,7 +49,8 @@ export function scoreSomaticSelections(selections: readonly SomaticSelection[]):
     }
   >()
 
-  for (const selection of selections) {
+  // One selection per region. Fix addition order without reordering the user's history.
+  for (const selection of [...selections].sort((a, b) => compareId(a.id, b.id))) {
     for (const signal of selection.emotionSignals) {
       if (signal.sensationType !== selection.selectedSensation) continue
       if (selection.selectedIntensity < signal.minIntensity) continue
@@ -73,11 +80,14 @@ export function scoreSomaticSelections(selections: readonly SomaticSelection[]):
     }
   }
 
-  const sorted = Array.from(emotionScores.values())
+  // Preserve support at a tied cutoff, but never use support to rank displayed words.
+  const topResults = Array.from(emotionScores.values())
     .filter((e) => e.score >= MINIMUM_THRESHOLD)
-    .sort((a, b) => b.score - a.score)
-
-  const topResults = sorted.slice(0, MAX_RESULTS)
+    .sort((a, b) => b.score - a.score
+      || Number(HIGH_DISTRESS_IDS.has(b.emotionId)) - Number(HIGH_DISTRESS_IDS.has(a.emotionId))
+      || compareId(a.emotionId, b.emotionId))
+    .slice(0, MAX_RESULTS)
+    .sort((a, b) => b.score - a.score || compareId(a.emotionId, b.emotionId))
   const maxScore = topResults[0]?.score ?? 0
 
   return topResults.map((entry) => ({
