@@ -5968,3 +5968,18 @@ Passed npm run check (1123 tests), strict changed-spec TypeScript and
 EN/RO light/dark, touch, Tab/Shift+Tab, Escape, short viewport, pending
 erasure, failure/retry and focus restoration. StrictMode unmount tested.
 Entry gzip 30987/50000 B, initial 108717/150000 B, assets 827974/960000 B.
+
+### [2026-12-29] #152 P4: stable Body Compass ties
+
+Verified #151 Pages deployment, smoke and 72/72 live regressions.
+Reproduced order-dependent hands/tension + chest/warmth suggestions and
+throat/pressure + chest/lightness support. Sum a copy in region ID order.
+At equal scores across the four-word cutoff, retain support words first;
+display by score then stable ID. No weights, thresholds or stored rows changed.
+
+Compared 30600 ordered catalog pairs with the previous ranking: identical
+score vectors, no lower support tiers, 11 higher. Tested all reversed pairs,
+six three-region permutations, absolute/relative thresholds and legacy export.
+Passed npm run check (1137 tests), strict changed-spec TypeScript, 376
+production Playwright cases without retries, EN/RO light/dark Chromium/WebKit.
+Entry gzip 30990/50000 B, initial 108720/150000 B, assets 828194/960000 B.

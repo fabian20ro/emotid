@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import type { Session } from '../src/data/types'
 import { openApp, openArrival, pressTab, recordCounts, tabTo } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
@@ -86,6 +87,67 @@ test.describe('Body observation choices', () => {
     const tension = language === 'en' ? 'Tension' : 'Tensiune'
     const only = language === 'en' ? 'Just the sensations' : 'Doar senzațiile'
     const moderate = language === 'en' ? /^Moderate/ : /^Moderată/
+
+    test(`body ties survive reversed input without rescoring history (${variant})`, async ({ page }) => {
+      await openApp(page, { language, theme })
+      const hands = language === 'en' ? 'Hands' : 'Mâini'
+      const warmth = language === 'en' ? 'Warmth' : 'Căldură'
+      const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+      const legacy: Session = {
+        id: 'legacy-body', timestamp: 1700000000000, entryRoute: 'body', modelId: 'somatic', crisisTier: 'none',
+        selections: [
+          { emotionId: 'chest', label: { en: 'Chest', ro: 'Piept' }, extras: { sensationType: 'warmth', intensity: 2 } },
+          { emotionId: 'hands', label: { en: 'Hands', ro: 'Mâini' }, extras: { sensationType: 'tension', intensity: 2 } },
+        ],
+        results: [
+          ['love', 'Love', 'Iubire'], ['anger', 'Anger', 'Furie'],
+          ['pride', 'Pride', 'Mândrie'], ['tenderness', 'Tenderness', 'Tandrețe'],
+        ].map(([id, en, ro]) => ({ id, label: { en, ro }, color: '#176b60' })),
+      }
+      await page.evaluate(row => new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open('emot-id-sessions')
+        request.onerror = () => reject(request.error)
+        request.onsuccess = () => {
+          const db = request.result
+          const tx = db.transaction('sessions', 'readwrite')
+          tx.oncomplete = () => resolve()
+          tx.onabort = () => reject(tx.error)
+          tx.objectStore('sessions').put(row, row.id)
+          db.close()
+        }
+      }), legacy)
+      await page.reload()
+      const signals = [[hands, tension], [chest, warmth]]
+      for (const order of [signals, [...signals].reverse()]) {
+        await openBodyCompass(page)
+        await button(t.list).click()
+        for (const [region, sensation] of order) {
+          await button(region).click()
+          await button(sensation).click()
+          await button(moderate).click()
+        }
+        await button(t.continue).click()
+        await expect(page.getByRole('checkbox')).toHaveCount(4)
+        await expect(page.getByTestId('session-save-status')).toHaveText(copy.reflectionScreen.baseSaved)
+        await button(copy.reflectionScreen.done).click()
+      }
+      await page.reload()
+      await button(copy.navigation.journal).click()
+      await expect(page.locator('.journal-list button')).toHaveCount(3)
+      await button(copy.navigation.settings).click()
+      await button(copy.settingsScreen.privacy).click()
+      const download = page.waitForEvent('download')
+      await button(copy.privacyData.export).click()
+      const { sessions }: { sessions: Session[] } = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+      expect(sessions.find(s => s.id === legacy.id)).toEqual(legacy)
+      const fresh = sessions.filter(s => s.id !== legacy.id)
+      expect(fresh.map(s => s.selections.map(x => x.emotionId))).toEqual(expect.arrayContaining([
+        ['hands', 'chest'], ['chest', 'hands'],
+      ]))
+      for (const session of fresh) {
+        expect(session.results.map(r => r.id)).toEqual(['love', 'anger', 'frustration', 'pride'])
+      }
+    })
 
     test(`body shortcut cannot bypass support after edits (${variant})`, async ({ page }) => {
       await openApp(page, { language, theme })
