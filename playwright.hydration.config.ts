@@ -21,8 +21,12 @@ export default defineConfig({
   ],
   webServer: [
     { command: 'npx vite preview --config vite.hydration.config.ts --mode history-hydration --host 127.0.0.1 --port 4177 --strictPort',
-      url: 'http://127.0.0.1:4177/emotid/', reuseExistingServer: false },
-    { command: 'npm run preview -- --host 127.0.0.1 --port 4178 --strictPort',
-      url: 'http://127.0.0.1:4178/emotid/', reuseExistingServer: false },
+      url: 'http://127.0.0.1:4177/emotid/', reuseExistingServer: false,
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 } },
+    // Vite 8 keys preview locks by mode, not port. Serve the unchanged dist
+    // without sharing the next production smoke server's lock.
+    { command: 'npm run preview -- --mode hydration-control --host 127.0.0.1 --port 4178 --strictPort',
+      url: 'http://127.0.0.1:4178/emotid/', reuseExistingServer: false,
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 } },
   ],
 })
