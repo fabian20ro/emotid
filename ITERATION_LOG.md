@@ -5983,3 +5983,16 @@ six three-region permutations, absolute/relative thresholds and legacy export.
 Passed npm run check (1137 tests), strict changed-spec TypeScript, 376
 production Playwright cases without retries, EN/RO light/dark Chromium/WebKit.
 Entry gzip 30990/50000 B, initial 108720/150000 B, assets 828194/960000 B.
+
+### [2026-12-30] #153 P3: reflect on sadness and anger without assuming envy
+
+Verified #152 Pages deployment, smoke and 72/72 live regressions.
+Reproduced missing choice in both input orders. Offer the two original
+words via existing single-emotion analysis alongside the optional envy
+interpretation. No changes to the catalog, history schema or Google query.
+
+Passed npm run check (1139 tests), strict Playwright spec TypeScript and
+346 production browser cases without retries, Chromium/WebKit, EN/RO
+light/dark. Checked rejection, revision without inherited agreement, exact
+single/multiple Google previews, journal after reload and exported records.
+Entry gzip 30981/50000 B, initial 108770/150000 B, assets 828665/960000 B.

@@ -26,6 +26,27 @@ function renderWheel(selections = primaryEmotions.slice(0, 0)) {
 }
 
 describe('PlutchikWheel', () => {
+  it.each([['anger', 'sadness'], ['sadness', 'anger']])('can reflect on %s and %s without inferring envy', async (first, second) => {
+    const onComplete = vi.fn()
+    render(<LanguageProvider>
+      <ModelCheckInScreen route="plutchik" model={plutchikModel} saveSessions onBack={vi.fn()} onComplete={onComplete} />
+    </LanguageProvider>)
+    const option = (id: string) => screen.getByTestId('plutchik-emotion-' + id)
+    fireEvent.click(await screen.findByTestId('plutchik-emotion-' + first))
+    fireEvent.click(option(second))
+    expect(onComplete).not.toHaveBeenCalled()
+    const pair = screen.getByRole('button', { name: 'Reflect on sadness and anger' })
+    fireEvent.click(pair)
+    const selections = [first, second].map(id => plutchikModel.allEmotions[id])
+    expect(onComplete).toHaveBeenCalledWith('plutchik', selections, selections.flatMap(s => plutchikModel.analyze([s])))
+    fireEvent.click(option('anger'))
+    fireEvent.click(option('fear'))
+    expect(pair).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Explore envy' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Reflect on this combination' }))
+    expect(onComplete).toHaveBeenLastCalledWith('plutchik', expect.anything(), [expect.objectContaining({ id: 'despair' })])
+  })
+
   it('returns focus from each removed summary button to its unpressed wheel option', async () => {
     const { container } = render(
       <LanguageProvider>

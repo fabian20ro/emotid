@@ -36,6 +36,7 @@ export function ModelCheckInScreen({ route, model: emotionModel, saveSessions, o
       : { eyebrow: plutchikT.eyebrow, title: plutchikT.title, lede: plutchikT.lede, step: plutchikT.step, action: plutchikT.continue }
 
   const requiredSelections = route === 'plutchik' ? 2 : 1
+  const offerPair = route === 'plutchik' && model.combos.length === 1 && model.combos[0].id === 'envy'
   const [placed, setPlaced] = useState(false)
   const observation = route === 'affect' && placed && !model.selections.length
   const hasPlacedWords = route === 'affect' && placed && model.selections.length > 0
@@ -124,9 +125,17 @@ export function ModelCheckInScreen({ route, model: emotionModel, saveSessions, o
 
         <div className="route-action">
           {wordsOnly && <p id="map-words-only" className="text-sm mb-2">{affectT.wordsOnly}</p>}
-          <button ref={actionRef} type="button" className="primary-button" aria-describedby={wordsOnly ? 'map-words-only' : undefined}
+          {offerPair && (
+            <button type="button" className="primary-button mb-2" onClick={() => {
+              const results = model.selections.flatMap(word => model.analyzeSelections([word]))
+              onComplete(modelId, model.selections, results)
+            }}>
+              {plutchikT.reflectPair}<ChevronRight size={19} aria-hidden="true" />
+            </button>
+          )}
+          <button ref={actionRef} type="button" className={offerPair ? 'secondary-button' : 'primary-button'} aria-describedby={wordsOnly ? 'map-words-only' : undefined}
             disabled={!readyToComplete && !observation} onClick={finish}>
-            {observation ? affectT.keepObservation : copy.action}<ChevronRight size={19} aria-hidden="true" />
+            {observation ? affectT.keepObservation : offerPair ? plutchikT.exploreEnvy : copy.action}<ChevronRight size={19} aria-hidden="true" />
           </button>
         </div>
         {hasPlacedWords && (
