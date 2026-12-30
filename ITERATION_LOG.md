@@ -6025,3 +6025,25 @@ chain, including GHSA-3g3m-2fjr-6pw4. Production audit clean.
 
 Strict npm ci, npm ls, npm run check (1142 tests), 24 PWA and 110
 production Playwright cases passed without retries. Asset sizes unchanged.
+
+### [2026-12-30] #155 post-merge interdisciplinary review
+
+3eecc8d Pages and deployed smoke passed; 72/72 live regressions.
+Five AI reviewers proposed and scored 24 items including carryovers
+and two experiments. See docs/cross-review-155.md for weighted and equal
+rankings, synthetic browser probes, 25 performance cases, four hydration
+cases and the local 38-case worker comparison. No runtime or CI changes.
+
+### [2026-12-30] #156 schema 3 export and stored tier validation
+
+V5: reproduced unexpected nested fields in downloads before projecting
+decoded history and preferences. Kept legacy and current exercises, choice
+snapshots, placement, body extras and numeric scores. No database rewrite.
+V6: reproduced array coercion; require literal tier strings. Mixed invalid
+history fails closed without partial download. Exercises remain available;
+retry succeeds after external fixture correction, not automatic repair.
+
+Both regressions red then green in Vitest and Chromium/WebKit. npm run
+check (1145 tests), strict export spec typecheck, 134 production browser
+cases without retries including 5000 rows per store and concurrent exports.
+Entry/initial gzip 31014/108795 bytes; production assets 830428 bytes.

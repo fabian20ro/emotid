@@ -53,7 +53,7 @@ function isSession(value: unknown): value is Session {
     && isString(value.modelId)
     && Array.isArray(value.selections) && value.selections.every(isSelection)
     && Array.isArray(results) && results.every(isResult)
-    && crisisTiers.includes(String(value.crisisTier))
+    && isString(value.crisisTier) && crisisTiers.includes(value.crisisTier)
     && reflectionAnswers.includes(value.reflectionAnswer as undefined | string)
     && (value.explicitFit === undefined || (value.explicitFit === true && value.reflectionAnswer !== undefined))
     && (value.categoricalNo === undefined || (value.categoricalNo === true && value.reflectionAnswer === 'no'))

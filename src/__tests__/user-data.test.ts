@@ -44,6 +44,39 @@ const chain: ChainAnalysisEntry = {
 }
 
 describe('complete user-data export', () => {
+  it('projects only schema 3 fields, including nested labels, body scores and both exercise formats', () => {
+    const label = { en: 'snapshot', ro: 'instantaneu' }
+    const extra = { privateDraft: 'not for export' }
+    const result = { ...session.results[0], description: label, needs: label, needId: 'grounding' as const,
+      matchStrength: label, componentLabels: [label], hierarchyPath: [label], valence: 0, arousal: -1, score: 2 }
+    const current = { ...session, results: [result], selectedResultIds: ['anxiety'], reflectionAnswer: 'no' as const,
+      categoricalNo: true as const, explicitFit: true as const, interventionResponse: 'same' as const }
+    const placement: Session = { id: 'map', timestamp: 3, modelId: 'dimensional', entryRoute: 'affect',
+      selections: [], results: [], crisisTier: 'none', placement: { valence: 0, arousal: 1 } }
+    const exercise = { id: 'new', version: 2 as const, timestamp: 4, situation: '', noticed: 'eu', response: '', outcome: '' }
+    const marked = { ...label, ...extra }
+    const selection = session.selections[0]
+    const sessions = decodeSessions([{ ...current, ...extra, selections: [{ ...selection, ...extra,
+      label: { ...selection.label, ...extra }, extras: { ...selection.extras, ...extra } }],
+      results: [{ ...result, ...extra, label: { ...result.label, ...extra }, description: marked, needs: marked,
+        matchStrength: marked, componentLabels: [marked], hierarchyPath: [marked] }] },
+    { ...placement, placement: { ...placement.placement, ...extra } }])
+    const entries = [{ ...chain, ...extra, version: 1 }, { ...exercise, ...extra, emotion: 'legacy' }]
+    const before = structuredClone({ sessions, entries })
+    const snapshot = { ...preferences, ...extra }
+    const data = JSON.parse(JSON.stringify(buildUserDataExport(sessions, entries, snapshot, 'now')))
+    expect(data).toStrictEqual({ schemaVersion: 3, exportedAt: 'now', sessions: [current, placement],
+      chainEntries: [chain, exercise], preferences })
+    expect({ sessions, entries }).toStrictEqual(before)
+  })
+
+  it('does not pass objects through untyped score or sensation fields', () => {
+    const secret = { privateDraft: 'draft' }
+    const records = decodeSessions([{ ...session, results: [{ ...session.results[0], score: secret }],
+      selections: [{ ...session.selections[0], extras: { intensity: secret, sensationType: secret } }] }])
+    expect(JSON.stringify(buildUserDataExport(records, [], null))).not.toContain('privateDraft')
+  })
+
   it('exports additive choice IDs and original snapshots without rewriting older or user-authored text', () => {
     const current = addReflectionDetail({ ...session, id: 'new' }, {
       selectedNeedId: 'grounding', selectedNeed: 'ancorare', nextStepId: 'write', nextStep: 'Text at selection time',
