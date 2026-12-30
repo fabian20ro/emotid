@@ -413,7 +413,8 @@ export function ReflectionScreen({ view: requestedView, onQuickComplete, onViewC
             </p>
             <a className="secondary-button external-ai-link" data-testid="external-ai-link" href={aiLink} target="_blank" rel="noopener noreferrer"
               aria-describedby="ai-preview"
-              onClick={guardExternalLink} onAuxClick={guardExternalLink} onContextMenu={guardExternalLink}>
+              onClick={guardExternalLink} onAuxClick={guardExternalLink} onContextMenu={guardExternalLink}
+              onDragStart={guardExternalLink}>
               {analyzeT.exploreAI}<ExternalLink size={18} aria-hidden="true" />
             </a>
             <small>{analyzeT.aiWarning}</small>

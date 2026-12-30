@@ -5996,3 +5996,17 @@ Passed npm run check (1139 tests), strict Playwright spec TypeScript and
 light/dark. Checked rejection, revision without inherited agreement, exact
 single/multiple Google previews, journal after reload and exported records.
 Entry gzip 30981/50000 B, initial 108770/150000 B, assets 828665/960000 B.
+
+### [2026-12-30] #154 V3 + P2: revoked drags and optional grounding steps
+
+Verified #153 Pages deployment, smoke and 72/72 live regressions.
+Reproduced stale Google URL transfer to a local drop target without tab
+notifications. Cancel dragstart at the link before refreshing preference
+state in bubble phase. Capture refresh could remove the handler too soon.
+Unchanged query. EN/RO grounding now offers skipping or stopping before
+the list, without changing support gates.
+
+Passed npm run check (1142 tests), strict changed-spec TypeScript, 280
+production Playwright cases without retries plus 10 native drag repeats
+in Chromium/WebKit. Checked keyboard and touch at 320px, both themes.
+Entry gzip 31010/50000 B, initial 108791/150000 B, assets 828787/960000 B.

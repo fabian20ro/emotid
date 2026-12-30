@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { CrisisBanner } from '../components/CrisisBanner'
+import en from '../i18n/en.json'
+import ro from '../i18n/ro.json'
 
 const mockCrisisT = {
   tier1: 'Tier 1 message',
@@ -15,9 +17,22 @@ const mockCrisisT = {
 }
 
 describe('CrisisBanner', () => {
+  it.each([
+    ['English', en.crisis, /^You can skip any step or stop at any time\. .*5 things/],
+    ['Romanian', ro.crisis, /^Poți să sari peste orice pas sau să te oprești oricând\. .*5 lucruri/],
+  ] as const)('offers skipping and stopping before the %s sequence', (_, copy, intro) => {
+    const { rerender } = render(<CrisisBanner tier="tier2" crisisT={copy} />)
+    for (const tier of ['tier2', 'tier3'] as const) {
+      rerender(<CrisisBanner tier={tier} crisisT={copy} />)
+      expect(screen.getByText(copy.groundingBody)).toHaveTextContent(intro)
+      expect(screen.getByRole('alert')).toHaveTextContent(copy[tier])
+    }
+  })
+
   it('renders tier 1 correctly', () => {
     render(<CrisisBanner tier="tier1" crisisT={mockCrisisT} />)
     expect(screen.getByText('Tier 1 message')).toBeInTheDocument()
+    expect(screen.queryByText('Grounding title')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Romania: DepreHUB' })).toHaveAttribute('href', 'tel:+40374456420')
     expect(screen.getByRole('link', { name: 'International: help' })).toHaveAttribute('href', 'https://findahelpline.com')
   })

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ReflectionScreen } from '../screens/ReflectionScreen'
 import { LanguageProvider, useLanguage } from '../context/LanguageContext'
@@ -930,6 +930,17 @@ describe('ReflectionScreen need selection', () => {
     expect(link).toHaveAccessibleDescription(/gratitude/)
     expect(link).not.toHaveAccessibleDescription(/love/)
     expect(new URL(link.getAttribute('href')!).searchParams.get('q')).toBe(en.analyze.aiPrompt.replace('{emotions}', 'gratitude'))
+  })
+
+  it('checks durable Google permission again when dragging a stale link', async () => {
+    const user = userEvent.setup()
+    renderReflection([result('calm')], { allowExternalAI: true })
+    await user.click(screen.getByRole('button', { name: 'Yes' }))
+    await user.click(screen.getByRole('button', { name: en.reflectionScreen.exploreMore }))
+    const link = screen.getByRole('link')
+    expect(fireEvent.dragStart(link)).toBe(true)
+    storage.set('allowExternalAI', 'false')
+    expect(fireEvent.dragStart(link)).toBe(false)
   })
 
   it.each(['Yes', 'Partly'])('keeps the single-word link after %s', async answer => {

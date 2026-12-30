@@ -15,6 +15,8 @@ export function usePrivacyPreference(key: PrivacyKey) {
 
   useEffect(() => {
     const events = ['storage', 'focus', 'pageshow', 'visibilitychange', 'click', 'auxclick', 'contextmenu']
+    // Let the link cancel a revoked drag before refresh unmounts it.
+    if (key === 'allowExternalAI') window.addEventListener('dragstart', refresh)
     // Refresh before a range edit: keyboard and drag need not produce a click.
     const beforeSliderEdit = (event: Event) => {
       if (event.target instanceof HTMLInputElement && event.target.type === 'range') refresh()
@@ -26,6 +28,7 @@ export function usePrivacyPreference(key: PrivacyKey) {
     for (const event of events) window.addEventListener(event, refresh, true)
     refresh()
     return () => {
+      if (key === 'allowExternalAI') window.removeEventListener('dragstart', refresh)
       window.removeEventListener('keydown', beforeSliderEdit, true)
       window.removeEventListener('pointerdown', beforeSliderEdit, true)
       for (const event of events) window.removeEventListener(event, refresh, true)
