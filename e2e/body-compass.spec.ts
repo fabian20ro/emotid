@@ -173,6 +173,18 @@ test.describe('Body observation choices', () => {
       await expect(button(only)).toHaveCount(0)
       await button(t.continue).click()
       await expect(page.locator('.crisis-message')).toHaveText(copy.crisis.tier2)
+      const summary = page.getByText(copy.crisis.groundingTitle, { exact: true })
+      const instructions = page.getByText(copy.crisis.groundingBody, { exact: true })
+      await expect(instructions).toBeHidden()
+      await summary.press('Enter')
+      await expect(summary).toBeFocused()
+      await expect(instructions).toBeVisible()
+      await expect(instructions).toHaveText(language === 'en'
+        ? /^You can skip any step .*stop .*5 things/
+        : /^Poți să sari peste orice pas .*oprești .*5 lucruri/)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+      await summary.tap()
+      await expect(instructions).toBeHidden()
     })
 
     test(`body step history preserves an unconfirmed choice (${variant})`, async ({ page }) => {
