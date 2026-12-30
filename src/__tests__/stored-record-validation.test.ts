@@ -2,6 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { decodeChainEntries, decodeSessions } from '../data/record-validation'
 
 describe('persisted record validation', () => {
+  it('accepts only literal crisis tiers and leaves the entire input untouched on failure', () => {
+    const sessions = ['none', 'tier1', 'tier2', 'tier3', 'tier4'].map(crisisTier => ({
+      id: crisisTier, timestamp: 1, modelId: 'wheel', selections: [], results: [], crisisTier,
+    }))
+    expect(decodeSessions(sessions)).toStrictEqual(sessions)
+    for (const crisisTier of [...sessions.map(row => [row.crisisTier]), [['tier3']], 'tier5', ' tier1',
+      null, undefined, 1, false, {}, { toString: 'tier1' }]) {
+      const rows = [sessions[0], { ...sessions[1], crisisTier }, sessions[2]]
+      const before = structuredClone(rows)
+      expect(() => decodeSessions(rows)).toThrow('Invalid persisted session at index 1.')
+      expect(rows).toStrictEqual(before)
+    }
+  })
+
   it.each(['selectedNeedId', 'nextStepId'] as const)('validates optional %s without rewriting legacy text', (field) => {
     const legacy = { id: 's', timestamp: 1, modelId: 'wheel', selections: [], results: [], crisisTier: 'none',
       selectedNeed: 'My own wording', nextStep: 'Keep this verbatim' }

@@ -53,6 +53,40 @@ test('download excludes unknown fields without rewriting either history store', 
   expect(await historyRows(page)).toEqual(rows)
 })
 
+test('invalid tier blocks partial export; retry recovers all rows after storage correction', async ({ page, baseURL }) => {
+  await seedHistory(page, baseURL!, 3, 'en', 'light')
+  const rows = makeHistoryFixture(3)
+  Object.assign(rows.sessions[1], { crisisTier: ['tier3'] })
+  await historyRows(page, rows)
+  await page.reload()
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button(en.navigation.journal).click()
+  await expect(page.getByText(en.journalScreen.errorTitle)).toBeVisible()
+  await expect(page.getByRole('button', { name: en.journalScreen.openExercises })).toBeVisible()
+  await button(en.navigation.settings).click()
+  await button(en.settingsScreen.privacy).click()
+  let downloads = 0
+  page.on('download', () => downloads++)
+  await button(en.privacyData.export).click()
+  await expect(page.getByRole('alert')).toHaveText(en.privacyData.dataError)
+  expect(downloads).toBe(0)
+  expect(await historyRows(page)).toEqual(rows)
+
+  await button(en.navigation.back).click()
+  await button(en.navigation.back).click()
+  const fixed = makeHistoryFixture(3)
+  fixed.sessions[1].crisisTier = 'tier3'
+  await historyRows(page, { sessions: [fixed.sessions[1]], chainEntries: [] })
+  await button(en.journalScreen.retrySessions).click()
+  await expect(page.locator('.journal-list button')).toHaveCount(3)
+  await button(en.navigation.settings).click()
+  await button(en.settingsScreen.privacy).click()
+  const [file] = await Promise.all([page.waitForEvent('download'), button(en.privacyData.export).click()])
+  expect(JSON.parse(await readFile(await file.path(), 'utf8'))).toMatchObject(fixed)
+  expect(downloads).toBe(1)
+  expect(await historyRows(page)).toEqual(fixed)
+})
+
 async function openPrivacy(page: Page, baseURL: string, language: 'en' | 'ro', theme: 'light' | 'dark') {
   const copy = language === 'en' ? en : ro
   await seedHistory(page, baseURL, 2, language, theme)
