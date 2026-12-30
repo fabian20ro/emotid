@@ -6013,7 +6013,7 @@ Entry gzip 31010/50000 B, initial 108791/150000 B, assets 828787/960000 B.
 
 ### [2026-12-30] #155: compatible minimatch remediation
 
-#154 dd5687a Pages and deployed smoke passed; 72/72 live regressions.
+#154 c125559 Pages and deployed smoke passed; 72/72 live regressions.
 Updated three lint-tool minimatch copies 11.0.13 -> 11.0.31 for
 GHSA-p9q2-3w37-w9wr, plus required brace-expansion and nonrecursive-glob-match.
 No direct dependency changes, overrides or forced downgrades.
