@@ -6010,3 +6010,18 @@ Passed npm run check (1142 tests), strict changed-spec TypeScript, 280
 production Playwright cases without retries plus 10 native drag repeats
 in Chromium/WebKit. Checked keyboard and touch at 320px, both themes.
 Entry gzip 31010/50000 B, initial 108791/150000 B, assets 828787/960000 B.
+
+### [2026-12-30] #155: compatible minimatch remediation
+
+#154 c125559 Pages and deployed smoke passed; 72/72 live regressions.
+Updated three lint-tool minimatch copies 11.0.13 -> 11.0.31 for
+GHSA-p9q2-3w37-w9wr, plus required brace-expansion and nonrecursive-glob-match.
+No direct dependency changes, overrides or forced downgrades.
+
+Dependabot #26/#29 remain open. Latest workbox-build 7.4.1 requires
+glob ^11.0.1; glob 11.1.0 requires minimatch ^10.1.1 (latest 10.2.6).
+Full npm audit still reports four moderate development entries in this
+chain, including GHSA-3g3m-2fjr-6pw4. Production audit clean.
+
+Strict npm ci, npm ls, npm run check (1142 tests), 24 PWA and 110
+production Playwright cases passed without retries. Asset sizes unchanged.
