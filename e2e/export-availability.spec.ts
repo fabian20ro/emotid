@@ -9,6 +9,50 @@ import ro from '../src/i18n/ro.json' with { type: 'json' }
 
 test.use({ serviceWorkers: 'block', viewport: { width: 320, height: 568 } })
 
+async function historyRows(page: Page, rows?: ReturnType<typeof makeHistoryFixture>) {
+  return page.evaluate(async rows => {
+    const read = (name: string, store: string, records?: { id: string }[]) => new Promise<unknown[]>((resolve, reject) => {
+      const request = indexedDB.open(name)
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const db = request.result
+        const tx = db.transaction(store, records ? 'readwrite' : 'readonly')
+        const data = tx.objectStore(store)
+        for (const row of records ?? []) data.put(row, row.id)
+        const all = data.getAll()
+        tx.oncomplete = () => { db.close(); resolve(all.result) }
+        tx.onabort = () => { db.close(); reject(tx.error) }
+      }
+    })
+    return {
+      sessions: await read('emot-id-sessions', 'sessions', rows?.sessions),
+      chainEntries: await read('emot-id-chain-analysis', 'entries', rows?.chainEntries),
+    }
+  }, rows)
+}
+
+test('download excludes unknown fields without rewriting either history store', async ({ page, baseURL }) => {
+  await seedHistory(page, baseURL!, 2, 'ro', 'dark')
+  const rows = makeHistoryFixture(2)
+  const marker = { privateDraft: 'not for export' }
+  Object.assign(rows.sessions[0], marker)
+  Object.assign(rows.sessions[0].results[0], marker)
+  Object.assign(rows.sessions[0].selections[0].label, marker)
+  Object.assign(rows.chainEntries[1], marker)
+  await historyRows(page, rows)
+  await page.reload()
+  await page.getByRole('button', { name: ro.navigation.journal, exact: true }).click()
+  await expect(page.locator('.journal-list button')).toHaveCount(2)
+  await page.getByRole('button', { name: ro.navigation.settings, exact: true }).click()
+  await page.getByRole('button', { name: ro.settingsScreen.privacy, exact: true }).click()
+  const [file] = await Promise.all([page.waitForEvent('download'),
+    page.getByRole('button', { name: ro.privacyData.export, exact: true }).click()])
+  const { sessions, chainEntries, schemaVersion } = JSON.parse(await readFile(await file.path(), 'utf8'))
+  expect(schemaVersion).toBe(3)
+  expect({ sessions, chainEntries }).toEqual(makeHistoryFixture(2))
+  expect(await historyRows(page)).toEqual(rows)
+})
+
 async function openPrivacy(page: Page, baseURL: string, language: 'en' | 'ro', theme: 'light' | 'dark') {
   const copy = language === 'en' ? en : ro
   await seedHistory(page, baseURL, 2, language, theme)

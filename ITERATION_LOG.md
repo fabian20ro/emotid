@@ -6025,3 +6025,11 @@ chain, including GHSA-3g3m-2fjr-6pw4. Production audit clean.
 
 Strict npm ci, npm ls, npm run check (1142 tests), 24 PWA and 110
 production Playwright cases passed without retries. Asset sizes unchanged.
+
+### [2026-12-30] #155 post-merge interdisciplinary review
+
+3eecc8d Pages and deployed smoke passed; 72/72 live regressions.
+Five AI reviewers proposed and scored 24 items including carryovers
+and two experiments. See docs/cross-review-155.md for weighted and equal
+rankings, synthetic browser probes, 25 performance cases, four hydration
+cases and the local 38-case worker comparison. No runtime or CI changes.
