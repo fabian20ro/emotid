@@ -98,6 +98,7 @@ async function openPrivacy(page: Page, baseURL: string, language: 'en' | 'ro', t
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   test(`export retains keyboard focus without stealing it ${language}/${theme}`, async ({ page, baseURL }) => {
+    if (theme === 'dark') await page.setViewportSize({ width: 360, height: 480 })
     const t = await openPrivacy(page, baseURL!, language, theme)
     const button = page.getByRole('button', { name: t.export, exact: true })
     const pending = page.getByRole('button', { name: t.exporting, exact: true })
@@ -110,14 +111,17 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       await waitForRead(page)
       await expect(pending).toBeFocused()
       await expect(pending).toBeDisabled()
+      await expect(pending).toHaveAccessibleDescription(t.exportPendingHint)
       await page.keyboard.press('Enter')
       await page.keyboard.press('Space')
       if (move) await external.focus()
+      // The longer idle hint can push a focused control below the scrollport.
+      if (!move && theme === 'dark') await pending.evaluate(el => el.scrollIntoView({ block: 'end' }))
       await Promise.all([page.waitForEvent('download'), releaseRead(page)])
       await expect(page.getByRole('status')).toHaveText(t.exportSuccess)
       await expect(move ? external : button).toBeFocused()
+      await expect(move ? external : button).toBeInViewport({ ratio: 1 })
       if (!move) {
-        await expect(button).toBeInViewport({ ratio: 1 })
         await pressTab(page)
         await expect(page.getByRole('button', { name: t.clear, exact: true })).toBeFocused()
       }
