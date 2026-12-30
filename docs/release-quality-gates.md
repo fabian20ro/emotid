@@ -173,7 +173,7 @@ Run against a local preview before merge; run against Pages only after that revi
 
 ### Pages routing
 
-- PRs: run production Playwright in two independent single-worker shards. Each stops after
+- PRs: run production Playwright in two independent shards with two workers each. Each stops after
   its first exhausted retry and retains its own failure report. Changes confined to e2e/
   and documentation omit the dedicated PWA lifecycle and retry checks.
 - Push to main: repeat policy, lint, unit, build, budgets, Fast Refresh and hydration

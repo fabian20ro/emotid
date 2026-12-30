@@ -6047,3 +6047,30 @@ Both regressions red then green in Vitest and Chromium/WebKit. npm run
 check (1145 tests), strict export spec typecheck, 134 production browser
 cases without retries including 5000 rows per store and concurrent exports.
 Entry/initial gzip 31014/108795 bytes; production assets 830428 bytes.
+
+### [2026-12-30] #157 production shard parallelism
+
+#156 (61e5d1e) deployed, smoke and 72/72 live passed. Single-worker Linux
+pilot exposed a WebKit export retry: restoring the longer idle hint could
+clip the focused button. Reproduced at the scrollport edge in both engines
+and both languages/themes. Reserve hint height and focus outline clearance.
+
+79e5ef1, pinned Playwright image, Node 24, Linux arm64 Docker (4 CPUs),
+production build, CI settings, JSON reporter. Pilot 126 cases passed at
+both worker counts. Full shards run sequentially in isolation; order AB,
+BA, AB. Each run: identical 1974 project/test IDs, 1973 passes, only the
+expected WebKit CDP skip, no retries. Seconds per shard:
+
+| Pair | A: 1 worker | B: 2 workers |
+| --- | --- | --- |
+| 1 | 2345.0 / 2317.7 | 1235.0 / 1175.8 |
+| 2 | 2366.4 / 2309.6 | 1230.0 / 1178.7 |
+| 3 | 2375.1 / 2305.8 | 1224.7 / 1176.0 |
+
+Median slower shard 2366.4 to 1230 s; median sum 4676 to 2408.7 s.
+Not hosted billing or end-to-end times. Peak cgroup anonymous memory
+(500 ms samples) 2760 to 4130 MiB. Across 67 specs the largest aggregate
+test durations were reflection-localization (383 to 390 s mean) and
+reflection-persistence (376 to 381 s). Gain comes from overlap.
+Only production shards override CI workers. Revert the override and its
+contract if hosted memory pressure or additional retries emerge.
