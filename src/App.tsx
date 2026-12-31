@@ -294,9 +294,10 @@ function AppContent() {
       case 'granularity':
         return <GranularityTraining isOpen onClose={navigation.back} />
       case 'chain':
-        return <ChainAnalysis isOpen={!masked} initialView={destination.view} onClose={navigation.back}
+        return <ChainAnalysis isOpen={!masked} view={destination.view} onClose={navigation.back}
+          onViewChange={view => navigation.replace({ name: 'chain', view })}
           selectedId={destination.entryId} verified={verified === destination} onSelect={openExercise}
-          entries={chainEntries} loading={chainLoading} historyError={chainError} verify={exerciseHistory.check}
+          entries={chainEntries} loading={chainLoading} historyError={chainError}
           draft={chainDraft} onClearAll={() => chainDraft.clearSaved(clearAllChains)} onDelete={removeChainEntry} />
       default:
         return null

@@ -60,7 +60,7 @@ describe('Journal data display', () => {
   }
 
   it('keeps the original emotions distinct from a rejected Plutchik blend', () => {
-    withLanguage(<SessionDetailScreen session={{ ...plutchik, reflectionAnswer: 'no' }}
+    withLanguage(<SessionDetailScreen session={{ ...plutchik, reflectionAnswer: 'no', categoricalNo: true }}
       onBack={vi.fn()} onDelete={vi.fn()} />, 'ro')
     expect(screen.getByText('Emoțiile alese').nextElementSibling).toHaveTextContent('bucurie, încredere')
     expect(screen.getByText(ro.sessionDetail.relationship.rejected).nextElementSibling).toHaveTextContent('iubire')
@@ -357,8 +357,34 @@ describe('Journal data display', () => {
     expect(screen.queryByText(/optional reflection details/i)).not.toBeInTheDocument()
   })
 
+  it.each(['en', 'ro'] as const)('does not strengthen an older named response (%s)', language => {
+    const copy = language === 'en' ? en : ro
+    const session = bodySession({ entryRoute: 'quick', reflectionAnswer: 'no' })
+    const { unmount } = withLanguage(<SessionDetailScreen session={session} onBack={vi.fn()} onDelete={vi.fn()} />, language)
+    expect(screen.getByText(language === 'en' ? 'Initial choice' : 'Alegerea inițială')).toBeVisible()
+    expect(screen.getByText(copy.reflectionScreen.legacyNo)).toBeVisible()
+    expect(screen.queryByText(copy.sessionDetail.rejectedChoice)).toBeNull()
+    unmount()
+    withLanguage(<SessionDetailScreen session={{ ...session, categoricalNo: true }} onBack={vi.fn()} onDelete={vi.fn()} />, language)
+    expect(screen.getByText(copy.sessionDetail.rejectedChoice)).toBeVisible()
+    expect(screen.getByText(copy.reflectionScreen.no)).toBeVisible()
+  })
+
+  it('separates a legacy selection from the full set and suppresses automatic no', () => {
+    const session = bodySession({ reflectionAnswer: 'no', selectedResultIds: ['anxiety'],
+      results: [...bodySession().results, ...plutchik.results] })
+    const { unmount } = withLanguage(<SessionDetailScreen session={session} onBack={vi.fn()} onDelete={vi.fn()} />)
+    expect(screen.getByText('Initial choice').nextElementSibling).toHaveTextContent('anxiety')
+    expect(screen.getByText('Original suggestions').nextElementSibling).toHaveTextContent('anxiety, love')
+    expect(screen.getByText('Not really')).toBeVisible()
+    unmount()
+    withLanguage(<SessionDetailScreen session={{ ...session, selectedResultIds: [] }} onBack={vi.fn()} onDelete={vi.fn()} />)
+    expect(screen.queryByText('Not really')).toBeNull()
+    expect(screen.queryByText(en.sessionDetail.fit)).toBeNull()
+  })
+
   it('presents rejected results as suggestions in the Journal and saved detail', () => {
-    const rejected = bodySession({ reflectionAnswer: 'no', selectedNeed: undefined, nextStep: undefined })
+    const rejected = bodySession({ reflectionAnswer: 'no', categoricalNo: true, selectedNeed: undefined, nextStep: undefined })
     const { unmount } = withLanguage(
       <JournalScreen
         sessions={[rejected]}

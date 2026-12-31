@@ -7,11 +7,13 @@ import { LanguageProvider } from '../context/LanguageContext'
 import { useChainDraft } from '../hooks/useChainDraft'
 import type { ChainAnalysisEntry } from '../data/types'
 
-type TestProps = Omit<React.ComponentProps<typeof ChainAnalysis>, 'draft' | 'onSelect' | 'verified' | 'selectedId'> & { onSave: (entry: ChainAnalysisEntry) => Promise<void> }
+type TestProps = Omit<React.ComponentProps<typeof ChainAnalysis>, 'draft' | 'onSelect' | 'verified' | 'selectedId' | 'onViewChange'> & { onSave: (entry: ChainAnalysisEntry) => Promise<void> }
 function ChainHarness({ onSave, ...props }: TestProps) {
   const draft = useChainDraft(onSave)
   const [id, setId] = useState<string>()
+  const [view, setView] = useState(props.view)
   return <LanguageProvider><ChainAnalysis {...props} draft={draft} selectedId={id} verified onSelect={setId}
+    view={view} onViewChange={setView}
     onClose={id ? () => setId(undefined) : props.onClose} /></LanguageProvider>
 }
 
@@ -74,7 +76,7 @@ describe('ChainAnalysis', () => {
       id: `entry-${index}`, timestamp: 1000 - index, version: 2,
       situation: `Moment ${index}`, noticed: '', response: '', outcome: '',
     }))
-    const { rerender, props } = renderChain({ entries, initialView: 'entries' })
+    const { rerender, props } = renderChain({ entries, view: 'entries' })
     await user.click(screen.getAllByRole('button', { name: 'Last page' })[0])
     await user.click(screen.getByRole('button', { name: 'Delete journal exercises' }))
     await user.click(screen.getByRole('button', { name: 'Delete exercises', exact: true }))
@@ -98,7 +100,7 @@ describe('ChainAnalysis', () => {
     expect(screen.getByTestId('chain-entry-detail')).toHaveTextContent('Moment 40')
     await user.click(screen.getByRole('button', { name: 'Back', exact: true }))
     expect(document.querySelectorAll('.guided-recent-list button')).toHaveLength(1)
-    await user.click(screen.getByRole('button', { name: 'Continue this draft' }))
+    expect(screen.getByRole('button', { name: /^Read exercise 41\b/ })).toHaveFocus()
     expect(screen.getByLabelText('What happened?')).toHaveValue('Keep this draft')
     expect(screen.getByText('Entries 41–41 of 41')).toBeInTheDocument()
   })
@@ -277,7 +279,7 @@ describe('ChainAnalysis', () => {
   it('keeps an individual exercise open when deletion fails and never falls back to bulk deletion', async () => {
     const onDelete = vi.fn().mockRejectedValue(new Error('disk unavailable'))
     const onClearAll = vi.fn()
-    renderChain({ initialView: 'entries', onDelete, onClearAll, entries: [{
+    renderChain({ view: 'entries', onDelete, onClearAll, entries: [{
       id: 'one', timestamp: Date.now(), version: 2,
       situation: 'A distinct moment', noticed: 'Tension', response: 'Paused', outcome: 'More time',
     }] })

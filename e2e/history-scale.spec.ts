@@ -56,7 +56,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await page.getByRole('dialog').getByRole('button', { name: copy.chainAnalysis.deleteOne, exact: true }).click()
     await expect(entries).toHaveCount(19)
     await expect(entries.last()).toHaveAccessibleName(/\b4999\b/)
-    await page.getByRole('button', { name: copy.chainAnalysis.resumeEntry, exact: true }).click()
+    await expect(page.locator('#screen-title')).toBeFocused()
     await expect(field).toHaveValue('Synthetic unsaved draft')
     await page.screenshot({ path: testInfo.outputPath('large-exercise-draft.png') })
 

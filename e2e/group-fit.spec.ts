@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { seedHistory } from '../e2e-performance/history-browser'
 import { completeQuick, finishReflection, openApp, openChestWarmthSuggestions, revealRecent } from './helpers'
@@ -11,6 +12,42 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
   const t = copy.reflectionScreen
   const summary = copy.journalScreen.relationship.groupPartial
 
+  test(`older named no remains tentative across history and unchanged in export (${language}/${theme})`, async ({ page, baseURL }) => {
+    await seedHistory(page, baseURL!, 1, language, theme)
+    const original = await page.evaluate(() => new Promise<unknown>((resolve, reject) => {
+      const request = indexedDB.open('emot-id-sessions')
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const db = request.result
+        const tx = db.transaction('sessions', 'readwrite')
+        const cursor = tx.objectStore('sessions').openCursor()
+        cursor.onsuccess = () => {
+          const row = cursor.result!
+          const record = { ...row.value, reflectionAnswer: 'no' }
+          row.update(record)
+          tx.oncomplete = () => { db.close(); resolve(record) }
+        }
+        tx.onabort = () => { db.close(); reject(tx.error) }
+      }
+    }))
+    await page.reload()
+    await revealRecent(page)
+    await expect(page.locator('.recent-thread')).toContainText(t.legacyNo)
+    const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+    await click(copy.navigation.journal)
+    const row = page.locator('.journal-list button')
+    await expect(row).toContainText(t.legacyNo)
+    await row.click()
+    const detail = page.getByTestId('session-detail-screen')
+    await expect(detail.getByText(language === 'en' ? 'Initial choice' : 'Alegerea inițială', { exact: true })).toBeVisible()
+    await expect(detail).toContainText(t.legacyNo)
+    await expect(detail).not.toContainText(copy.sessionDetail.rejectedChoice)
+    await click(copy.navigation.settings)
+    await click(copy.settingsScreen.privacy)
+    const [file] = await Promise.all([page.waitForEvent('download'), click(copy.privacyData.export)])
+    expect(JSON.parse(await readFile(await file.path(), 'utf8')).sessions).toEqual([original])
+  })
+
   test(`old answers without prompt provenance retain their wording (${language}/${theme})`, async ({ page, baseURL }) => {
     await seedHistory(page, baseURL!, 5, language, theme)
     await page.getByRole('button', { name: copy.navigation.journal, exact: true }).click()
@@ -20,8 +57,10 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     const oldNo = language === 'ro' ? 'Nu prea' : 'Not really'
     for (const [index, answer] of [[2, t.yes], [4, oldNo], [3, null]] as const) {
       await expect(rows).toHaveCount(5)
+      if (index === 4) await expect(rows.nth(index)).toContainText(oldNo)
       await rows.nth(index).click()
       await expect(detail).toBeVisible()
+      if (index === 4) await expect(detail).not.toContainText(copy.sessionDetail.relationship.rejected)
       await expect(detail.getByText(copy.sessionDetail.groupFit, { exact: true })).toHaveCount(0)
       if (answer) await expect(detail.getByText(answer, { exact: true })).toBeVisible()
       else await expect(detail.getByText(copy.sessionDetail.fit, { exact: true })).toHaveCount(0)

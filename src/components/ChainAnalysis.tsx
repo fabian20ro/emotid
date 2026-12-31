@@ -19,7 +19,8 @@ const FIELDS: { id: ChainField; required: boolean }[] = [
 ]
 
 interface ChainAnalysisProps {
-  initialView?: 'entries'
+  view?: 'entries'
+  onViewChange: (view?: 'entries') => void
   selectedId?: string
   verified: boolean
   onSelect: (id: string) => void
@@ -29,7 +30,6 @@ interface ChainAnalysisProps {
   entries: ChainAnalysisEntry[]
   loading: boolean
   historyError?: boolean
-  verify?: (id?: string) => Promise<boolean>
   draft: ChainDraft
   onClearAll: () => Promise<void>
 }
@@ -40,10 +40,10 @@ export function ChainAnalysis({
   entries,
   loading,
   historyError,
-  verify,
   draft,
   onClearAll,
-  initialView,
+  view,
+  onViewChange,
   selectedId,
   verified,
   onSelect,
@@ -55,12 +55,8 @@ export function ChainAnalysis({
   const selectedIndex = selectedId && verified ? entries.findIndex(entry => entry.id === selectedId) : -1
   const pagination = useHistoryPage(entries.length, selectedIndex)
   const visibleEntries = useMemo(() => entries.slice(pagination.start, pagination.end), [entries, pagination.start, pagination.end])
-  const [showEntries, setShowEntries] = useState(initialView === 'entries')
+  const showEntries = view === 'entries'
   const selectedEntry = entries[selectedIndex]
-  const selectEntry = useCallback((id: string) => {
-    setShowEntries(true)
-    onSelect(id)
-  }, [onSelect])
   const headingRef = useRef<HTMLDivElement>(null)
   const previousId = useRef<string | undefined>(undefined)
   useLayoutEffect(() => {
@@ -70,7 +66,7 @@ export function ChainAnalysis({
       const rows = headingRef.current?.querySelectorAll<HTMLButtonElement>('[data-entry-id]') ?? []
       const row = Array.from(rows).find(button => button.dataset.entryId === returning)
       if (row) {
-        row.focus()
+        focusDestination(row)
         return
       }
     }
@@ -166,8 +162,7 @@ export function ChainAnalysis({
       </section> : <>
       {(entries.length > 0 || showEntries) && <button type="button" className="secondary-button" onClick={() => {
         if (showEntries && saved) draft.reset()
-        if (!showEntries) void verify?.()
-        setShowEntries(!showEntries)
+        onViewChange(showEntries ? undefined : 'entries')
       }}>{showEntries ? (hasDraft ? chainT.resumeEntry : chainT.newEntry) : chainT.readEntries}</button>}
       {showEntries && saveError}
       {historyError && <p role="alert">{section('journalScreen').exerciseErrorTitle}</p>}
@@ -215,7 +210,7 @@ export function ChainAnalysis({
             <button ref={clearTriggerRef} type="button" disabled={saving} onClick={() => setConfirmOpen('delete')} className="text-button danger-text">{chainT.clear}</button>
           </div>
           <HistoryPagination pagination={pagination} label={chainT.recent}>
-            <ChainEntryList entries={visibleEntries} onSelect={selectEntry} language={language} start={pagination.start} readEntry={chainT.readEntry} />
+            <ChainEntryList entries={visibleEntries} onSelect={onSelect} language={language} start={pagination.start} readEntry={chainT.readEntry} />
           </HistoryPagination>
         </section>
       )}

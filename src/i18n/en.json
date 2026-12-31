@@ -441,6 +441,7 @@
       "partial": "Partial fit",
       "groupPartial": "Partial fit as a group",
       "rejected": "Did not fit",
+      "legacyNo": "Not really",
       "legacy": "Saved result",
       "affectObservation": "Energy and pleasantness",
       "observation": "Body observation"
@@ -449,6 +450,7 @@
   "sessionDetail": {
     "chosenEmotions": "Emotions you chose",
     "rejectedChoice": "Your choice didn’t fit",
+    "initialChoice": "Initial choice",
     "originalSuggestions": "Original suggestions",
     "title": "Saved reflection",
     "felt": "What you named",

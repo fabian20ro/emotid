@@ -4,7 +4,7 @@ import type { Strings } from '../context/language-context'
 import { formatResultLabel, type LabelContext } from './result-label'
 import { getCanonicalEmotion } from '../models/catalog'
 import type { AnalysisResult } from '../models/types'
-import { getResultRelationship, getSessionResults } from './session-policy'
+import { getExplicitFit, getResultRelationship, getSessionResults } from './session-policy'
 import { isNamedRoute, isSuggestionGroup } from './fit-scope'
 
 export type DisplayLanguage = 'ro' | 'en'
@@ -20,6 +20,9 @@ export function getEmotionDisplayLabel(
 
 export function getDetailRelationship(session: Session) {
   const relationship = getResultRelationship(session)
+  // Preserve the softer pre-categorical wording, not inferred checkbox answers or group prompts.
+  if (relationship === 'rejected' && !session.categoricalNo && getExplicitFit(session) === 'no'
+    && !(session.explicitFit && isSuggestionGroup(session, session.selectedResultIds))) return 'legacyNo'
   // An answer about the set does not establish which individual suggestions fit.
   if (relationship === 'partial' && isSuggestionGroup(session, session.selectedResultIds)) return 'groupPartial'
   return relationship
@@ -44,7 +47,7 @@ export function getSessionResultHeading(
   let result = visible
     .map((item) => getEmotionDisplayLabel(item, language, session.entryRoute))
     .join(', ')
-  const relationship = getDetailRelationship(session)
+  const relationship = getResultRelationship(session)
   if (results.length > visible.length) {
     result += ` +${results.length - visible.length}`
   }
