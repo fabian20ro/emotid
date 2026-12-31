@@ -5,6 +5,7 @@ const KEYS = {
   language: `${PREFIX}language`,
   onboarded: `${PREFIX}onboarded`,
   saveSessions: `${PREFIX}save-sessions`,
+  savingRevision: `${PREFIX}saving-revision`,
   dimensionalAxisHintSeen: `${PREFIX}dimensional-axis-hint-seen`,
   allowExternalAI: `${PREFIX}allow-external-ai`,
   theme: `${PREFIX}theme`,
@@ -71,6 +72,13 @@ function enabled(key: PrivacyKey): boolean {
 
 function set(key: StorageKey, value: string): void {
   try {
+    // A suspended tab can miss both an opt-out and the subsequent opt-in.
+    // Publish the revision first: if it fails, do not re-enable saving.
+    if (key === 'saveSessions' && value === 'true' && !enabled(key)) {
+      const revision = crypto.randomUUID()
+      getStorage()?.setItem(KEYS.savingRevision, revision)
+      if (get('savingRevision') !== revision) return
+    }
     getStorage()?.setItem(KEYS[key], value)
   } catch {
     // localStorage unavailable in private browsing
