@@ -3,13 +3,14 @@ import { useLanguage } from '../context/LanguageContext'
 import practiceContrasts from '../i18n/practice-contrasts.json'
 import {
   GRANULARITY_SETS,
+  type GranularityOption,
   getGranularityLabel,
   getValidGranularitySets,
 } from '../data/granularity-triads'
 import { ScreenHeader } from './ScreenHeader'
 import { focusDestination } from '../utils/focusDestination'
 
-type StepAnswer = string | 'not-sure'
+type StepAnswer = GranularityOption | 'none' | 'notSure'
 
 interface GranularityTrainingProps {
   isOpen: boolean
@@ -61,17 +62,16 @@ export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProp
 
   const learning = contrasts[currentSet?.id as keyof typeof contrasts]
 
-  const feedbackLine1 = currentAnswer && currentAnswer !== 'not-sure'
-    ? formatTemplate(
-      granularityT.feedbackSelected ?? 'You chose {emotion}. If that is closest to your experience, your choice is valid.',
-      { emotion: getGranularityLabel(currentAnswer, language) },
-    )
-    : granularityT.feedbackNotSure ?? 'You can continue without choosing among these words.'
+  const lastStep = stepIndex === totalSteps - 1
+  const feedback = currentAnswer === null ? null
+    : currentAnswer === 'none' ? granularityT.feedbackNone
+    : currentAnswer === 'notSure' ? granularityT.feedbackNotSure
+    : formatTemplate(granularityT.feedbackSelected, { emotion: getGranularityLabel(currentAnswer.id, language) })
 
   const handleContinue = () => {
     if (!currentSet || currentAnswer === null) return
 
-    if (stepIndex >= totalSteps - 1) {
+    if (lastStep) {
       setCompleted(true)
       return
     }
@@ -119,26 +119,23 @@ export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProp
           <h2 ref={stepHeadingRef} tabIndex={-1} id="granularity-prompt" aria-describedby="granularity-progress">{granularityT.prompt ?? 'Which word feels closest?'}</h2>
           {learning && <div className="practice-contrast"><p>{learning.meaning}</p><p>{learning.example}</p></div>}
           <div className="guided-options">
-            {currentSet.options.map((option) => {
-              const active = currentAnswer === option.id
+            {([...currentSet.options, 'none', 'notSure'] as const).map((option) => {
+              const active = currentAnswer === option
+              const alternative = typeof option === 'string'
               return (
-                <button type="button" key={option.id} onClick={() => setCurrentAnswer(option.id)} aria-pressed={active} className={`guided-option${active ? ' is-selected' : ''}`}>
-                  {getGranularityLabel(option.id, language)}
+                <button type="button" key={alternative ? option : `word-${option.id}`} onClick={() => setCurrentAnswer(option)}
+                  aria-pressed={active} className={`guided-option${alternative ? ' guided-unsure' : ''}${active ? ' is-selected' : ''}`}>
+                  {alternative ? granularityT[option] : getGranularityLabel(option.id, language)}
                 </button>
               )
             })}
-            <button type="button" onClick={() => setCurrentAnswer('not-sure')} aria-pressed={currentAnswer === 'not-sure'} className={`guided-option guided-unsure${currentAnswer === 'not-sure' ? ' is-selected' : ''}`}>
-              {granularityT.notSure ?? 'Not sure yet'}
-            </button>
           </div>
-          {currentAnswer && (
-            <div className="guided-feedback" role="status" aria-live="polite">
-              <strong>{feedbackLine1}</strong>
-            </div>
-          )}
+          <div role="status" aria-atomic="true">
+            {feedback && <div className="guided-feedback"><strong>{feedback}</strong></div>}
+          </div>
           <div className="guided-primary-action">
             <button type="button" onClick={handleContinue} disabled={currentAnswer === null} className="primary-button guided-primary">
-              {granularityT.continue ?? 'Continue'}
+              {lastStep ? granularityT.finish : granularityT.continue}
             </button>
           </div>
         </section>

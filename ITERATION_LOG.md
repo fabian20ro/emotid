@@ -6074,3 +6074,16 @@ test durations were reflection-localization (383 to 390 s mean) and
 reflection-persistence (376 to 381 s). Gain comes from overlap.
 Only production shards override CI workers. Revert the override and its
 contract if hosted memory pressure or additional retries emerge.
+
+### [2026-12-31] #158 vocabulary practice (A + P6 + C6)
+
+#157 ca0da79 deployed, PWA smoke and 72/72 live regressions passed.
+Separate no match from uncertainty and word choices without storing answers.
+Neutral feedback updates one persistent status; label the final step explicitly.
+At 320 px the sticky action covered a keyboard-focused alternative in both
+engines. Let the action flow normally while keyboard focus is on options.
+
+Red/green component and browser tests. npm run check (1145 tests; gzip
+30995 entry, 108810 initial, assets 830721 bytes), strict spec typecheck,
+46 production Playwright cases passed without retries, including touch,
+Tab, completion and restart in EN/RO light/dark. DOM checks, not audio.
