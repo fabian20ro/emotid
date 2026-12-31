@@ -11,12 +11,7 @@ import { focusDestination } from '../utils/focusDestination'
 import { useHistoryPage } from '../hooks/useHistoryPage'
 import { HistoryPagination } from './HistoryPagination'
 
-const FIELDS: { id: ChainField; required: boolean }[] = [
-  { id: 'situation', required: true },
-  { id: 'noticed', required: false },
-  { id: 'response', required: false },
-  { id: 'outcome', required: false },
-]
+const FIELDS: ChainField[] = ['situation', 'noticed', 'response', 'outcome']
 
 interface ChainAnalysisProps {
   view?: 'entries'
@@ -120,7 +115,8 @@ export function ChainAnalysis({
     return () => window.clearTimeout(timer)
   }, [confirmOpen])
 
-  const canSave = fields.situation.trim().length > 0 && !saving
+  const [blurred, setBlurred] = useState<ChainField | null>(null)
+  const invalid = !draft.canSave && !saving && blurred && fields[blurred] ? blurred : null
   const confirmDisabled = clearing || (saving && !selectedId)
 
   const clearEntries = async () => {
@@ -149,12 +145,12 @@ export function ChainAnalysis({
 
   return (
     <div ref={headingRef} className="screen guided-screen" data-testid="chain-screen">
-      <ScreenHeader onBack={onClose} eyebrow={chainT.eyebrow} title={selectedId ? chainT.detailTitle : showEntries ? chainT.recent : chainT.title} lede={selectedEntry ? new Date(selectedEntry.timestamp).toLocaleString(language) : showEntries ? undefined : chainT.prompt} />
+      <ScreenHeader onBack={onClose} eyebrow={chainT.eyebrow} title={selectedId ? chainT.detailTitle : showEntries ? chainT.recent : chainT.title} lede={selectedEntry ? new Date(selectedEntry.timestamp).toLocaleString(language) : undefined} />
 
       {selectedId && !selectedEntry ? <p role="status">{section('journalScreen').loadingExercises}</p> : selectedEntry ? <section data-testid="chain-entry-detail">
         <dl className="detail-list">
           {('version' in selectedEntry
-            ? FIELDS.map(({ id }) => ({ label: chainT[id], value: selectedEntry[id] }))
+            ? FIELDS.map(id => ({ label: chainT[id], value: selectedEntry[id] }))
             : (['triggeringEvent', 'vulnerabilityFactors', 'promptingEvent', 'emotion', 'urge', 'action', 'consequence'] as const).map((id) => ({ label: chainT.legacyFields[id], value: selectedEntry[id] }))
           ).filter((field) => field.value).map((field) => <div key={field.label}><dt>{field.label}</dt><dd style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{field.value}</dd></div>)}
         </dl>
@@ -170,25 +166,34 @@ export function ChainAnalysis({
 
       {!showEntries && (!saved ? (
         <form className="chain-form" onSubmit={(event) => { event.preventDefault(); void draft.save() }}>
-          {FIELDS.map(({ id, required }) => (
-            <label className="chain-field" key={id} htmlFor={`chain-${id}`}>
-              <span>{chainT[id]}{!required && <small id={`chain-${id}-optional`}>{chainT.optional}</small>}</span>
-              <textarea
-                id={`chain-${id}`}
-                aria-label={chainT[id]}
-                aria-describedby={required ? undefined : `chain-${id}-optional`}
-                value={fields[id]}
-                required={required}
-                disabled={saving}
-                onChange={(event) => draft.setField(id, event.target.value)}
-                placeholder={chainT[`${id}Placeholder` as keyof typeof chainT] as string}
-                className="guided-textarea"
-              />
-            </label>
-          ))}
+          <p id="chain-prompt" className="screen-lede">{chainT.prompt}</p>
+          {FIELDS.map(id => {
+            const optional = id === 'response' || id === 'outcome'
+            return (
+              <label className="chain-field" key={id} htmlFor={`chain-${id}`}>
+                <span>{chainT[id]}{optional && <small id={`chain-${id}-optional`}>{chainT.optional}</small>}</span>
+                <textarea
+                  id={`chain-${id}`}
+                  aria-label={chainT[id]}
+                  aria-describedby={optional ? `chain-${id}-optional` : invalid === id ? 'chain-empty' : 'chain-prompt'}
+                  aria-invalid={(!optional && invalid === id) || undefined}
+                  value={fields[id]}
+                  disabled={saving}
+                  onBlur={() => { if (fields[id] && !draft.canSave) setBlurred(id) }}
+                  onChange={(event) => {
+                    if (!optional || blurred === id) setBlurred(null)
+                    draft.setField(id, event.target.value)
+                  }}
+                  placeholder={chainT[`${id}Placeholder`]}
+                  className="guided-textarea"
+                />
+                {invalid === id && <small id="chain-empty" role="alert" className="guided-error">{chainT.emptyError}</small>}
+              </label>
+            )
+          })}
           {saveError}
           <p id="exercise-save-hint" className="muted text-sm m-0">{chainT.saveHint}</p>
-          <button ref={saveButton} type="submit" aria-describedby="exercise-save-hint" disabled={!canSave} className="primary-button guided-primary">
+          <button ref={saveButton} type="submit" aria-describedby={invalid ? 'chain-empty exercise-save-hint' : 'exercise-save-hint'} disabled={!draft.canSave} className="primary-button guided-primary">
             {saving ? chainT.saving : chainT.save}
           </button>
           {hasDraft && <button ref={discardTriggerRef} type="button" className="text-button danger-text inline-flex items-center justify-center gap-2" disabled={saving} onClick={() => setConfirmOpen('discard')}>

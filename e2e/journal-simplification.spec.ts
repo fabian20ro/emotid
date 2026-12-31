@@ -114,7 +114,7 @@ for (const scenario of scenarios) {
 
     await expect(page.locator('html')).toHaveAttribute('data-theme', scenario.theme)
     await expect(page.getByRole('textbox')).toHaveCount(4)
-    await expect(page.getByText(scenario.optional, { exact: true })).toHaveCount(3)
+    await expect(page.getByText(scenario.optional, { exact: true })).toHaveCount(2)
     const save = page.getByRole('button', { name: scenario.save })
     await expect(save).toBeDisabled()
     const note = 'One specific moment.'.repeat(39)

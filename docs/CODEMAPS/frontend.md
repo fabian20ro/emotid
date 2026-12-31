@@ -86,7 +86,7 @@ never unlock another metric. The policy controls presentation only; it adds no d
 
 `ChainAnalysisEntry` is a discriminated union. New entries use the version-2 four-part shape
 (`situation`, `noticed`, `response`, `outcome`); old seven-field records remain readable and are
-exported unchanged. The single-page form requires only the situation. Clearing journal exercises
+exported unchanged. The form accepts a nonblank situation or observation, or both. Clearing journal exercises
 uses the same portaled, focus-trapped confirmation contract as other destructive actions.
 
 `App` passes the separately loaded exercise entries into `JournalScreen`; it does not combine the

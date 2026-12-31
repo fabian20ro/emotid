@@ -30,7 +30,7 @@ test.describe('Migrated guided workflows', () => {
     await expect(page.getByTestId('chain-screen')).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByRole('textbox')).toHaveCount(4)
-    await expect(page.getByText('Optional')).toHaveCount(3)
+    await expect(page.getByText('Optional')).toHaveCount(2)
     const save = page.getByRole('button', { name: 'Save reflection' })
     await expect(save).toBeDisabled()
     await page.getByLabel('What happened?').fill('A difficult message')
