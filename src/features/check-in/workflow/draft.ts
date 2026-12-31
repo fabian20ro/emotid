@@ -13,8 +13,7 @@ interface DraftFields {
   modelState: ModelState
   wordPath: BaseEmotion[]
   removedBranchIds: string[]
-  wordHistory: { emotions: BaseEmotion[]; state: ModelState }[]
-  wordComparison: { selected: BaseEmotion; siblings: BaseEmotion[] } | null
+  wordHistory: ModelState[]
   placement: import('../../../models/dimensional/placement').AffectPlacement | null
   useSliders: boolean
   fit: ReflectionAnswer | undefined

@@ -438,3 +438,7 @@ and rejects somatic context claims without provenance.
 **[2026-12-19]** Check new persisted shapes with the deployed decoder, not just
 the new one. An older PWA tab can reject the entire history for one unknown
 discriminator. Prefer additive fields when the previous decoder tolerates them.
+
+**[2026-12-31]** Run local and live Playwright sequentially or use disjoint
+`--output` paths. Local cleanup of `test-results` can delete traces under
+`test-results/live` mid-run, causing ENOENT on browser context close.

@@ -6140,3 +6140,18 @@ Red/green loading and return probes. npm run check (1150 tests, +94 bytes
 initial gzip to 108988, entry 31118, assets 831694), strict spec typecheck,
 29 performance, 24 PWA (first offline load and old-tab update), 326 production
 browser cases without retries, including delayed/error imports and Back.
+
+## 2026-12-31 - #162 Word Ladder comparison (C1 + C5)
+
+#161 Pages deploy and PWA smoke passed. Live 72/72 in isolated output after
+local Playwright cleanup interrupted one trace in the first run.
+
+Red: no earlier source, no duplicate feedback. Derive reviewed sibling groups
+from each saved path; comparison is passive until explicit replacement.
+Keep position, other paths and both choices if the target is already selected.
+Return focus to Continue. No persistence or model data changes.
+
+Green: npm run check (1152 tests, initial gzip 109057, entry 31118, assets
+832958 bytes), strict spec typecheck, 102 production Word Ladder cases
+(Chromium/WebKit, EN/RO, light/dark, no retries), 37 focused tests including
+explicit reselection after replacement.

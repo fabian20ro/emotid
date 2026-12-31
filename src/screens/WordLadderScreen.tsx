@@ -22,8 +22,18 @@ function hasChildren(emotion: BaseEmotion): emotion is LadderEmotion {
   return Boolean((emotion as LadderEmotion).children?.length)
 }
 
-function hasReviewedDescription(emotion: BaseEmotion) {
-  return Boolean(emotion.description?.en && emotion.description.ro)
+function hasReviewedDescription(emotion: BaseEmotion | undefined) {
+  return Boolean(emotion?.description?.en && emotion.description.ro)
+}
+
+function comparisonFor(selected: BaseEmotion, model: EmotionModel<BaseEmotion>) {
+  const parentId = selected.navigationPath?.at(-2)
+  const parent: LadderEmotion | undefined = parentId ? model.allEmotions[parentId] : undefined
+  const ids = parentId ? parent?.children : Array.from(model.initialState.visibleEmotionIds.keys())
+  if (!ids?.includes(selected.id) || ids.length < 2) return []
+  const level = ids.map(id => model.allEmotions[id])
+  if (!level.every(hasReviewedDescription)) return []
+  return [{ selected, siblings: level.filter(item => item.id !== selected.id) }]
 }
 
 function withNavigationPath(emotion: BaseEmotion, path: BaseEmotion[]): BaseEmotion {
@@ -40,7 +50,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
   const [path, setPath] = useDraftState('wordPath', [])
   const [removedBranchIds, setRemovedBranchIds] = useDraftState('removedBranchIds', [])
   const [history, setHistory] = useDraftState('wordHistory', [])
-  const [comparisonContext, setComparisonContext] = useDraftState('wordComparison', null)
+  const [sourceId, setSourceId] = useState<string>()
   const [comparison, setComparison] = useState<BaseEmotion | null>(null)
   const [comparisonOpen, setComparisonOpen] = useState(false)
   const stopChoiceRef = useRef<HTMLButtonElement>(null)
@@ -56,28 +66,22 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
       focusDestination(stopChoiceRef.current ?? firstOptionRef.current)
     }
     choseWord.current = false
-  }, [path.length, model.selections.length])
+  }, [path.length, model.selections])
 
-  const prepareComparison = (selected: BaseEmotion, level: BaseEmotion[]) => {
+  const prepareComparison = (selected: BaseEmotion) => {
     choseWord.current = true
-    setComparisonContext({
-      selected,
-      siblings: level.filter((emotion) => emotion.id !== selected.id),
-    })
+    setSourceId(selected.id)
     setComparison(null)
     setComparisonOpen(false)
   }
 
   const select = (emotion: BaseEmotion) => {
     if (hasChildren(emotion)) {
-      setHistory((current) => [...current, {
-        emotions: model.visibleEmotions,
-        state: model.modelState,
-      }])
+      setHistory((current) => [...current, model.modelState])
       setPath((current) => [...current, emotion])
       setComparisonOpen(false)
     } else {
-      prepareComparison(emotion, model.visibleEmotions)
+      prepareComparison(emotion)
       setHistory([])
       setPath([])
     }
@@ -89,7 +93,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
     if (removedBranchIds.includes(selected.id)) {
       setRemovedBranchIds(ids => ids.filter(id => id !== selected.id))
     }
-    prepareComparison(selected, history[index]?.emotions ?? [])
+    prepareComparison(selected)
     model.handleBreadcrumbSelect(withNavigationPath(selected, path.slice(0, index + 1)))
     setHistory([])
     setPath([])
@@ -99,7 +103,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
     const previous = history[history.length - 1]
     if (!previous) return
     returnFocusId.current = `word-option-${currentWord?.id}`
-    model.restoreNavigation(previous.state)
+    model.restoreNavigation(previous)
     setHistory((current) => current.slice(0, -1))
     setPath((current) => current.slice(0, -1))
   }
@@ -111,7 +115,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
     setRemovedBranchIds([])
     setHistory([])
     setPath([])
-    setComparisonContext(null)
+    setSourceId(undefined)
     setComparison(null)
     setComparisonOpen(false)
   }
@@ -124,7 +128,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
     model.handleDeselect(emotion)
     if (hasChildren(emotion)) setRemovedBranchIds(ids => [...ids, emotion.id])
     if (comparisonContext?.selected.id === emotion.id) {
-      setComparisonContext(null)
+      setSourceId(undefined)
       setComparison(null)
       setComparisonOpen(false)
     }
@@ -142,12 +146,19 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
     if (results.length > 0) onComplete(MODEL_IDS.WHEEL, selections, results)
   }
 
-  const comparisonAvailable = Boolean(
-    comparisonContext
-    && hasReviewedDescription(comparisonContext.selected)
-    && comparisonContext.siblings.length > 0
-    && comparisonContext.siblings.every(hasReviewedDescription),
-  )
+  const contexts = model.selections.flatMap(item => comparisonFor(item, emotionModel))
+  const comparisonContext = contexts.find(item => item.selected.id === sourceId) ?? contexts.at(-1)
+
+  const replaceWord = (selected: BaseEmotion, other: BaseEmotion) => {
+    const navigationPath = [...(selected.navigationPath?.slice(0, -1) ?? []), other.id]
+    model.replaceSelection(selected.id, { ...other, navigationPath })
+    setRemovedBranchIds(ids => [
+      ...ids.filter(id => id !== other.id),
+      ...(hasChildren(selected) ? [selected.id] : []),
+    ])
+    prepareComparison(other)
+    returnFocusId.current = 'word-continue'
+  }
 
   return (
     <div className="screen checkin-screen checkin-screen-words" data-testid="words-screen">
@@ -224,7 +235,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
           </section>
         )}
 
-        {path.length === 0 && comparisonContext && comparisonAvailable && (
+        {path.length === 0 && comparisonContext && (
           <>
             <button
               type="button"
@@ -238,6 +249,21 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
             {comparisonOpen && (
               <section className="word-compare" aria-labelledby="word-compare-title">
                 <h2 id="word-compare-title">{t.compare}</h2>
+                {contexts.length > 1 && <div className="word-compare-options">
+                  {contexts.map(({ selected }) => (
+                    <button
+                      type="button"
+                      key={selected.id}
+                      aria-pressed={comparisonContext.selected.id === selected.id}
+                      onClick={() => {
+                        setSourceId(selected.id)
+                        setComparison(null)
+                      }}
+                    >
+                      {t.compareFrom.replace('{word}', selected.label[language])}
+                    </button>
+                  ))}
+                </div>}
                 <p>{t.compareHint}</p>
                 <div className="word-compare-options">
                   {comparisonContext.siblings.map((sibling) => (
@@ -270,6 +296,13 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
                         </article>
                       ))}
                     </div>
+                    {model.selections.some(item => item.id === comparison.id)
+                      ? <p role="status">{t.alreadySelected.replace('{word}', comparison.label[language])}</p>
+                      : <button type="button" className="secondary-button word-compare-toggle"
+                          onClick={() => replaceWord(comparisonContext.selected, comparison)}>
+                          {t.replace.replace('{selected}', comparisonContext.selected.label[language])
+                            .replace('{other}', comparison.label[language])}
+                        </button>}
                   </>
                 )}
               </section>
@@ -279,7 +312,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
 
         {model.selections.length > 0 && !canStopHere && (
           <div className="route-action">
-            <button ref={stopChoiceRef} type="button" className="primary-button" disabled={!model.modelReady} onClick={finish}>
+            <button id="word-continue" ref={stopChoiceRef} type="button" className="primary-button" disabled={!model.modelReady} onClick={finish}>
               {continueLabel}
               <ChevronRight size={19} aria-hidden="true" />
             </button>
