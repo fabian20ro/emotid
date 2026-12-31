@@ -115,8 +115,8 @@ export function ChainAnalysis({
     return () => window.clearTimeout(timer)
   }, [confirmOpen])
 
-  const [blurred, setBlurred] = useState<ChainField | null>(null)
-  const invalid = !draft.canSave && !saving && blurred && fields[blurred] ? blurred : null
+  const [showValidation, setShowValidation] = useState(false)
+  const invalid = showValidation && hasDraft && !draft.canSave && !saving
   const confirmDisabled = clearing || (saving && !selectedId)
 
   const clearEntries = async () => {
@@ -166,7 +166,9 @@ export function ChainAnalysis({
 
       {!showEntries && (!saved ? (
         <form className="chain-form" onSubmit={(event) => { event.preventDefault(); void draft.save() }}>
-          <p id="chain-prompt" className="screen-lede">{chainT.prompt}</p>
+          {invalid
+            ? <p id="chain-empty" role="alert" className="guided-error">{chainT.emptyError}</p>
+            : <p id="chain-prompt" className="screen-lede">{chainT.prompt}</p>}
           {FIELDS.map(id => {
             const optional = id === 'response' || id === 'outcome'
             return (
@@ -175,19 +177,18 @@ export function ChainAnalysis({
                 <textarea
                   id={`chain-${id}`}
                   aria-label={chainT[id]}
-                  aria-describedby={optional ? `chain-${id}-optional` : invalid === id ? 'chain-empty' : 'chain-prompt'}
-                  aria-invalid={(!optional && invalid === id) || undefined}
+                  aria-describedby={optional ? `chain-${id}-optional` : invalid ? 'chain-empty' : 'chain-prompt'}
+                  aria-invalid={(!optional && invalid && !!fields[id]) || undefined}
                   value={fields[id]}
                   disabled={saving}
-                  onBlur={() => { if (fields[id] && !draft.canSave) setBlurred(id) }}
+                  onBlur={() => { if (hasDraft && !draft.canSave) setShowValidation(true) }}
                   onChange={(event) => {
-                    if (!optional || blurred === id) setBlurred(null)
+                    if (!hasDraft || draft.canSave) setShowValidation(false)
                     draft.setField(id, event.target.value)
                   }}
                   placeholder={chainT[`${id}Placeholder`]}
                   className="guided-textarea"
                 />
-                {invalid === id && <small id="chain-empty" role="alert" className="guided-error">{chainT.emptyError}</small>}
               </label>
             )
           })}

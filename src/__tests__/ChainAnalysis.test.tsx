@@ -186,9 +186,16 @@ describe('ChainAnalysis', () => {
     await user.type(response, 'Paused')
     await user.tab()
     const error = screen.getByRole('alert')
+    expect(error.closest('label')).toBeNull()
+    for (const field of screen.getAllByRole('textbox').slice(0, 2)) {
+      expect(field).toHaveAccessibleDescription(error.textContent!)
+      expect(field).not.toHaveAttribute('aria-required', 'true')
+    }
     expect(response).not.toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByRole('button', { name: 'Save reflection' })).toHaveAccessibleDescription(
       expect.stringContaining(error.textContent!))
+    await user.type(screen.getByLabelText('What happened?'), '  ')
+    expect(error).toBeVisible()
     await user.type(screen.getByLabelText('What happened?'), 'Meeting')
     expect(screen.queryByRole('alert')).toBeNull()
   })

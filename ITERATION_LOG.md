@@ -6155,3 +6155,25 @@ Green: npm run check (1152 tests, initial gzip 109057, entry 31118, assets
 832958 bytes), strict spec typecheck, 102 production Word Ladder cases
 (Chromium/WebKit, EN/RO, light/dark, no retries), 37 focused tests including
 explicit reselection after replacement.
+
+## Review after #162 - 600c9b0
+
+Pages and PWA smoke green, 72/72 live without retries (4.6 min).
+Five independent pairs of proposals and cross-votes on 13 items. Local RO dark
+Chromium/WebKit probes reproduced misplaced exercise validation, lost quick
+selection, repeated settings navigation and external drag placement.
+See [review and delivery order](docs/cross-review-162.md). No product changes.
+
+## 2027-01-01 - #163 Shared exercise validation (U7)
+
+Red: the alert belonged to the optional response label; both eligible
+textareas still described the initial prompt. Replace that prompt with one
+shared alert until either eligible value is meaningful. Preserve optional
+descriptions, focus, draft eligibility and storage behavior.
+
+Green: npm run check (1152 tests, initial gzip 109050 B, entry 31111 B,
+assets 832945 B), strict spec typecheck and lint, 102/102 production
+draft-lifecycle cases without retries. Chromium/WebKit, EN/RO, light/dark,
+keyboard/touch: contrast, accessible descriptions, no premature write,
+one save and both values in the correct fields after reload. Automated
+checks only, not a physical screen reader session.
