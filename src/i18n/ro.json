@@ -441,6 +441,7 @@
       "partial": "Potrivire parțială",
       "groupPartial": "Potrivire parțială în ansamblu",
       "rejected": "Nu s-a potrivit",
+      "legacyNo": "Nu prea",
       "legacy": "Rezultat salvat",
       "affectObservation": "Observație pe hartă",
       "observation": "Observație corporală"
@@ -449,6 +450,7 @@
   "sessionDetail": {
     "chosenEmotions": "Emoțiile alese",
     "rejectedChoice": "Alegerea ta nu s-a potrivit",
+    "initialChoice": "Alegerea inițială",
     "originalSuggestions": "Sugestiile inițiale",
     "title": "Reflecție salvată",
     "felt": "Ce ai numit",

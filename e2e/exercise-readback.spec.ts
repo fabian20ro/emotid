@@ -76,16 +76,20 @@ for (const notifications of [true, false]) {
     }
   })
 
-  test(`Forward never renders an exercise deleted in another tab (notifications=${notifications})`, async ({ page, context, baseURL }) => {
+  for (const draft of [false, true]) test(`Forward never renders an exercise deleted in another tab (notifications=${notifications}, draft=${draft})`, async ({ page, context, baseURL }) => {
     if (!notifications) await suppressNotifications(page)
     await seedHistory(page, baseURL!, 2, 'en', 'light')
-    const openFirst = async (tab: typeof page) => {
+    const openFirst = async (tab: typeof page, fromDraft = false) => {
       await tab.getByRole('button', { name: 'Journal', exact: true }).click()
       await tab.getByRole('button', { name: /Open journal exercises/ }).click()
+      if (fromDraft) {
+        await click(tab, en.chainAnalysis.newEntry)
+        await tab.locator('#chain-situation').fill('Still writing')
+      }
       await tab.locator('.guided-recent-list button').first().click()
       await expect(tab.getByTestId('chain-entry-detail')).toContainText('Synthetic moment 00000')
     }
-    await openFirst(page)
+    await openFirst(page, draft)
     await page.goBack()
     const rows = page.locator('.guided-recent-list button')
     await expect(rows.first()).toBeFocused()
@@ -106,7 +110,8 @@ for (const notifications of [true, false]) {
       }).observe(document.body, { childList: true, subtree: true })
     })
     await page.goForward()
-    await expect(page.getByRole('heading', { name: en.chainAnalysis.recent })).toBeFocused()
+    await expect(page.getByRole('heading', { name: draft ? en.chainAnalysis.title : en.chainAnalysis.recent, exact: true })).toBeFocused()
+    if (draft) await expect(page.locator('#chain-situation')).toHaveValue('Still writing')
     await expect(rows).toHaveCount(1)
     await rows.first().click()
     await expect(page.getByTestId('chain-entry-detail')).toContainText('Synthetic moment 00001')
@@ -115,6 +120,28 @@ for (const notifications of [true, false]) {
 }
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  test(`exercise detail returns to the draft and opener (${language}/${theme})`, async ({ page, baseURL }) => {
+    const copy = language === 'en' ? en : ro
+    await page.setViewportSize({ width: 320, height: 568 })
+    await seedHistory(page, baseURL!, 2, language, theme)
+    await click(page, copy.navigation.journal)
+    await page.getByRole('button', { name: copy.journalScreen.openExercises }).click()
+    await click(page, copy.chainAnalysis.newEntry)
+    const field = page.locator('#chain-situation')
+    await field.fill('Unsaved text')
+    const row = page.locator('.guided-recent-list button').last()
+    await row.tap()
+    for (const native of [true, false]) {
+      await expect(page.getByTestId('chain-entry-detail')).toContainText('Synthetic moment 00001')
+      if (native) await page.goBack()
+      else await click(page, copy.navigation.back)
+      await expect(field).toHaveValue('Unsaved text')
+      await expect(row).toBeFocused()
+      await expect(row).toBeInViewport({ ratio: 1 })
+      if (native) await page.goForward()
+    }
+  })
+
   test(`exercise Back restores page and focus, Forward restores detail (${language}/${theme})`, async ({ page, baseURL }) => {
     const copy = language === 'en' ? en : ro
     await page.setViewportSize({ width: 320, height: 568 })

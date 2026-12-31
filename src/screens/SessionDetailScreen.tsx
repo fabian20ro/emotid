@@ -42,11 +42,12 @@ export function SessionDetailScreen({ session, onBack, onDelete }: SessionDetail
   const groupAnswer = session.explicitFit && isSuggestionGroup(session, session.selectedResultIds)
   const relationship = getDetailRelationship(session)
   const resultTitle = relationship === 'groupPartial' ? t.originalSuggestions
+    : relationship === 'legacyNo' ? (isNamedRoute(session.entryRoute) || session.selectedResultIds?.length ? t.initialChoice : t.originalSuggestions)
     : relationship === 'rejected' && isNamedRoute(session.entryRoute) ? t.rejectedChoice
     : t.relationship[relationship]
   const answer = getExplicitFit(session)
   const fit = answer && (groupAnswer ? reflection.groupAnswers[answer]
-    : answer === 'no' && !session.categoricalNo ? reflection.legacyNo : reflection[answer])
+    : relationship === 'legacyNo' ? reflection.legacyNo : reflection[answer])
   const showPlutchikChoices = session.modelId === MODEL_IDS.PLUTCHIK &&
     session.selections.some(choice => !session.results.some(result => result.id === choice.emotionId))
   const displayLabel = (result: Session['results'][number]) => getEmotionDisplayLabel(result, language, session.entryRoute)

@@ -6087,3 +6087,18 @@ Red/green component and browser tests. npm run check (1145 tests; gzip
 30995 entry, 108810 initial, assets 830721 bytes), strict spec typecheck,
 46 production Playwright cases passed without retries, including touch,
 Tab, completion and restart in EN/RO light/dark. DOM checks, not audio.
+
+### [2026-12-31] #159 exercise origin and historical fit (U4 + P5)
+
+#158 fab0b13 deployed, PWA smoke and 72/72 live regressions passed.
+Use the existing chain destination for form/list switches (replace, no
+extra Back step). Restore the opener or fall back to the heading after
+deletion. Preserve the draft. Keep older "Not really" distinct from
+categorical, group and inferred answers in summaries, rows and details.
+No change to eligibility, storage or export.
+
+Red/green Vitest and browser reproductions. npm run check (1148 tests,
+31004 entry / 108838 initial gzip, 830983 asset bytes), strict spec
+typecheck and 316 production Chromium/WebKit cases without retries.
+EN/RO light/dark, Back/Forward, 5000 rows per store, export equality,
+two tabs with and without notifications.
