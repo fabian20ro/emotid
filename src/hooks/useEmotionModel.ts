@@ -99,6 +99,11 @@ export function useEmotionModel(model: EmotionModel<BaseEmotion>) {
     handleDeselect,
     handleClear,
     handleBreadcrumbSelect,
+    replaceSelection(id: string, replacement: BaseEmotion) {
+      setSelections(prev => prev.some(item => item.id === replacement.id)
+        ? prev
+        : prev.map(item => item.id === id ? replacement : item))
+    },
     restoreNavigation: setModelState,
     analyze,
     analyzeSelections,

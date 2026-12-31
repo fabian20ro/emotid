@@ -304,6 +304,9 @@
     "hideComparison": "Ascunde comparația",
     "compareHint": "Alege un cuvânt de la același nivel. Descrierile pot ajuta; niciun cuvânt nu trebuie să se potrivească.",
     "compareWith": "Compară cu {word}",
+    "compareFrom": "Pornește de la {word}",
+    "replace": "Înlocuiește {selected} cu {other}",
+    "alreadySelected": "{word} este deja selectat.",
     "compareNote": "Observă care descriere, dacă vreuna, pare mai apropiată.",
     "comparisonLabel": "{selected} și {other}"
   },

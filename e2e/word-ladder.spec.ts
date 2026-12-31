@@ -14,6 +14,35 @@ test.describe('Word Ladder confirmation', () => {
     const t = copy.wordLadder
     const chosen = language === 'en' ? ['Happy', 'Surprised', 'Disgusted'] : ['Fericit', 'Surprins', 'Dezgustat']
     const branch = language === 'en' ? ['Sad', 'Vulnerable'] : ['Trist', 'Vulnerabil']
+    test(`replace an earlier word without duplicates (${language}/${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await openApp(page, { language, theme })
+      await openArrival(page)
+      await page.getByTestId('arrival-words').click()
+      const button = (label: string, word = '') =>
+        page.getByRole('button', { name: label.replace('{word}', word), exact: true })
+      const [first, second] = chosen
+      const replacement = branch[0]
+      for (const word of [first, second]) {
+        await button(t.exploreWord, word).click()
+        await button(t.useWord, word).click()
+      }
+      await button(t.compare).click()
+      await button(language === 'en' ? 'Start from Happy' : 'Pornește de la Fericit').click()
+      await button(t.compareWith, second).click()
+      await expect(page.getByText(language === 'en' ? 'Surprised is already selected.' : 'Surprins este deja selectat.')).toBeVisible()
+      await button(t.compareWith, replacement).click()
+      await expect(button(t.continueWith, [first, second].join(', '))).toBeEnabled()
+      await expectAccessibleTextContrast(page, 'Word replacement')
+      expect(await page.locator('.app-shell').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+      await button(language === 'en' ? 'Replace Happy with Sad' : 'Înlocuiește Fericit cu Trist').press('Enter')
+      const next = button(t.continueWith, [replacement, second].join(', '))
+      await expect(next).toBeFocused()
+      await expect(next).toBeInViewport()
+      await next.click()
+      await expect(page.locator('.emotion-heading span')).toHaveText([replacement, second])
+    })
+
     test(`localized clarification only on Bad (${language}/${theme})`, async ({ page }) => {
       await openApp(page, { language, theme })
       await openArrival(page)

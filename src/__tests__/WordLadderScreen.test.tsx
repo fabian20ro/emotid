@@ -319,6 +319,55 @@ describe('WordLadderScreen', () => {
     expect(screen.queryByRole('button', { name: 'Compare nearby words' })).not.toBeInTheDocument()
   })
 
+  it('replaces an earlier choice in place using its own level, even after an unreviewed choice', async () => {
+    const user = userEvent.setup()
+    const { onComplete } = renderScreen()
+    const click = (name: string) => user.click(screen.getByRole('button', { name }))
+    const explore = (word: string) => click('Explore more specific words under ' + word)
+    await explore('Happy')
+    await explore('Playful')
+    await click('Choose Playful as the answer')
+    await explore('Sad')
+    await click('Choose Sad as the answer')
+    await explore('Happy')
+    await explore('Playful')
+    await click('Select Energized')
+    await click('Compare nearby words')
+    await click('Compare with Happy')
+    await click('Start from Playful')
+    expect(screen.queryByRole('group', { name: 'Sad and Happy' })).not.toBeInTheDocument()
+    await click('Compare with Content')
+    expect(screen.getByRole('button', { name: 'Continue with Playful, Sad, Energized' })).toBeVisible()
+    await click('Replace Playful with Content')
+    const next = screen.getByRole('button', { name: 'Continue with Content, Sad, Energized' })
+    expect(next).toHaveFocus()
+    await explore('Happy')
+    await explore('Content')
+    await click('Choose Content as the answer')
+    await click('Continue with Content, Sad, Energized')
+    expect(onComplete.mock.calls[0][1].map(item => item.navigationPath)).toEqual([
+      ['happy', 'content'], ['sad'], ['happy', 'playful', 'aroused'],
+    ])
+  })
+
+  it('keeps both choices when the alternative is already selected', async () => {
+    const user = userEvent.setup()
+    renderScreen()
+    const click = (name: string) => user.click(screen.getByRole('button', { name }))
+    for (const word of ['Happy', 'Sad']) {
+      await click('Explore more specific words under ' + word)
+      await click('Choose ' + word + ' as the answer')
+    }
+    await click('Compare nearby words')
+    await click('Compare with Happy')
+    expect(screen.getByText('Happy is already selected.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Replace/ })).not.toBeInTheDocument()
+    await click('Remove Happy')
+    await click('Replace Sad with Happy')
+    await click('Explore more specific words under Sad')
+    expect(screen.getByRole('button', { name: 'Continue with Happy' })).toBeVisible()
+  })
+
   it('localizes hierarchy controls in Romanian', async () => {
     window.localStorage.setItem('emot-id-language', 'ro')
     const user = userEvent.setup()

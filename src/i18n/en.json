@@ -304,6 +304,9 @@
     "hideComparison": "Hide comparison",
     "compareHint": "Choose one word from the same level. The descriptions may help; neither word has to fit.",
     "compareWith": "Compare with {word}",
+    "compareFrom": "Start from {word}",
+    "replace": "Replace {selected} with {other}",
+    "alreadySelected": "{word} is already selected.",
     "compareNote": "Notice which description, if either, feels closer.",
     "comparisonLabel": "{selected} and {other}"
   },
