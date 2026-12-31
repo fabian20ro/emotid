@@ -77,13 +77,16 @@
   "granularity": {
     "eyebrow": "Exercițiu de vocabular",
     "title": "Observă diferențele",
-    "lede": "Compară cuvintele. Alege ce ți se potrivește sau „Nu știu încă”.",
+    "lede": "Compară cuvintele. Poate că nu se potrivește niciunul sau poate că încă nu știi.",
     "prompt": "Care cuvânt ți se pare cel mai apropiat?",
+    "none": "Niciunul dintre acestea",
     "notSure": "Nu știu încă",
     "practice": "Exersează granularitatea",
     "progress": "Pasul {current} din {total}",
     "continue": "Continuă",
-    "feedbackSelected": "Ai ales {emotion}. Dacă aceasta este cea mai apropiată de trăirea ta, alegerea este validă.",
+    "finish": "Încheie exercițiul",
+    "feedbackSelected": "Ai ales {emotion}. Poți alege alt cuvânt.",
+    "feedbackNone": "Niciun cuvânt nu se potrivește. Poți lăsa răspunsul așa.",
     "feedbackNotSure": "Poți continua fără să alegi dintre aceste cuvinte.",
     "distinctions": {
       "intensity": "Aceste opțiuni pot diferi mai ales prin intensitate, de la ușor la puternic.",

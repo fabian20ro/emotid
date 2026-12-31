@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { GranularityTraining } from '../components/GranularityTraining'
@@ -26,13 +26,14 @@ function renderTraining(props: Partial<React.ComponentProps<typeof GranularityTr
 }
 
 describe('GranularityTraining', () => {
+  afterEach(() => localStorage.removeItem('emot-id-language'))
   it('hands focus to each prompt, completion and restart rather than the removed Continue action', async () => {
     const user = userEvent.setup()
     renderTraining()
     for (let step = 0; step < 5; step += 1) {
       await user.click(screen.getByRole('button', { name: en.granularity.notSure }))
       await user.tab()
-      expect(screen.getByRole('button', { name: en.granularity.continue })).toHaveFocus()
+      expect(screen.getByRole('button', { name: step === 4 ? 'Finish practice' : 'Continue' })).toHaveFocus()
       await user.keyboard('{Enter}')
       const name = step === 4 ? en.granularity.completedTitle : en.granularity.prompt
       await waitFor(() => expect(screen.getByRole('heading', { name })).toHaveFocus())
@@ -47,37 +48,44 @@ describe('GranularityTraining', () => {
       expect(copy.granularity).not.toHaveProperty('contrasts')
     })
 
-    it(`introduces comparison and the actual unsure option before answering (${language})`, () => {
+    it(`distinguishes no match, uncertainty and a word in one live region (${language})`, async () => {
       localStorage.setItem('emot-id-language', language)
-      try {
-        renderTraining()
-        const intro = language === 'en'
-          ? 'Compare the words. Choose what feels closest or “Not sure yet”.'
-          : 'Compară cuvintele. Alege ce ți se potrivește sau „Nu știu încă”.'
-        expect(screen.getByText(intro)).toBeVisible()
-        expect(screen.getByRole('button', { name: copy.granularity.notSure })).toBeEnabled()
-        expect(screen.queryByRole('status')).not.toBeInTheDocument()
-      } finally {
-        localStorage.removeItem('emot-id-language')
-      }
+      renderTraining()
+      const user = userEvent.setup()
+      const button = (name: string) => screen.getByRole('button', { name })
+      const none = button(language === 'en' ? 'None of these' : 'Niciunul dintre acestea')
+      const status = screen.getByRole('status')
+      expect(status).toBeEmptyDOMElement()
+      await user.click(none)
+      expect(status).toHaveTextContent(language === 'en' ? 'None of these words fit.' : 'Niciun cuvânt nu se potrivește.')
+      expect(button(copy.granularity.continue)).toBeEnabled()
+      await user.click(button(copy.granularity.notSure))
+      expect(none).toHaveAttribute('aria-pressed', 'false')
+      expect(status).toHaveTextContent(copy.granularity.feedbackNotSure)
+      const word = screen.getAllByRole('button', { pressed: false })[0]
+      await user.click(word)
+      expect(screen.getByRole('status')).toBe(status)
+      expect(status.textContent).toBe(language === 'en'
+        ? `You chose ${word.textContent}. You can choose another word.`
+        : `Ai ales ${word.textContent}. Poți alege alt cuvânt.`)
+      expect(screen.getByRole('button', { pressed: true })).toBe(word)
     })
 
     it(`shows a distinct contrast and concrete example before each choice (${language})`, async () => {
       localStorage.setItem('emot-id-language', language)
       const user = userEvent.setup()
-      const { unmount } = renderTraining()
+      renderTraining()
       const contrasts = practiceContrasts[language]
       expect(Object.keys(contrasts).sort()).toEqual(GRANULARITY_SETS.map(set => set.id).sort())
-      for (const { id } of GRANULARITY_SETS) {
+      for (const [index, { id }] of GRANULARITY_SETS.entries()) {
         const contrast = contrasts[id as keyof typeof contrasts]
         expect(screen.getByText(contrast.meaning)).toBeInTheDocument()
         expect(screen.getByText(contrast.example)).toBeInTheDocument()
         await user.click(screen.getByRole('button', { name: copy.granularity.notSure }))
-        await user.click(screen.getByRole('button', { name: copy.granularity.continue }))
+        const finish = language === 'en' ? 'Finish practice' : 'Încheie exercițiul'
+        await user.click(screen.getByRole('button', { name: index === GRANULARITY_SETS.length - 1 ? finish : copy.granularity.continue }))
       }
       expect(screen.getByText(copy.granularity.completedTitle)).toBeInTheDocument()
-      unmount()
-      localStorage.clear()
     })
   }
   it('renders step progress and keeps continue disabled until a response is selected', () => {
@@ -124,9 +132,9 @@ describe('GranularityTraining', () => {
 
     const choices = ['anxiety', 'annoyance', 'sadness', 'guilt', 'interest']
 
-    for (const choice of choices) {
+    for (const [index, choice] of choices.entries()) {
       await user.click(screen.getByRole('button', { name: choice }))
-      await user.click(screen.getByRole('button', { name: 'Continue' }))
+      await user.click(screen.getByRole('button', { name: index === choices.length - 1 ? 'Finish practice' : 'Continue' }))
     }
 
     expect(screen.getByText('Practice session completed')).toBeInTheDocument()
@@ -152,9 +160,9 @@ describe('GranularityTraining', () => {
 
     // Continue through remaining steps with selections
     const remaining = ['sadness', 'guilt', 'interest']
-    for (const choice of remaining) {
+    for (const [index, choice] of remaining.entries()) {
       await user.click(screen.getByRole('button', { name: choice }))
-      await user.click(screen.getByRole('button', { name: 'Continue' }))
+      await user.click(screen.getByRole('button', { name: index === remaining.length - 1 ? 'Finish practice' : 'Continue' }))
     }
 
     expect(screen.getByText('Practice session completed')).toBeInTheDocument()

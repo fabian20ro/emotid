@@ -166,7 +166,8 @@ for (const scenario of scenarios) {
     for (let step = 0; step < 5; step += 1) {
       await page.getByRole('button', { name: scenario.notSure }).click()
       await expect(page.getByText(scenario.uncertaintyFeedback)).toBeVisible()
-      const continueButton = page.getByRole('button', { name: scenario.continue })
+      const finish = scenario.language === 'en' ? 'Finish practice' : 'Încheie exercițiul'
+      const continueButton = page.getByRole('button', { name: step === 4 ? finish : scenario.continue })
       await expect(continueButton).toBeInViewport()
       await continueButton.click()
     }
