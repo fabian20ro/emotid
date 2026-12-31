@@ -6102,3 +6102,16 @@ Red/green Vitest and browser reproductions. npm run check (1148 tests,
 typecheck and 316 production Chromium/WebKit cases without retries.
 EN/RO light/dark, Back/Forward, 5000 rows per store, export equality,
 two tabs with and without notifications.
+
+### [2026-12-31] #160 observation-only exercises (D + U5)
+
+#159 9b5bcb0 deployed, PWA smoke and 72/72 live regressions passed.
+Share eligibility between draft submission and the button: a nonblank
+situation or observation suffices. Explain whitespace and optional-only
+input after blur. Keep explicit save, private list labels and v2 records.
+
+Red/green Vitest and browser reproductions. npm run check (1150 tests,
+31024 entry / 108894 initial gzip, 831456 asset bytes), strict spec
+typecheck and 400 production Chromium/WebKit cases without retries.
+EN/RO light/dark, manual save with autosave off, reload, detail, schema 3
+download, failed writes, deletion and large history.

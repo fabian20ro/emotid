@@ -12,6 +12,7 @@ export function useChainDraft(onSave: (entry: ChainAnalysisEntry) => Promise<voi
   const savedId = typeof state === 'string' ? undefined : state.savedId
   const generation = useRef(0)
   const pending = useRef(false)
+  const canSave = status !== 'saving' && Boolean(fields.situation.trim() || fields.noticed.trim())
 
   const reset = useCallback(() => {
     generation.current += 1
@@ -33,7 +34,7 @@ export function useChainDraft(onSave: (entry: ChainAnalysisEntry) => Promise<voi
   }
 
   const save = async () => {
-    if (pending.current || !fields.situation.trim()) return
+    if (pending.current || !canSave) return
     const started = generation.current
     pending.current = true
     setState('saving')
@@ -56,7 +57,7 @@ export function useChainDraft(onSave: (entry: ChainAnalysisEntry) => Promise<voi
   }
 
   const hasDraft = Object.values(fields).some(Boolean)
-  return { fields, hasDraft, status, savedId, setField, save, reset, clearSaved }
+  return { fields, hasDraft, canSave, status, savedId, setField, save, reset, clearSaved }
 }
 
 export type ChainDraft = ReturnType<typeof useChainDraft>

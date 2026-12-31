@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { useState } from 'react'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ChainAnalysis } from '../components/ChainAnalysis'
 import { LanguageProvider } from '../context/LanguageContext'
@@ -136,16 +136,61 @@ describe('ChainAnalysis', () => {
     expect(props.onClearAll).not.toHaveBeenCalled()
   })
 
-  it('describes only the three optional fields without renaming them', () => {
+  it('describes the two alternatives and the two optional details', () => {
     renderChain()
-    const situation = screen.getByRole('textbox', { name: 'What happened?' })
-    expect(situation).toBeRequired()
-    expect(situation).not.toHaveAccessibleDescription()
-    for (const name of ['What did you notice?', 'What did you do?', 'What followed, or what might help next?']) {
+    for (const name of ['What happened?', 'What did you notice?']) {
+      const field = screen.getByRole('textbox', { name })
+      expect(field).not.toBeRequired()
+      expect(field).toHaveAccessibleDescription('Write what happened, what you noticed, or both.')
+    }
+    for (const name of ['What did you do?', 'What followed, or what might help next?']) {
       const field = screen.getByRole('textbox', { name })
       expect(field).not.toBeRequired()
       expect(field).toHaveAccessibleDescription('Optional')
     }
+  })
+
+  it('accepts a trimmed observation without a situation; rejects optional-only and whitespace submissions', async () => {
+    const user = userEvent.setup()
+    const { props } = renderChain({ loading: true })
+    const situation = screen.getByLabelText('What happened?')
+    const noticed = screen.getByLabelText('What did you notice?')
+    const save = screen.getByRole('button', { name: 'Save reflection' })
+    await user.click(situation)
+    await user.tab()
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.type(noticed, '   ')
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.tab()
+    const error = screen.getByRole('alert')
+    expect(noticed).toHaveAccessibleDescription(error.textContent!)
+    expect(noticed).toHaveAttribute('aria-invalid', 'true')
+    await user.type(screen.getByLabelText('What did you do?'), 'Pause')
+    expect(save).toBeDisabled()
+    fireEvent.submit(save.closest('form')!)
+    expect(props.onSave).not.toHaveBeenCalled()
+    await user.type(noticed, 'Warmth  ')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(noticed).not.toHaveAttribute('aria-invalid', 'true')
+    expect(save).toBeEnabled()
+    await user.click(save)
+    expect(props.onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      version: 2, situation: '', noticed: 'Warmth', response: 'Pause', outcome: '',
+    }))
+  })
+
+  it('explains why an optional detail alone cannot save without marking it invalid', async () => {
+    const user = userEvent.setup()
+    renderChain()
+    const response = screen.getByLabelText('What did you do?')
+    await user.type(response, 'Paused')
+    await user.tab()
+    const error = screen.getByRole('alert')
+    expect(response).not.toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('button', { name: 'Save reflection' })).toHaveAccessibleDescription(
+      expect.stringContaining(error.textContent!))
+    await user.type(screen.getByLabelText('What happened?'), 'Meeting')
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it.each([false, true])('restores the draft and only lost focus after failure (moved: %s)', async moved => {
@@ -200,13 +245,13 @@ describe('ChainAnalysis', () => {
     expect(screen.getByLabelText('What did you notice?')).toHaveValue('Tension')
   })
 
-  it('shows one four-part reflection and requires only what happened', async () => {
+  it('saves a situation without an observation', async () => {
     const user = userEvent.setup()
     const onSave = vi.fn().mockResolvedValue(undefined)
     const { props, rerender } = renderChain({ onSave, loading: true })
 
     expect(screen.getAllByRole('textbox')).toHaveLength(4)
-    expect(screen.getByLabelText('What happened?')).toBeRequired()
+    expect(screen.getByLabelText('What happened?')).not.toBeRequired()
     expect(screen.getByLabelText('What did you notice?')).not.toBeRequired()
     expect(screen.getByLabelText('What did you do?')).not.toBeRequired()
     expect(screen.getByLabelText('What followed, or what might help next?')).not.toBeRequired()
