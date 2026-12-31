@@ -2,11 +2,34 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { completeQuick, openApp, openSettings, recordCounts, suppressNotifications } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
+import ro from '../src/i18n/ro.json' with { type: 'json' }
 
 test.use({ serviceWorkers: 'block' })
 
 const joy = (page: Page) => page.getByTestId('quick-feeling-joy')
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
+for (const language of ['en', 'ro'] as const) {
+  test(`settings subpages return without duplicate settings: ${language}`, async ({ page }) => {
+    const copy = language === 'en' ? en : ro
+    await openApp(page, { language, theme: language === 'en' ? 'light' : 'dark' })
+    await joy(page).tap()
+    await openSettings(page)
+    for (const route of ['privacy', 'support', 'privacy'] as const) {
+      await button(page, copy.settingsScreen[route]).press('Enter')
+      await expect(page.getByTestId(route + '-screen').locator('#screen-title')).toBeFocused()
+      await expect(button(page, copy.navigation.settings)).toHaveCount(0)
+      if (route === 'support') await page.goBack()
+      else await button(page, copy.navigation.back).tap()
+      await expect(page.getByTestId('settings-screen').locator('#screen-title')).toBeFocused()
+    }
+    await button(page, copy.navigation.back).press('Enter')
+    await expect(joy(page)).toHaveAttribute('aria-pressed', 'true')
+    await expect(button(page, copy.navigation.settings)).toBeVisible()
+    await expect(page.locator('#screen-title')).toBeFocused()
+  })
+}
+
 async function privacy(page: Page) {
   await openSettings(page)
   await button(page, en.settingsScreen.privacy).click()

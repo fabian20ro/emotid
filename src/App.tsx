@@ -209,11 +209,12 @@ function AppContent() {
   }, [setLanguage])
 
   const destination = navigation.destination
+  const inSettings = destination.name === 'settings' || destination.name === 'privacy' || destination.name === 'support'
   useEffect(() => {
-    if (!['today', 'settings', 'privacy', 'support'].includes(destination.name)) {
+    if (destination.name !== 'today' && !inSettings) {
       quickDraftRef.current = null
     }
-  }, [destination])
+  }, [destination.name, inSettings])
   useEffect(() => {
     const choice = quickDraftRef.current
     if (!saveSessions && choice && !choice.startedPrivate) {
@@ -354,7 +355,7 @@ function AppContent() {
         isOffline={isOffline}
         isBlocked={onboardingMode === 'replay'}
         showTabs={showTabs}
-        showSettings={destination.name !== 'check-in' && destination.name !== 'reflection' && destination.name !== 'settings'}
+        showSettings={!inSettings && destination.name !== 'check-in' && destination.name !== 'reflection'}
         screenKey={`${destination.name}:${destination.name === 'check-in' ? destination.route : destination.name === 'session' ? destination.sessionId : ''}`}
         onTabChange={(tab) => navigation.reset({ name: tab })}
         onOpenSettings={() => navigation.navigate({ name: 'settings' })}
