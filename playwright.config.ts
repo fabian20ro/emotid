@@ -7,7 +7,7 @@ export default defineConfig({
   // CI needs one actionable failure quickly; local runs retain the complete diagnostic matrix.
   maxFailures: process.env.CI ? 1 : 0,
   retries: process.env.CI ? 2 : 0,
-  // Bound local browser reuse; CI keeps one worker for constrained runners and deterministic storage flows.
+  // Keep CI smoke serial. Only the production shards override this default.
   workers: process.env.CI ? 1 : 2,
   reporter: 'html',
   use: {

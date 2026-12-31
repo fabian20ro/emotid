@@ -93,7 +93,7 @@ test('production shards are isolated from PWA evidence and publish matching proo
   assert.equal(browser.name, 'browser ${{ matrix.shard }}/2')
   assert.equal(checks.name, 'verified ${{ github.event.number }} ${{ github.event.pull_request.base.sha }} ${{ needs.plan.outputs.tree }}')
   const suite = browser.steps.find(step => step.run?.startsWith('npm run test:e2e'))
-  assert.equal(suite.run, 'npm run test:e2e -- --shard=${{ matrix.shard }}/2 --workers=1')
+  assert.equal(suite.run, 'npm run test:e2e -- --shard=${{ matrix.shard }}/2 --workers=2')
   assert.equal(suite.env.E2E_PRODUCTION, 'true')
   assert.ok(browser.steps.some(step => step.with?.name === 'playwright-report-${{ matrix.shard }}'))
   for (const command of ['npm run test:pwa', 'npm run test:pwa:retry']) {

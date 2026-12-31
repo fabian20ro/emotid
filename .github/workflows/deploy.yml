@@ -171,7 +171,7 @@ jobs:
         run: npm run build
 
       - name: Run production browser tests
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/2 --workers=1
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/2 --workers=2
         env:
           E2E_PRODUCTION: 'true'
 

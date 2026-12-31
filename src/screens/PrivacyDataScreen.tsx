@@ -113,8 +113,8 @@ export function PrivacyDataScreen({ hasExerciseDraft, saveSessions, allowExterna
           <Toggle checked={allowExternalAI} label={t.external} describedBy="privacy-external-hint" onChange={onExternalAIChange} unconfirmed={unconfirmedAI} />
         </div>
       </div>
-      <p id="privacy-export-hint" className="muted text-sm mt-6 mb-2">
-        {pending !== 'export' && t.exportHint}
+      <p id="privacy-export-hint" className="privacy-export-hint muted text-sm mt-6 mb-2">
+        <span aria-hidden={pending === 'export'}>{t.exportHint}</span>
         <span aria-live="polite">{pending === 'export' && t.exportPendingHint}</span>
       </p>
       <button type="button" className="secondary-button" aria-describedby="privacy-export-hint"
