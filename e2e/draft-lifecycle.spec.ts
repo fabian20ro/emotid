@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import { expectAccessibleTextContrast } from './contrast'
 import { completeQuick, openApp, openArrival, pressTab, recordCounts, tabTo } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
@@ -95,6 +96,58 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       await expect(alert).toHaveCount(0)
       await expect(resume).toHaveCount(0)
       expect(await recordCounts(page)).toEqual([0, destination === 'list' ? 2 : 1])
+    })
+  }
+
+  for (const mode of ['keyboard', 'touch'] as const) {
+    test(`shared exercise error and recovery: ${mode} ${language} ${theme}`, async ({ page }) => {
+      const copy = language === 'en' ? en : ro
+      const t = copy.chainAnalysis
+      await page.setViewportSize({ width: 320, height: 568 })
+      await openExercise(page, language, theme)
+      const field = (name: string) => page.getByRole('textbox', { name, exact: true })
+      const save = page.getByRole('button', { name: t.save, exact: true })
+      const optional = field(mode === 'touch' ? t.outcome : t.response)
+      const target = field(mode === 'touch' ? t.noticed : t.situation)
+      const alert = page.locator('.chain-form').getByRole('alert')
+      if (mode === 'touch') await optional.tap()
+      else await tabTo(optional)
+      await optional.fill('Pause')
+      await expect(alert).toHaveCount(0)
+      if (mode === 'touch') await target.tap()
+      else await pressTab(page)
+      await expect(mode === 'touch' ? target : field(t.outcome)).toBeFocused()
+      await expect(alert).toHaveText(t.emptyError)
+      await expectAccessibleTextContrast(page, 'Exercise validation')
+      for (const name of [t.situation, t.noticed]) {
+        await expect(field(name)).toHaveAccessibleDescription(t.emptyError)
+      }
+      for (const name of [t.response, t.outcome]) {
+        await expect(field(name)).toHaveAccessibleDescription(t.optional)
+        await expect(field(name)).not.toHaveAttribute('aria-invalid', 'true')
+      }
+      await expect(save).toBeDisabled()
+      expect(await recordCounts(page)).toEqual([0, 0])
+      if (mode === 'keyboard') await tabTo(target)
+      await target.fill('Warmth')
+      await expect(alert).toHaveCount(0)
+      await expect(target).toHaveAccessibleDescription(t.prompt)
+      await expect(optional).toHaveValue('Pause')
+      if (mode === 'touch') await save.tap()
+      else {
+        await tabTo(save)
+        await page.keyboard.press('Enter')
+      }
+      await expect(page.getByRole('heading', { name: t.savedTitle, exact: true })).toBeVisible()
+      expect(await recordCounts(page)).toEqual([0, 1])
+      await page.reload()
+      for (const name of [copy.navigation.journal, copy.journalScreen.openExercises]) {
+        await page.getByRole('button', { name }).click()
+      }
+      await page.locator('.guided-recent-list button').click()
+      const detail = page.getByTestId('chain-entry-detail')
+      await expect(detail.locator('dt')).toHaveText(mode === 'touch' ? [t.noticed, t.outcome] : [t.situation, t.response])
+      await expect(detail.locator('dd')).toHaveText(['Warmth', 'Pause'])
     })
   }
 
