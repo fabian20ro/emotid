@@ -6115,3 +6115,28 @@ Red/green Vitest and browser reproductions. npm run check (1150 tests,
 typecheck and 400 production Chromium/WebKit cases without retries.
 EN/RO light/dark, manual save with autosave off, reload, detail, schema 3
 download, failed writes, deletion and large history.
+
+### [2026-12-31] #161 first exercise open
+
+#160 1e51d0a deployed, smoke and 72/72 live passed. Reproduce locally:
+after npm run build, npm run test:performance:run -- -g "exercise first open".
+Playwright mobile proxies on macOS, 393x742, RO/dark, SW blocked, loopback,
+five fresh contexts per cell, click to DOM target + two frames (not INP).
+Median ms, baseline / final repeat 1 / final repeat 2:
+
+| Target | Chromium | WebKit |
+| --- | --- | --- |
+| Empty journal to form | 332 / 49 / 49 | 317 / 34 / 23 |
+| 100 per store to exercise list | 332 / 49 / 49 | 317 / 27 / 36 |
+
+Baseline module response 4-20 ms; exercise transaction end medians 2-17 ms.
+Visible loading status 20/20 first opens before, 0/20 in each final run.
+Loading via effect avoids the Suspense retry delay. Retain the loaded module
+only: the first prototype remounted loading on return (Chromium 49 vs 33 ms).
+Final return medians 32-33 ms Chromium, 22-24 ms WebKit. No extra request,
+no intent prefetch or change to data reads. Timing diagnostic, not CI SLA.
+
+Red/green loading and return probes. npm run check (1150 tests, +94 bytes
+initial gzip to 108988, entry 31118, assets 831694), strict spec typecheck,
+29 performance, 24 PWA (first offline load and old-tab update), 326 production
+browser cases without retries, including delayed/error imports and Back.

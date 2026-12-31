@@ -1,10 +1,10 @@
-import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { usePrivateDisclosure } from './hooks/usePrivateDisclosure'
 import { ScreenHeader } from './components/ScreenHeader'
 import { AppShell } from './components/AppShell'
 import { StorageBoundary } from './components/StorageBoundary'
 import { Onboarding } from './components/Onboarding'
-import { LazyRouteBoundary } from './components/LazyRouteBoundary'
+import { LazyRouteBoundary, RouteLoading } from './components/LazyRouteBoundary'
 import { TodayScreen } from './screens/TodayScreen'
 import { useAppNavigation } from './hooks/useAppNavigation'
 import { useSessionHistory } from './hooks/useSessionHistory'
@@ -55,10 +55,29 @@ const GranularityTraining = lazy(async () => {
   const module = await import('./components/GranularityTraining')
   return { default: module.GranularityTraining }
 })
-const ChainAnalysis = lazy(async () => {
-  const module = await import('./components/ChainAnalysis')
-  return { default: module.ChainAnalysis }
-})
+
+type ExerciseModule = typeof import('./components/ChainAnalysis')
+let loadedExercise: ExerciseModule | undefined
+
+// Commit on import resolution instead of waiting for a Suspense retry after navigation.
+function ChainAnalysis(props: ComponentProps<ExerciseModule['ChainAnalysis']>) {
+  const [module, setModule] = useState(() => loadedExercise)
+  const [error, setError] = useState<Error>()
+  useEffect(() => {
+    if (module) return
+    let active = true
+    void import('./components/ChainAnalysis').then(
+      loaded => {
+        loadedExercise = loaded
+        if (active) setModule(loaded)
+      },
+      cause => { if (active) setError(new Error('Exercise import failed', { cause })) },
+    )
+    return () => { active = false }
+  }, [module])
+  if (error) throw error
+  return module ? <module.ChainAnalysis {...props} /> : <RouteLoading />
+}
 
 export default function App() {
   return <StorageBoundary><AppContent /></StorageBoundary>
