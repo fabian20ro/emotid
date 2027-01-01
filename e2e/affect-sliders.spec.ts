@@ -17,6 +17,47 @@ async function exportSessions(page: Page, copy: typeof en) {
 }
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  test(`axis endpoints survive reflection, reload and export: ${language} ${theme}`, async ({ page }) => {
+    const copy = language === 'en' ? en : ro
+    const t = copy.dimensional
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const readout = page.getByTestId('affect-readout')
+    const [low, high, unpleasant, pleasant] = language === 'en'
+      ? ['lowest energy on the scale', 'highest energy on the scale', 'most unpleasant', 'most pleasant']
+      : ['energie minimă pe scară', 'energie maximă pe scară', 'cel mai neplăcut', 'cel mai plăcut']
+    await openApp(page, { language, theme })
+    await button(copy.today.placeFeeling).click()
+    const map = page.locator('#placement-map')
+    for (let i = 0; i < 5; i++) {
+      await map.press('ArrowDown')
+      await map.press('ArrowRight')
+      if (!i) await expect(readout).toHaveText(`${t.readoutLessEnergy}, ${t.readoutPleasant}`)
+    }
+    await expect(readout).toHaveText(`${low}, ${pleasant}`)
+    await button(t.sliders).click()
+    const energy = page.getByRole('slider', { name: t.energy })
+    const valence = page.getByRole('slider', { name: t.pleasantness })
+    await energy.press('End')
+    await valence.press('Home')
+    await expect(energy).toHaveAttribute('aria-valuetext', new RegExp(high))
+    await expect(valence).toHaveAttribute('aria-valuetext', new RegExp(unpleasant))
+    const summary = `${high}, ${unpleasant}`
+    await expect(readout).toHaveText(summary)
+    await button(copy.affectMap.keepObservation).click()
+    await expect(page.getByTestId('reflection-screen')).toContainText(summary)
+    await button(copy.reflectionScreen.done).click()
+    await expect(page.getByTestId('today-screen')).toBeVisible()
+    await page.reload()
+    await revealRecent(page)
+    await expect(page.locator('.recent-thread')).toContainText(summary)
+    await button(copy.navigation.journal).click()
+    const row = page.locator('.journal-list button')
+    await expect(row).toContainText(summary)
+    await row.click()
+    await expect(page.getByTestId('session-detail-screen')).toContainText(summary)
+    expect(await exportSessions(page, copy)).toMatchObject([{ placement: { valence: -1, arousal: 1 }, results: [], selections: [] }])
+  })
+
   test(`summary removal returns visible focus: ${language} ${theme}`, async ({ page }) => {
     const copy = language === 'en' ? en : ro
     const t = copy.dimensional

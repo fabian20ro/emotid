@@ -4,6 +4,31 @@ import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
+  test(`single meaning names only the chosen suggestion: ${language} ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await openApp(page, { language, theme, saveSessions: false })
+    await openArrival(page)
+    await page.getByTestId('arrival-body').click()
+    const copy = language === 'en' ? en : ro
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button(language === 'en' ? 'Chest' : 'Piept').click()
+    await button(language === 'en' ? 'Constriction' : 'Constricție').click()
+    await page.getByRole('button', { name: /moderate|moderată/i }).click()
+    await page.locator('.route-action button').click()
+    for (const index of [1, 0]) {
+      const words = page.getByRole('checkbox')
+      if (index === 0) await words.nth(1).uncheck()
+      await words.nth(index).check()
+      const word = await page.locator('.result-choice strong').nth(index).innerText()
+      await button(copy.reflectionScreen.exploreMore).click()
+      const title = language === 'en' ? `A possible meaning of “${word}”` : `Un posibil sens pentru „${word}”`
+      await expect(page.locator('.meaning-block h2')).toHaveText(title)
+      await expect(page.locator('.meaning-block p')).toHaveCount(1)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+      await button(copy.navigation.back).click()
+    }
+  })
+
   for (const save of [true, false]) {
     test(`compatible word keeps a chosen need (save=${save}/${language}/${theme})`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 568 })
@@ -60,6 +85,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     await words.first().check()
     await explore()
     await expect(needs).toBeVisible()
+    await expect(page.locator('.meaning-block')).toHaveCount(0)
     await expect(toggle).toHaveCount(0)
     await back()
     await words.nth(1).check()

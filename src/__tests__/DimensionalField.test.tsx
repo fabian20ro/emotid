@@ -3,6 +3,8 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { DimensionalField } from '../components/DimensionalField'
 import { ModelCheckInScreen } from '../screens/ModelCheckInScreen'
 import { dimensionalModel } from '../models/dimensional'
+import { describePlacement } from '../models/dimensional/placement'
+import en from '../i18n/en.json'
 import { LanguageProvider } from '../context/LanguageContext'
 import type { DimensionalEmotion } from '../models/dimensional/types'
 
@@ -405,6 +407,19 @@ describe('DimensionalField', () => {
     )
   })
 
+  it.each([
+    [-1, 'lowest energy on the scale, most unpleasant'],
+    [-0.999, 'less energy, more unpleasant'],
+    [-0.2, 'less energy, more unpleasant'],
+    [-0.1, 'mid-range energy, neither pleasant nor unpleasant'],
+    [0.1, 'mid-range energy, neither pleasant nor unpleasant'],
+    [0.2, 'more energy, more pleasant'],
+    [0.999, 'more energy, more pleasant'],
+    [1, 'highest energy on the scale, most pleasant'],
+  ] as const)('uses endpoint wording only at the actual limit (%s)', (value, summary) => {
+    expect(describePlacement({ valence: value, arousal: value }, en.dimensional).summary).toBe(summary)
+  })
+
   it('ignores unrelated keys and clamps keyboard placement to the field', () => {
     renderField()
     const field = screen.getByRole('group', { name: 'Energy and pleasantness map' })
@@ -417,7 +432,7 @@ describe('DimensionalField', () => {
       fireEvent.keyDown(field, { key: 'ArrowDown' })
     }
 
-    expect(screen.getByRole('status')).toHaveTextContent('less energy, more pleasant')
+    expect(screen.getByRole('status')).toHaveTextContent('lowest energy on the scale, most pleasant')
     const crosshair = document.querySelector('[data-testid="dimensional-plot-container"] circle[r="3"]')
     expect(crosshair).toHaveAttribute('cx', '470')
     expect(crosshair).toHaveAttribute('cy', '470')

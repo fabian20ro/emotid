@@ -6207,3 +6207,18 @@ Green: npm run check (1158 tests; initial gzip 109341 B, entry 31321 B,
 assets 834009 B), strict spec typecheck, production Playwright 173 passed,
 one WebKit skip for CDP-only scroll. Chromium native scroll, no placement
 and subsequent tap passed 10 additional repetitions without retries.
+
+## 2027-01-01 - #166 Single meanings and scale endpoints (P8 + B)
+
+#165 177ddc5 Pages and PWA smoke green, 72/72 live without retry.
+Red in both engines: a single interpretation had no word in its title;
+one and five arrow steps read the same. Name only the chosen result in
+the localized heading. Keep missing descriptions absent and multiple
+meanings independent. Distinguish exact endpoints only in describePlacement;
+neutral range, scoring, weights and persisted coordinates unchanged.
+
+Green: npm run check (1166 tests; initial gzip 109454 B, entry 31347 B,
+assets 834541 B), strict spec typecheck. EN/RO light/dark on Chromium and
+WebKit: 16 new cases passed, included in 369 production passes without
+retries, one WebKit skip for CDP-only scroll. Checked selection changes,
+sliders, keyboard, reflection, Today, journal, reload and numeric export.

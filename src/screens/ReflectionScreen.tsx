@@ -382,7 +382,9 @@ export function ReflectionScreen({ view: requestedView, onQuickComplete, onViewC
           <section className="meaning-block">
             <HeartHandshake size={21} aria-hidden="true" />
             <div>
-              <h2>{results.length === 1 ? t.function : t.possibleMeanings}</h2>
+              <h2>{results.length === 1
+                ? t.function.replace('{word}', displayLabel(meanings[0].label[language]))
+                : t.possibleMeanings}</h2>
               {results.length === 1 ? <p>{meanings[0].description?.[language]}</p> : meanings.map(result => (
                 <details key={result.id}>
                   <summary>{displayLabel(result.label[language])}</summary>
