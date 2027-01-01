@@ -1,5 +1,42 @@
 # Full History Hydration Measurements
 
+## R8: first action versus history (2027-01-01)
+
+Base #168, `82e76c3`. **Keep eager reads.** With 5,000 records in each
+store the recent section appears later, especially in Chromium, but the
+first action does not show a comparable delay. A cache or deferred read
+would add invalidation or loading states without a demonstrated benefit
+to that action. Revisit if real input stalls during large reads; these
+measurements do not rule out main-thread contention after the first frame.
+
+Medians in ms, 12 fresh contexts per engine/count/build (3 each EN/RO ×
+light/dark), 393×742, macOS arm64, Chromium 158.0.8127.18 and WebKit 27.2.
+Only "Both" uses the instrumented build. Times from navigation except
+Journal, measured from click **after** startup. Do not subtract timings
+from different builds or compare with the historical baseline below.
+
+| Engine | Per store | Today DOM | First action | Recent | Both | Journal |
+|---|---:|---:|---:|---:|---:|---:|
+| Chromium | 0 | 33.9 | 43.5 | 72.1 | 46.3 | 63.9 |
+| Chromium | 100 | 29.3 | 39.4 | 72.1 | 48.3 | 79.9 |
+| Chromium | 5000 | 31.0 | 41.0 | 191.4 | 182.9 | 80.0 |
+| WebKit | 0 | 34.0 | 41.0 | 63.0 | 50.5 | 326.0 |
+| WebKit | 100 | 36.0 | 44.0 | 68.5 | 54.5 | 327.0 |
+| WebKit | 5000 | 39.0 | 45.5 | 102.5 | 87.0 | 328.0 |
+
+`firstActionAtMs` samples the first animation frame with an enabled primary
+button whose center passes hit testing, not paint or input latency. Separate
+contracts tap it and verify the map opens with either read held. At 5000/store,
+median guarded reads (sessions/exercises) were 136.6/136.3 ms in Chromium
+and 31.5/40.5 ms in WebKit; they overlap. Median decode ≤2 ms per store.
+
+Reproduce after building both targets with `npm run test:hydration:run`
+following `npm run build` (full matrix), or rerun the R8 subset on those
+builds with `npx playwright test --config=playwright.hydration.config.ts -g 'hydration (0|100|5000) '`.
+Pool individual samples, not the four subgroup medians.
+
+## Historical baseline
+
 November 8, 2026. Stacked base: `0094cd3` / PR #21 (`codex/accessible-history-pages`).
 Candidate: `codex/history-hydration-measurements`. Implementation, merge and publication are distinct.
 

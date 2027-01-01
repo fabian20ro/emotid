@@ -6,6 +6,19 @@ import { summarizeHydration, type HistoryStore } from './hydration-probe'
 import en from '../src/i18n/en.json' with { type: 'json' }
 
 for (const store of ['sessions', 'exercises'] as const) {
+  test(`first action opens the map while ${store} is held`, async ({ page, baseURL }) => {
+    await page.addInitScript((hold) => { window.__hydrationControl = { hold } }, store)
+    await observeStartup(page, 100)
+    await seedHistory(page, baseURL!, 100, 'en', 'light')
+    await page.waitForFunction(() => !!window.__hydrationControl?.release)
+    await expect.poll(() => page.evaluate(() => window.__hydrationDom.firstActionAtMs), { timeout: 3000 }).toBeGreaterThan(0)
+    await page.getByRole('button', { name: en.today.placeFeeling, exact: true }).tap()
+    await expect(page.locator('#placement-map')).toBeVisible()
+    expect((await page.evaluate(() => window.__EMOTID_HYDRATION_PROBE__.snapshot)).commits[store]).toBeUndefined()
+    await page.evaluate(() => window.__hydrationControl!.release!())
+    summarizeHydration(await hydratedSnapshot(page), 100)
+  })
+
   test(`a mounted Today is not full hydration while ${store} is held`, async ({ page, baseURL }) => {
     await page.addInitScript((hold) => { window.__hydrationControl = { hold } }, store)
     await observeStartup(page, 100)
@@ -33,6 +46,27 @@ for (const store of ['sessions', 'exercises'] as const) {
     await expect(page.getByRole('alert')).toContainText(store === 'sessions' ? en.journalScreen.errorTitle : en.journalScreen.exerciseErrorTitle)
   })
 }
+
+test('a disabled or covered primary action is not ready even after history renders', async ({ page }) => {
+  await observeStartup(page, 0)
+  await page.goto('data:text/html,' + encodeURIComponent(`
+    <div data-testid="today-screen">
+      <div class="today-entry-actions"><button class="primary-button" disabled>Place</button></div>
+      <div class="recent-thread"></div>
+    </div>`))
+  const sample = () => page.evaluate(async () => {
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    return window.__hydrationDom.firstActionAtMs
+  })
+  expect(await sample()).toBeNull()
+  await page.locator('button').evaluate(button => {
+    button.removeAttribute('disabled')
+    document.body.insertAdjacentHTML('beforeend', '<div id="cover" style="position:fixed;inset:0"></div>')
+  })
+  expect(await sample()).toBeNull()
+  await page.locator('#cover').evaluate(cover => cover.remove())
+  expect(await sample()).toBeGreaterThan(0)
+})
 
 test('ordinary production files and browser runtime contain no hydration probe', async ({ page }) => {
   for (const file of await readdir('dist/assets')) if (file.endsWith('.js')) {
