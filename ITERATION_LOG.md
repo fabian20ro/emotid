@@ -6281,3 +6281,19 @@ additional glob advisories GHSA-3g3m-2fjr-6pw4 and GHSA-w4g8-mp59-hhc3.
 npm audit fix dry run found no compatible changes. Recheck when Workbox
 changes its glob range or fixes are backported. No forced downgrade to
 vite-plugin-pwa 1.1.0, overrides or lockfile changes.
+
+## 2027-01-01 - #171 History record identity (V7)
+
+#170 7c0be2e docs-only, deploy skipped; 72/72 live on #169.
+Red: six unit and four browser failures. Synthetic key/ID mismatches in
+either store passed bulk reads and downloaded JSON. No ordinary UI writer
+shown to produce this. Check primary keys against values in one transaction
+for loading, export and revision gaps. Do not repair, delete or rekey data.
+After external correction, retry restores the list and exact export.
+
+Green: npm run check (1174 tests, 109611 B initial gzip), strict spec
+typecheck, 192 production Playwright passes and 24 R8 benchmark cases
+without retries. At 5000/store, Chromium/WebKit median recent readiness
+226.4/114.5 ms vs 191.4/102.5 in R8; first action 46/57.5 ms vs 41/45.5.
+Separate runs, not isolated overhead: even empty recent readiness shifted
+from 72.1/63 to 74.1/81.5 ms. Extra bulk key request, no second value scan.

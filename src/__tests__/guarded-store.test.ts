@@ -70,6 +70,36 @@ async function stored(name: string, store: string) {
 }
 
 for (const [database, records] of [['emot-id-sessions', 'sessions'], ['emot-id-chain-analysis', 'entries']]) {
+  it.each(['values', 'exportSnapshot'] as const)(`${database}: %s rejects swapped IDs and recovers after correction`, async method => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const store = createGuardedStore(database, records)
+    await store.put('a', { id: 'b' })
+    await store.put('b', { id: 'a' })
+    await expect(store[method]()).rejects.toThrow('Invalid stored record identity')
+    await store.put('a', { id: 'a' })
+    await store.put('b', { id: 'b' })
+    const result = await store[method]()
+    expect(Array.isArray(result) ? result : result.values).toEqual([{ id: 'a' }, { id: 'b' }])
+  })
+
+  it(`${database}: revision gap cannot publish a mismatched row`, async () => {
+    const { createGuardedStore } = await import('../data/guarded-store')
+    const reader = createGuardedStore(database, records)
+    const writer = createGuardedStore(database, records)
+    await reader.values()
+    const update = vi.fn()
+    const invalidate = vi.fn()
+    reader.history.subscribe(invalidate, update)
+    await writer.put('a', { id: 'wrong' }, undefined, 'create')
+    await writer.put('b', { id: 'b' }, undefined, 'create')
+    expect(await reader.history.check()).toBe(false)
+    expect(invalidate).toHaveBeenCalledWith(null)
+    expect(update).not.toHaveBeenCalled()
+    await writer.put('a', { id: 'a' })
+    expect(await reader.history.check()).toBe(true)
+    expect(update).toHaveBeenCalledWith([{ id: 'a' }, { id: 'b' }], true)
+  })
+
   it.each(['exists', 'deleted', 'left', 'error'])(`${records}: rechecks only active superseded details (%s)`, async scenario => {
     const { createGuardedStore } = await import('../data/guarded-store')
     const reader = createGuardedStore(database, records)

@@ -9,8 +9,8 @@ import ro from '../src/i18n/ro.json' with { type: 'json' }
 
 test.use({ serviceWorkers: 'block', viewport: { width: 320, height: 568 } })
 
-async function historyRows(page: Page, rows?: ReturnType<typeof makeHistoryFixture>) {
-  return page.evaluate(async rows => {
+async function historyRows(page: Page, rows?: ReturnType<typeof makeHistoryFixture>, wrongIdStore?: string) {
+  return page.evaluate(async ({ rows, wrongIdStore }) => {
     const read = (name: string, store: string, records?: { id: string }[]) => new Promise<unknown[]>((resolve, reject) => {
       const request = indexedDB.open(name)
       request.onerror = () => reject(request.error)
@@ -18,7 +18,9 @@ async function historyRows(page: Page, rows?: ReturnType<typeof makeHistoryFixtu
         const db = request.result
         const tx = db.transaction(store, records ? 'readwrite' : 'readonly')
         const data = tx.objectStore(store)
-        for (const row of records ?? []) data.put(row, row.id)
+        records?.forEach((row, i) => {
+          data.put(store === wrongIdStore && i === 1 ? { ...row, id: 'wrong' } : row, row.id)
+        })
         const all = data.getAll()
         tx.oncomplete = () => { db.close(); resolve(all.result) }
         tx.onabort = () => { db.close(); reject(tx.error) }
@@ -28,7 +30,7 @@ async function historyRows(page: Page, rows?: ReturnType<typeof makeHistoryFixtu
       sessions: await read('emot-id-sessions', 'sessions', rows?.sessions),
       chainEntries: await read('emot-id-chain-analysis', 'entries', rows?.chainEntries),
     }
-  }, rows)
+  }, { rows, wrongIdStore })
 }
 
 test('download excludes unknown fields without rewriting either history store', async ({ page, baseURL }) => {
@@ -53,39 +55,52 @@ test('download excludes unknown fields without rewriting either history store', 
   expect(await historyRows(page)).toEqual(rows)
 })
 
-test('invalid tier blocks partial export; retry recovers all rows after storage correction', async ({ page, baseURL }) => {
-  await seedHistory(page, baseURL!, 3, 'en', 'light')
-  const rows = makeHistoryFixture(3)
-  Object.assign(rows.sessions[1], { crisisTier: ['tier3'] })
-  await historyRows(page, rows)
-  await page.reload()
-  const button = (name: string) => page.getByRole('button', { name, exact: true })
-  await button(en.navigation.journal).click()
-  await expect(page.getByText(en.journalScreen.errorTitle)).toBeVisible()
-  await expect(page.getByRole('button', { name: en.journalScreen.openExercises })).toBeVisible()
-  await button(en.navigation.settings).click()
-  await button(en.settingsScreen.privacy).click()
-  let downloads = 0
-  page.on('download', () => downloads++)
-  await button(en.privacyData.export).click()
-  await expect(page.getByRole('alert')).toHaveText(en.privacyData.dataError)
-  expect(downloads).toBe(0)
-  expect(await historyRows(page)).toEqual(rows)
+for (const [issue, wrongIdStore] of [
+  ['invalid tier', undefined], ['sessions ID mismatch', 'sessions'], ['entries ID mismatch', 'entries'],
+] as const) {
+  test(`${issue} blocks partial export; retry recovers all rows after storage correction`, async ({ page, baseURL }) => {
+    await seedHistory(page, baseURL!, 3, 'en', 'light')
+    const rows = makeHistoryFixture(3)
+    const exercises = wrongIdStore === 'entries'
+    if (issue === 'invalid tier') Object.assign(rows.sessions[1], { crisisTier: ['tier3'] })
+    const stored = await historyRows(page, rows, wrongIdStore)
+    await page.reload()
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button(en.navigation.journal).click()
+    await expect(page.getByText(exercises ? en.journalScreen.exerciseErrorTitle : en.journalScreen.errorTitle)).toBeVisible()
+    if (exercises) await expect(page.locator('.journal-list button')).toHaveCount(3)
+    else await expect(page.getByRole('button', { name: en.journalScreen.openExercises })).toBeVisible()
+    await button(en.navigation.settings).click()
+    await button(en.settingsScreen.privacy).click()
+    let downloads = 0
+    page.on('download', () => downloads++)
+    await button(en.privacyData.export).click()
+    await expect(page.getByRole('alert')).toHaveText(en.privacyData.dataError)
+    expect(downloads).toBe(0)
+    expect(await historyRows(page)).toEqual(stored)
 
-  await button(en.navigation.back).click()
-  await button(en.navigation.back).click()
-  const fixed = makeHistoryFixture(3)
-  fixed.sessions[1].crisisTier = 'tier3'
-  await historyRows(page, { sessions: [fixed.sessions[1]], chainEntries: [] })
-  await button(en.journalScreen.retrySessions).click()
-  await expect(page.locator('.journal-list button')).toHaveCount(3)
-  await button(en.navigation.settings).click()
-  await button(en.settingsScreen.privacy).click()
-  const [file] = await Promise.all([page.waitForEvent('download'), button(en.privacyData.export).click()])
-  expect(JSON.parse(await readFile(await file.path(), 'utf8'))).toMatchObject(fixed)
-  expect(downloads).toBe(1)
-  expect(await historyRows(page)).toEqual(fixed)
-})
+    await button(en.navigation.back).click()
+    await button(en.navigation.back).click()
+    const fixed = makeHistoryFixture(3)
+    if (issue === 'invalid tier') fixed.sessions[1].crisisTier = 'tier3'
+    await historyRows(page, exercises
+      ? { sessions: [], chainEntries: [fixed.chainEntries[1]] }
+      : { sessions: [fixed.sessions[1]], chainEntries: [] })
+    await button(exercises ? en.journalScreen.retryExercises : en.journalScreen.retrySessions).click()
+    await expect(page.getByRole('button', { name: en.journalScreen.openExercises })).toBeVisible()
+    await expect(page.locator('.journal-list button')).toHaveCount(3)
+    if (exercises) {
+      await page.getByRole('button', { name: en.journalScreen.openExercises }).click()
+      await expect(page.locator('.guided-recent-list button')).toHaveCount(3)
+    }
+    await button(en.navigation.settings).click()
+    await button(en.settingsScreen.privacy).click()
+    const [file] = await Promise.all([page.waitForEvent('download'), button(en.privacyData.export).click()])
+    expect(JSON.parse(await readFile(await file.path(), 'utf8'))).toMatchObject(fixed)
+    expect(downloads).toBe(1)
+    expect(await historyRows(page)).toEqual(fixed)
+  })
+}
 
 async function openPrivacy(page: Page, baseURL: string, language: 'en' | 'ro', theme: 'light' | 'dark') {
   const copy = language === 'en' ? en : ro

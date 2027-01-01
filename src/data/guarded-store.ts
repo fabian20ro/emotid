@@ -9,6 +9,18 @@ type Edit = { revision: number; key?: string; created?: boolean }
 type EditListener = (rows: unknown[], additions?: boolean) => void
 type HistoryListener = (keys: ReadonlySet<IDBValidKey> | null) => void
 
+// Both unfiltered requests traverse primary keys in the same transaction order.
+// The repository decoders still own record shape and required fields.
+function checkedRows(values: unknown[], keys: IDBValidKey[]) {
+  if (values.length !== keys.length) throw new Error('Invalid stored record count')
+  values.forEach((value, index) => {
+    if (value && typeof value === 'object' && 'id' in value && value.id !== keys[index]) {
+      throw new Error('Invalid stored record identity')
+    }
+  })
+  return values
+}
+
 export class StaleStorageError extends Error {
   constructor() { super('Local data changed in another tab'); this.name = 'StaleStorageError' }
 }
@@ -143,6 +155,17 @@ export function createGuardedStore(database: string, records: string, canPut = (
     })
   }
 
+  async function readRows(capture?: (meta: IDBObjectStore) => void) {
+    await initialize()
+    let keys!: IDBRequest<IDBValidKey[]>
+    const values = await transact<unknown[]>('readonly', (store, meta) => {
+      capture?.(meta)
+      keys = store.getAllKeys()
+      return store.getAll()
+    })
+    return checkedRows(values, keys.result)
+  }
+
   let watching = false
   const initialize = async () => {
     await open()
@@ -171,6 +194,7 @@ export function createGuardedStore(database: string, records: string, canPut = (
           latest.onsuccess = () => {
             edit = latest.result
             if (edit && edit.revision > seenEdit + 1) {
+              keys = store.getAllKeys()
               all = store.getAll()
               return
             }
@@ -181,7 +205,7 @@ export function createGuardedStore(database: string, records: string, canPut = (
         }
         const revision = meta.get(DELETION)
         revision.onsuccess = () => {
-          if (revision.result !== deletion || (lookup && lookup.result === undefined)) keys = store.getAllKeys()
+          if (revision.result !== deletion || (lookup && lookup.result === undefined)) keys ??= store.getAllKeys()
         }
         return revision
       })
@@ -200,7 +224,7 @@ export function createGuardedStore(database: string, records: string, canPut = (
         listeners.forEach(listener => listener(remaining))
       }
       if ((edit?.revision ?? 0) >= seenEdit) {
-        const updates = all ? all.result : Array.from(rows, ([key, request]) => {
+        const updates = all ? checkedRows(all.result, keys!.result) : Array.from(rows, ([key, request]) => {
           if (request.result === undefined) return undefined
           if ((request.result as { id?: string })?.id !== key) throw new Error('Invalid stored record identity')
           return request.result
@@ -239,22 +263,17 @@ export function createGuardedStore(database: string, records: string, canPut = (
         }
       },
     },
-    async values(): Promise<unknown[]> {
-      await initialize()
-      return transact('readonly', (store) => store.getAll())
-    },
+    values: () => readRows(),
     async exportSnapshot() {
-      await initialize()
       // Capture both markers with the rows. A history refresh can advance
       // the tab's cached revisions while this export is still pending.
       let snapshotDeletion!: IDBRequest<string | undefined>
       let snapshotEdit!: IDBRequest<Edit | undefined>
       let snapshotEpoch: string | undefined
-      const values = await transact<unknown[]>('readonly', (store, meta) => {
+      const values = await readRows(meta => {
         snapshotEpoch = epoch
         snapshotDeletion = meta.get(DELETION)
         snapshotEdit = meta.get(EDIT)
-        return store.getAll()
       })
       const deletionRevision = snapshotDeletion.result
       const editRevision = snapshotEdit.result?.revision
