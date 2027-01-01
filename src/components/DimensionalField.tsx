@@ -102,6 +102,10 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
     : [], [placement, emotionMap])
   const suggestionTrayRef = useRef<HTMLDivElement>(null)
   const dragPlacement = useRef(false)
+  const dragPointer = useRef<number | null>(null)
+  const endDrag = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (dragPointer.current === event.pointerId) dragPointer.current = null
+  }
   const suggestedIds = useMemo(() => new Set(suggestions.map((suggestion) => suggestion.id)), [suggestions])
   const visibleWithoutSelection = (id: string) => !progressive || suggestedIds.has(id)
   const dots = markers.filter(({ emotion }) => selectedIds.has(emotion.id) || visibleWithoutSelection(emotion.id))
@@ -242,9 +246,19 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
             aria-describedby="dimensional-instructions dimensional-keyboard-instructions"
             onClick={handleFieldClick}
             onKeyDown={handleFieldKeyDown}
-            onPointerMove={(event) => {
+            onPointerDown={(event) => {
               // Touch moves can precede a scroll cancellation. Only a tap commits.
-              if (event.pointerType !== 'touch' && event.buttons === 1) {
+              if (event.pointerType !== 'touch' && event.button === 0 && dragPointer.current === null) {
+                dragPointer.current = event.pointerId
+              }
+            }}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onPointerLeave={endDrag}
+            onLostPointerCapture={endDrag}
+            onPointerMove={(event) => {
+              if (event.buttons !== 1) return endDrag(event)
+              if (dragPointer.current === event.pointerId) {
                 dragPlacement.current = true
                 placeFromClientPoint(event.clientX, event.clientY)
               }

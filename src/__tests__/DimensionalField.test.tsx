@@ -76,6 +76,27 @@ function setMobileMatchMedia(matches: boolean) {
 }
 
 describe('DimensionalField', () => {
+  it.each(['pointerUp', 'pointerCancel', 'lostPointerCapture', 'pointerLeave'] as const)(
+    'accepts only the pointer pressed inside the map until %s', end => {
+      renderField({ progressive: true })
+      const map = screen.getByRole('group', { name: 'Energy and pleasantness map' })
+      const point = { pointerId: 7, pointerType: 'mouse', button: 0, buttons: 1, clientX: 120, clientY: 165 }
+      const readout = () => screen.queryByTestId('affect-readout')
+      fireEvent.pointerMove(map, point)
+      expect(readout()).toBeNull()
+      fireEvent.pointerDown(map, point)
+      fireEvent.pointerMove(map, { ...point, pointerId: 8 })
+      expect(readout()).toBeNull()
+      fireEvent[end](map, point)
+      fireEvent.pointerMove(map, point)
+      expect(readout()).toBeNull()
+      fireEvent.pointerDown(map, point)
+      fireEvent.pointerCancel(map, { ...point, pointerId: 8 })
+      fireEvent.pointerMove(map, point)
+      expect(readout()).toBeVisible()
+    },
+  )
+
   it('ignores touch movement before cancellation but accepts a confirmed tap', () => {
     renderField({ progressive: true })
     const map = screen.getByRole('group', { name: 'Energy and pleasantness map' })
