@@ -18,6 +18,22 @@ function renderScreen() {
 }
 
 describe('WordLadderScreen', () => {
+  it.each([
+    ['Fearful', 'Weak', ['Worthless', 'Insignificant']],
+    ['Fearful', 'Insecure', ['Inferior']],
+    ['Sad', 'Depressed', ['Inferior']],
+  ] as const)('separates self-worth from feelings under %s / %s', async (root, branch, leaves) => {
+    const user = userEvent.setup()
+    renderScreen()
+    for (const word of [root, branch]) {
+      await user.click(screen.getByRole('button', { name: 'Explore more specific words under ' + word }))
+    }
+    for (const word of leaves) {
+      expect(screen.getByRole('button', { name: 'Select ' + word, exact: true }))
+        .toHaveAccessibleDescription('How you feel does not define your worth.')
+    }
+  })
+
   it('keeps a removed branch explorable but waits for an explicit answer', async () => {
     const user = userEvent.setup()
     const { onComplete } = renderScreen()

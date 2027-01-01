@@ -533,7 +533,11 @@ export function ReflectionScreen({ view: requestedView, onQuickComplete, onViewC
             </div>
           </fieldset>
 
-          {fit === 'partly' && !selectedResultIds?.length && <p className="fit-response" role="status">{t.partlyHint}</p>}
+          {fit === 'partly' && !selectedResultIds?.length && (
+            <p className="fit-response" role="status">
+              {completion.results.length === 1 ? t.singlePartlyHint : t.partlyHint}
+            </p>
+          )}
 
           {rejected ? (
             <section className="mismatch-panel" aria-labelledby="mismatch-title">
