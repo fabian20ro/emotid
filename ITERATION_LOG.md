@@ -6194,3 +6194,16 @@ Green: npm run check (1154 tests, 109328 B initial gzip, 31308 B entry,
 212/212 combined including overlapping Quick tests, no retries. Chromium
 and WebKit, two tabs with notifications on/off, IndexedDB and JSON export,
 local/peer clear, reload, abandonment, recovery, EN/RO focus and navigation.
+
+## 2027-01-01 - #165 Affect Map drag origin (U3)
+
+#164 9d58ff3 Pages and deployed PWA smoke green, 72/72 live without retry.
+Red: a pressed mouse entering from 6 px outside created a point in Chromium
+and WebKit. Track only a primary-button drag begun inside the map; stop on
+release, leave, cancellation or lost capture. Keep native touch scrolling,
+tap, keyboard, marker behavior and all model weights unchanged.
+
+Green: npm run check (1158 tests; initial gzip 109341 B, entry 31321 B,
+assets 834009 B), strict spec typecheck, production Playwright 173 passed,
+one WebKit skip for CDP-only scroll. Chromium native scroll, no placement
+and subsequent tap passed 10 additional repetitions without retries.

@@ -7,6 +7,34 @@ test.use({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce', servi
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   const copy = language === 'en' ? en : ro
+  test(`external mouse drag neither creates nor moves a placement: ${language}/${theme}`, async ({ page }) => {
+    await openApp(page, { language, theme })
+    await page.getByRole('button', { name: copy.today.placeFeeling, exact: true }).click()
+    const map = page.locator('#placement-map')
+    const readout = page.getByTestId('affect-readout')
+    const dragIn = async () => {
+      const { x, y } = await map.evaluate(el => {
+        el.scrollIntoView({ block: 'center', behavior: 'instant' })
+        const box = el.getBoundingClientRect()
+        return { x: box.x, y: box.y + 80 }
+      })
+      expect(x).toBeGreaterThan(6)
+      await page.mouse.move(x - 6, y)
+      await page.mouse.down()
+      await page.mouse.move(x + 80, y, { steps: 5 })
+      await page.mouse.up()
+    }
+    await dragIn()
+    await expect(readout).toHaveCount(0)
+    await expect(page.getByTestId('dimensional-suggestion-tray')).toHaveCount(0)
+    await map.press('ArrowDown')
+    await expect(readout).toContainText(copy.dimensional.readoutLessEnergy)
+    const before = await readout.innerText()
+    await dragIn()
+    await expect(readout).toHaveText(before)
+    await expect(map.getByRole('button', { pressed: true })).toHaveCount(0)
+  })
+
   for (const key of ['Enter', 'Space', 'click'] as const) {
     test(`marker focus follows visibility on ${key}: ${language}/${theme}`, async ({ page }) => {
       await openApp(page, { language, theme })
@@ -69,6 +97,8 @@ test('native scroll starting inside the map does not place a point', async ({ pa
   await openApp(page)
   await page.getByRole('button', { name: en.today.placeFeeling, exact: true }).click()
   const map = page.locator('#placement-map')
+  const scrollTop = () => page.getByRole('main').evaluate(el => el.scrollTop)
+  const before = await scrollTop()
   const box = (await map.boundingBox())!
   await map.evaluate(el => el.addEventListener('pointercancel', () => el.setAttribute('data-canceled', 'true'), { once: true }))
   const client = await page.context().newCDPSession(page)
@@ -80,6 +110,9 @@ test('native scroll starting inside the map does not place a point', async ({ pa
   }
   await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await expect(map).toHaveAttribute('data-canceled', 'true')
+  await expect.poll(scrollTop).toBeGreaterThan(before)
   await expect(page.getByTestId('affect-readout')).toHaveCount(0)
   await expect(page.getByTestId('dimensional-suggestion-tray')).toHaveCount(0)
+  await map.tap({ position: { x: 65, y: 200 } })
+  await expect(page.getByTestId('affect-readout')).toContainText(en.dimensional.readoutLessEnergy)
 })
