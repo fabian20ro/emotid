@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LanguageProvider } from '../context/LanguageContext'
 import { storage } from '../data/storage'
-import { TodayScreen } from '../screens/TodayScreen'
+import { QuickPicker, TodayScreen } from '../screens/TodayScreen'
+import { sessionHistory } from '../data/session-repo'
+import { quickEmotions } from '../models/catalog/quick'
 import { ACCEPTANCE_HOOKS } from '../../scripts/acceptance/selectors.mjs'
 
 vi.mock('../data/session-repo', () => ({ sessionHistory: { check: vi.fn().mockResolvedValue(true) } }))
@@ -31,6 +33,22 @@ function renderToday(language: 'en' | 'ro' = 'en', sessions: React.ComponentProp
 }
 
 describe('TodayScreen quick commitment', () => {
+  it('keeps a pending private start when a new choice beats the Settings return check', async () => {
+    let release!: (ok: boolean) => void
+    vi.mocked(sessionHistory.check).mockReturnValueOnce(new Promise(resolve => { release = resolve }))
+    const user = userEvent.setup()
+    const onQuickComplete = vi.fn()
+    const quickDraftRef = { current: {
+      emotion: quickEmotions.find(item => item.id === 'joy')!, startedPrivate: true, revision: null,
+    } }
+    render(<LanguageProvider><QuickPicker quickDraftRef={quickDraftRef} saveSessions onQuickComplete={onQuickComplete} /></LanguageProvider>)
+    expect(screen.queryByTestId('quick-continue')).toBeNull()
+    await user.click(screen.getByTestId('quick-feeling-anxiety'))
+    await act(async () => release(true))
+    await user.click(screen.getByTestId('quick-continue'))
+    expect(onQuickComplete).toHaveBeenCalledWith(expect.objectContaining({ id: 'anxiety' }), expect.anything(), true)
+  })
+
   beforeEach(() => localStorage.clear())
 
   it('selects first and commits only through the explicit continue action', async () => {
@@ -82,6 +100,16 @@ describe('TodayScreen quick commitment', () => {
     const { onQuickComplete } = renderToday('en', [], false)
     await user.click(screen.getByTestId('quick-feeling-joy'))
     expect(screen.queryByRole('button', { name: /without saving/i })).not.toBeInTheDocument()
+    await user.click(screen.getByTestId('quick-continue'))
+    expect(onQuickComplete).toHaveBeenCalledWith(expect.anything(), expect.anything(), true)
+  })
+
+  it('never backfills a quick choice across an unseen off-on cycle', async () => {
+    const user = userEvent.setup()
+    const { onQuickComplete } = renderToday()
+    await user.click(screen.getByTestId('quick-feeling-joy'))
+    storage.set('saveSessions', 'false')
+    storage.set('saveSessions', 'true')
     await user.click(screen.getByTestId('quick-continue'))
     expect(onQuickComplete).toHaveBeenCalledWith(expect.anything(), expect.anything(), true)
   })

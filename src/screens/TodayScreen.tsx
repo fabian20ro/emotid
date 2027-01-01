@@ -5,9 +5,13 @@ import { quickEmotions } from '../models/catalog/quick'
 import type { AnalysisResult, BaseEmotion } from '../models/types'
 import type { Session } from '../data/types'
 import { storage } from '../data/storage'
+import { sessionHistory } from '../data/session-repo'
 import { RecentThread } from '../components/RecentThread'
 
+export type QuickChoice = { emotion: BaseEmotion; startedPrivate: boolean; revision: string | null }
+
 interface TodayScreenProps {
+  quickDraftRef?: React.RefObject<QuickChoice | null>
   sessions: Session[]
   sessionsLoading: boolean
   sessionsError: boolean
@@ -18,7 +22,7 @@ interface TodayScreenProps {
   onOpenJournal: () => void
 }
 
-export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSessions, onPlaceFeeling, onHelpChoose, onQuickComplete, onOpenJournal }: TodayScreenProps) {
+export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSessions, onPlaceFeeling, onHelpChoose, onQuickComplete, onOpenJournal, quickDraftRef }: TodayScreenProps) {
   const { section } = useLanguage()
   const t = section('today')
   const recent = sessions[0]
@@ -39,7 +43,7 @@ export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSess
         </button>
       </div>
 
-      <QuickPicker saveSessions={saveSessions} onQuickComplete={onQuickComplete}>
+      <QuickPicker quickDraftRef={quickDraftRef} saveSessions={saveSessions} onQuickComplete={onQuickComplete}>
         <section aria-labelledby="recent-title">
           <h2 id="recent-title" className="section-heading">{t.recentTitle}</h2>
           <div className="soft-panel recent-thread">
@@ -59,15 +63,42 @@ export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSess
   )
 }
 
-type QuickPickerProps = Pick<TodayScreenProps, 'saveSessions' | 'onQuickComplete'> & {
+type QuickPickerProps = Pick<TodayScreenProps, 'saveSessions' | 'onQuickComplete' | 'quickDraftRef'> & {
   revision?: boolean
   children?: React.ReactNode
 }
 
-export function QuickPicker({ saveSessions, onQuickComplete, revision, children }: QuickPickerProps) {
+function isPrivate(choice: QuickChoice) {
+  return choice.startedPrivate || !storage.enabled('saveSessions') || choice.revision !== storage.get('savingRevision')
+}
+
+export function QuickPicker({ saveSessions, onQuickComplete, revision, children, quickDraftRef }: QuickPickerProps) {
   const { language, section } = useLanguage()
   const t = section('today')
-  const [quick, setQuick] = useState<{ emotion: BaseEmotion; startedPrivate: boolean } | null>(null)
+  const [quick, setQuick] = useState<QuickChoice | null>(null)
+  useEffect(() => {
+    if (!quickDraftRef) return
+    const pending = quickDraftRef.current
+    let active = true
+    // Reuse Today's epoch check before revealing a choice after Settings.
+    void sessionHistory.check().then(ok => {
+      if (!active || !pending || quickDraftRef.current?.emotion !== pending.emotion) return
+      if (ok) setQuick(quickDraftRef.current)
+      else quickDraftRef.current = null
+    })
+    return () => { active = false }
+  }, [quickDraftRef])
+  const privateChoice = quick && (!saveSessions || isPrivate(quick))
+  const choose = (emotion: BaseEmotion) => {
+    const previous = quickDraftRef?.current ?? quick
+    const next = quick?.emotion.id === emotion.id ? null : {
+      emotion,
+      revision: storage.get('savingRevision'),
+      startedPrivate: !saveSessions || (previous ? isPrivate(previous) : !storage.enabled('saveSessions')),
+    }
+    if (quickDraftRef) quickDraftRef.current = next
+    setQuick(next)
+  }
   const quickSelection = quick?.emotion
   const quickActionsRef = useRef<HTMLDivElement>(null)
   const quickLabel = quickSelection?.label[language].toLocaleLowerCase(
@@ -89,7 +120,7 @@ export function QuickPicker({ saveSessions, onQuickComplete, revision, children 
       description: quickSelection.description,
       needs: quickSelection.needs,
       needId: quickSelection.needId,
-    }, quick.startedPrivate || withoutSaving)
+    }, withoutSaving || !saveSessions || isPrivate(quick))
   }
 
   return (
@@ -105,10 +136,7 @@ export function QuickPicker({ saveSessions, onQuickComplete, revision, children 
               data-testid={`quick-feeling-${emotion.id}`}
               className={quickSelection?.id === emotion.id ? 'is-selected' : ''}
               aria-pressed={quickSelection?.id === emotion.id}
-              onClick={() => setQuick(quickSelection?.id === emotion.id ? null : {
-                emotion,
-                startedPrivate: quick?.startedPrivate || !saveSessions || !storage.enabled('saveSessions'),
-              })}
+              onClick={() => choose(emotion)}
             >
               <span className="quick-dot" style={{ backgroundColor: emotion.color }} aria-hidden="true" />
               {emotion.label[language].toLocaleLowerCase(language === 'ro' ? 'ro-RO' : 'en-US')}
@@ -121,7 +149,7 @@ export function QuickPicker({ saveSessions, onQuickComplete, revision, children 
               {t.quickContinue.replace('{emotion}', quickLabel ?? '')}
               <ArrowRight size={18} aria-hidden="true" />
             </button>
-            {saveSessions && !quick.startedPrivate && (
+            {!privateChoice && (
               <button type="button" className="secondary-button" onClick={() => continueQuick(true)}>
                 <LockKeyhole size={18} aria-hidden="true" />
                 {t.quickWithoutSaving}
@@ -133,7 +161,7 @@ export function QuickPicker({ saveSessions, onQuickComplete, revision, children 
       {children}
       <div className="privacy-line">
         <LockKeyhole size={15} aria-hidden="true" />
-        <span>{revision || quick?.startedPrivate ? section('reflectionScreen').baseNotSaved
+        <span>{revision || privateChoice ? section('reflectionScreen').baseNotSaved
           : saveSessions ? t.savedLocally : section('privacyData').savingOff}</span>
       </div>
     </>

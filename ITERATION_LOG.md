@@ -6177,3 +6177,20 @@ draft-lifecycle cases without retries. Chromium/WebKit, EN/RO, light/dark,
 keyboard/touch: contrast, accessible descriptions, no premature write,
 one save and both values in the correct fields after reload. Automated
 checks only, not a physical screen reader session.
+
+## 2027-01-01 - #164 Quick return and Settings navigation (C7 + C8)
+
+#163 d18b3ab Pages deployment and PWA smoke green, 72/72 live without retry.
+C7 red: lost selection after Settings, missed opt-out/re-enable, and private
+choice replaced before the return check finished. Preserve only in tab memory,
+guard restoration with the existing history check, forget on exit or erase.
+Re-enabling via this version writes and verifies an opaque saving revision
+first; older clients that only write the boolean cannot signal a missed cycle.
+C8 red: duplicate Settings shortcut on child screens. Hide it on Privacy and
+Support, keep normal Back, heading focus and recovery access.
+
+Green: npm run check (1154 tests, 109328 B initial gzip, 31308 B entry,
+833757 B assets), strict spec typecheck. Production Playwright 92/92 C7,
+212/212 combined including overlapping Quick tests, no retries. Chromium
+and WebKit, two tabs with notifications on/off, IndexedDB and JSON export,
+local/peer clear, reload, abandonment, recovery, EN/RO focus and navigation.

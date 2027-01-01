@@ -5,7 +5,7 @@ import { AppShell } from './components/AppShell'
 import { StorageBoundary } from './components/StorageBoundary'
 import { Onboarding } from './components/Onboarding'
 import { LazyRouteBoundary, RouteLoading } from './components/LazyRouteBoundary'
-import { TodayScreen } from './screens/TodayScreen'
+import { TodayScreen, type QuickChoice } from './screens/TodayScreen'
 import { useAppNavigation } from './hooks/useAppNavigation'
 import { useSessionHistory } from './hooks/useSessionHistory'
 import { useHistoryPage } from './hooks/useHistoryPage'
@@ -103,6 +103,7 @@ function useJournalCheckPending(destination: AppDestination, history: typeof ses
 function AppContent() {
   const { setLanguage, section } = useLanguage()
   const navigation = useAppNavigation()
+  const quickDraftRef = useRef<QuickChoice | null>(null)
   const [onboardingMode, setOnboardingMode] = useState<'initial' | 'replay' | null>(() => storage.get('onboarded') !== 'true' ? 'initial' : null)
   const [isOffline, setIsOffline] = useState(() => typeof navigator !== 'undefined' && !navigator.onLine)
   const onboardingReturnFocusRef = useRef<HTMLElement | null>(null)
@@ -191,6 +192,7 @@ function AppContent() {
   }, [completeCheckIn])
 
   const clearData = useCallback(async () => {
+    quickDraftRef.current = null
     await runExclusiveReset(async () => {
       const results = await Promise.allSettled([clearAllSessions(), clearAllChains()])
       chainDraft.reset()
@@ -207,6 +209,18 @@ function AppContent() {
   }, [setLanguage])
 
   const destination = navigation.destination
+  const inSettings = destination.name === 'settings' || destination.name === 'privacy' || destination.name === 'support'
+  useEffect(() => {
+    if (destination.name !== 'today' && !inSettings) {
+      quickDraftRef.current = null
+    }
+  }, [destination.name, inSettings])
+  useEffect(() => {
+    const choice = quickDraftRef.current
+    if (!saveSessions && choice && !choice.startedPrivate) {
+      quickDraftRef.current = { ...choice, startedPrivate: true }
+    }
+  }, [saveSessions])
   const inJournal = destination.name === 'journal' || destination.name === 'session' || destination.name === 'chain'
   const [journalShown, setJournalShown] = usePrivateDisclosure(true, inJournal)
   const masked = inJournal && !journalShown
@@ -240,7 +254,6 @@ function AppContent() {
       })
     } else {
       if (destination.name !== 'journal') setVerified(null)
-      if (destination.name === 'today') void sessionHistory.check()
       if (destination.name === 'chain') void exerciseHistory.check()
     }
     return () => { active = false }
@@ -264,7 +277,7 @@ function AppContent() {
   const content = useMemo(() => {
     switch (destination.name) {
       case 'today':
-        return <TodayScreen sessions={sessions} sessionsLoading={sessionsLoading} sessionsError={sessionsError} saveSessions={saveSessions} onPlaceFeeling={() => startRoute('affect')} onHelpChoose={() => navigation.navigate({ name: 'arrival' })} onQuickComplete={completeQuick} onOpenJournal={() => navigation.reset({ name: 'journal' })} />
+        return <TodayScreen quickDraftRef={quickDraftRef} sessions={sessions} sessionsLoading={sessionsLoading} sessionsError={sessionsError} saveSessions={saveSessions} onPlaceFeeling={() => startRoute('affect')} onHelpChoose={() => navigation.navigate({ name: 'arrival' })} onQuickComplete={completeQuick} onOpenJournal={() => navigation.reset({ name: 'journal' })} />
       case 'arrival':
       case 'check-in':
       case 'reflection':
@@ -342,7 +355,7 @@ function AppContent() {
         isOffline={isOffline}
         isBlocked={onboardingMode === 'replay'}
         showTabs={showTabs}
-        showSettings={destination.name !== 'check-in' && destination.name !== 'reflection' && destination.name !== 'settings'}
+        showSettings={!inSettings && destination.name !== 'check-in' && destination.name !== 'reflection'}
         screenKey={`${destination.name}:${destination.name === 'check-in' ? destination.route : destination.name === 'session' ? destination.sessionId : ''}`}
         onTabChange={(tab) => navigation.reset({ name: tab })}
         onOpenSettings={() => navigation.navigate({ name: 'settings' })}
