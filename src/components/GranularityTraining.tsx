@@ -1,19 +1,21 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { sessionHistory } from '../data/session-repo'
+import { RouteLoading } from './LazyRouteBoundary'
 import { useLanguage } from '../context/LanguageContext'
 import practiceContrasts from '../i18n/practice-contrasts.json'
 import {
   GRANULARITY_SETS,
-  type GranularityOption,
   getGranularityLabel,
   getValidGranularitySets,
 } from '../data/granularity-triads'
 import { ScreenHeader } from './ScreenHeader'
 import { focusDestination } from '../utils/focusDestination'
 
-type StepAnswer = GranularityOption | 'none' | 'notSure'
+export type PracticeDraft = { stepIndex: number; answers: string[]; completed: boolean }
+const initial: PracticeDraft = { stepIndex: 0, answers: [], completed: false }
 
 interface GranularityTrainingProps {
-  isOpen: boolean
+  draftRef: React.RefObject<PracticeDraft | null>
   onClose: () => void
 }
 
@@ -23,7 +25,7 @@ function formatTemplate(template: string, vars: Record<string, string>): string 
   }, template)
 }
 
-export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProps) {
+export function GranularityTraining({ draftRef, onClose }: GranularityTrainingProps) {
   const { language, section } = useLanguage()
   const granularityT = section('granularity')
   const contrasts = practiceContrasts[language]
@@ -32,32 +34,43 @@ export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProp
     Object.hasOwn(contrasts, set.id)), [contrasts])
   const totalSteps = validSets.length
 
-  const [stepIndex, setStepIndex] = useState(0)
-  const [answers, setAnswers] = useState<StepAnswer[]>([])
+  const [draft, setDraft] = useState<PracticeDraft | null>(null)
+  useEffect(() => {
+    let active = true
+    const pending = draftRef.current
+    if (!pending) setDraft(initial)
+    else {
+      // Check for a missed clear in another tab before displaying any answers.
+      void sessionHistory.check().then(ok => {
+        if (!active) return
+        if (!ok) draftRef.current = null
+        setDraft(draftRef.current ?? initial)
+      })
+    }
+    return () => { active = false }
+  }, [draftRef])
+
+  const update = (next: PracticeDraft) => {
+    draftRef.current = next === initial ? null : next
+    setDraft(next)
+  }
+  const { stepIndex, answers, completed } = draft ?? initial
   const currentAnswer = answers[stepIndex] ?? null
-  const [completed, setCompleted] = useState(false)
+  const ready = draft !== null
   const stepHeadingRef = useRef<HTMLHeadingElement>(null)
 
   useLayoutEffect(() => {
-    if (!isOpen) return
+    if (!ready) return
     const frame = window.requestAnimationFrame(() => focusDestination(stepHeadingRef.current))
     return () => window.cancelAnimationFrame(frame)
-  }, [completed, isOpen, stepIndex])
+  }, [completed, ready, stepIndex])
 
-  const resetSession = useCallback(() => {
-    setStepIndex(0)
-    setAnswers([])
-    setCompleted(false)
-  }, [])
-
-  const handleClose = useCallback(() => {
-    resetSession()
+  const handleClose = () => {
+    draftRef.current = null
     onClose()
-  }, [onClose, resetSession])
+  }
 
-  useEffect(() => {
-    if (isOpen) resetSession()
-  }, [isOpen, resetSession])
+  if (!draft) return <RouteLoading />
 
   const currentSet = validSets[stepIndex]
 
@@ -67,20 +80,13 @@ export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProp
   const feedback = currentAnswer === null ? null
     : currentAnswer === 'none' ? granularityT.feedbackNone
     : currentAnswer === 'notSure' ? granularityT.feedbackNotSure
-    : formatTemplate(granularityT.feedbackSelected, { emotion: getGranularityLabel(currentAnswer.id, language) })
+    : formatTemplate(granularityT.feedbackSelected, { emotion: getGranularityLabel(currentAnswer, language) })
 
   const handleContinue = () => {
     if (!currentSet || currentAnswer === null) return
 
-    if (lastStep) {
-      setCompleted(true)
-      return
-    }
-
-    setStepIndex(stepIndex + 1)
+    update(lastStep ? { ...initial, completed: true } : { ...draft, stepIndex: stepIndex + 1 })
   }
-
-  if (!isOpen) return null
 
   return (
     <div className="screen guided-screen" data-testid="granularity-screen">
@@ -104,7 +110,7 @@ export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProp
           <p>{granularityT.completedBody ?? 'You practiced noticing subtle differences between similar emotions.'}</p>
           <p className="muted">{granularityT.completedEncouragement ?? 'Emotional nuance grows through repetition, not perfection.'}</p>
           <div className="guided-actions">
-            <button type="button" onClick={resetSession} className="secondary-button">{granularityT.restart ?? 'Restart'}</button>
+            <button type="button" onClick={() => update(initial)} className="secondary-button">{granularityT.restart ?? 'Restart'}</button>
             <button type="button" onClick={handleClose} className="primary-button">{granularityT.close ?? 'Close'}</button>
           </div>
         </section>
@@ -120,13 +126,14 @@ export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProp
           {learning && <div className="practice-contrast"><p>{learning.meaning}</p><p>{learning.example}</p></div>}
           <div className="guided-options">
             {([...currentSet.options, 'none', 'notSure'] as const).map((option) => {
-              const active = currentAnswer === option
               const alternative = typeof option === 'string'
+              const id = alternative ? option : option.id
+              const active = currentAnswer === id
               return (
                 <button type="button" key={alternative ? option : `word-${option.id}`} onClick={() => {
                   const next = [...answers]
-                  next[stepIndex] = option
-                  setAnswers(next)
+                  next[stepIndex] = id
+                  update({ ...draft, answers: next })
                 }}
                   aria-pressed={active} className={`guided-option${alternative ? ' guided-unsure' : ''}${active ? ' is-selected' : ''}`}>
                   {alternative ? granularityT[option] : getGranularityLabel(option.id, language)}
@@ -139,7 +146,7 @@ export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProp
           </div>
           <div className={stepIndex > 0 ? 'guided-primary-action guided-actions' : 'guided-primary-action'}>
             {stepIndex > 0 && (
-              <button type="button" onClick={() => setStepIndex(stepIndex - 1)} className="secondary-button">
+              <button type="button" onClick={() => update({ ...draft, stepIndex: stepIndex - 1 })} className="secondary-button">
                 {granularityT.previous}
               </button>
             )}

@@ -223,12 +223,15 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
     const copy = language === 'en' ? en : ro
     const t = copy.chainAnalysis
     const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
-    const note = 'Private observation'
+    const note = 'Încă simt căldură și liniște în piept. ĂÂÎȘȚ'
     await page.setViewportSize({ width: 320, height: 568 })
     await openApp(page, { language, theme, saveSessions: false })
     await click(copy.navigation.journal)
     await click(copy.journalScreen.unpack)
     await page.locator('#chain-noticed').fill('  ' + note + '  ')
+    await click(copy.navigation.settings)
+    await click(copy.navigation.back)
+    await expect(page.locator('#chain-noticed')).toHaveValue('  ' + note + '  ')
     await expect(page.getByRole('button', { name: t.save, exact: true })).toBeEnabled()
     expect(await recordCounts(page)).toEqual([0, 0])
     await click(t.save)

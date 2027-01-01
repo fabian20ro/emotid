@@ -1,13 +1,80 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { openApp, pressTab, tabTo } from './helpers'
+import { openApp, openSettings, pressTab, suppressNotifications, tabTo } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 import contrasts from '../src/i18n/practice-contrasts.json' with { type: 'json' }
 
 test.use({ serviceWorkers: 'block' })
 
+for (const peer of [true, false]) {
+  test(`practice draft cannot return after clear: peer=${peer}`, async ({ page, context }) => {
+    if (peer) await suppressNotifications(page)
+    await openApp(page)
+    await page.getByRole('button', { name: en.navigation.explore, exact: true }).click()
+    await page.getByTestId('explore-practice').click()
+    await page.getByRole('button', { name: en.granularity.none, exact: true }).click()
+    await openSettings(page)
+    const target = peer ? await context.newPage() : page
+    if (peer) {
+      await target.goto('./')
+      await openSettings(target)
+    }
+    for (const name of [en.settingsScreen.privacy, en.privacyData.clear, en.privacyData.confirmAction]) {
+      await target.getByRole('button', { name, exact: true }).click()
+    }
+    await expect(target.getByRole('status')).toHaveText(en.privacyData.clearSuccess)
+    if (peer) {
+      await page.goBack()
+      await expect(page.getByTestId('storage-invalidated')).toBeVisible()
+    } else {
+      await page.goBack()
+      await page.goBack()
+      await expect(page.getByRole('progressbar')).toHaveAttribute('value', '1')
+      await expect(page.getByRole('button', { pressed: true })).toHaveCount(0)
+    }
+  })
+}
+
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   const copy = language === 'en' ? en : ro
+  test(`practice resumes through Settings without saving answers (${language}/${theme})`, async ({ page }) => {
+    const other = language === 'en' ? ro : en
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const progress = page.getByRole('progressbar')
+    const word = page.locator('.guided-options button').first()
+    await page.setViewportSize({ width: 320, height: 568 })
+    await openApp(page, { language, theme })
+    await button(copy.navigation.explore).tap()
+    await page.getByTestId('explore-practice').tap()
+    await button(copy.granularity.notSure).tap()
+    await button(copy.granularity.continue).tap()
+    await word.tap()
+    await button(copy.navigation.settings).tap()
+    await button(copy.navigation.back).tap()
+    await expect(progress).toHaveAttribute('value', '2')
+    await expect(word).toHaveAttribute('aria-pressed', 'true')
+    await button(copy.navigation.settings).tap()
+    await button(language === 'en' ? 'RO' : 'EN').tap()
+    await button(other.settingsScreen.privacy).tap()
+    const [download] = await Promise.all([page.waitForEvent('download'), button(other.privacyData.export).tap()])
+    const data = JSON.parse(await readFile(await download.path(), 'utf8'))
+    expect(data).toMatchObject({ sessions: [], chainEntries: [] })
+    expect(Object.keys(data).sort()).toEqual(['chainEntries', 'exportedAt', 'preferences', 'schemaVersion', 'sessions'])
+    await button(other.navigation.back).tap()
+    await page.goBack()
+    await expect(progress).toHaveAttribute('value', '2')
+    await expect(page.getByRole('heading', { name: other.granularity.prompt })).toBeFocused()
+    await expect(word).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('status')).toHaveText(other.granularity.feedbackSelected.replace('{emotion}', await word.innerText()))
+    await button(other.granularity.previous).press('Enter')
+    await expect(button(other.granularity.notSure)).toHaveAttribute('aria-pressed', 'true')
+    await button(other.granularity.continue).tap()
+    await button(other.granularity.continue).tap()
+    await expect(progress).toHaveAttribute('value', '3')
+    await expect(button(other.granularity.continue)).toBeDisabled()
+  })
+
   test(`revisiting practice preserves answers and progress (${language}/${theme})`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 })
     await openApp(page, { language, theme })
@@ -145,6 +212,9 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       await expect(action).toBeInViewport()
       await page.keyboard.press('Enter')
     }
+    await expect(page.getByRole('heading', { name: copy.granularity.completedTitle })).toBeFocused()
+    await openSettings(page)
+    await page.getByRole('button', { name: copy.navigation.back, exact: true }).click()
     await expect(page.getByRole('heading', { name: copy.granularity.completedTitle })).toBeFocused()
     await pressTab(page)
     await expect(page.getByRole('button', { name: copy.granularity.restart })).toBeFocused()
