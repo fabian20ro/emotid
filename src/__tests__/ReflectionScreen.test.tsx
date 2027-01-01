@@ -671,7 +671,7 @@ describe('ReflectionScreen need selection', () => {
     expect(screen.getByRole('button', { name: 'Try one small step' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Explore in Google AI Mode' })).not.toBeInTheDocument()
     expect(screen.getByText(/previous screen is optional/i)).toHaveTextContent(/fits at least in part/i)
-    expect(screen.getByRole('heading', { name: 'A possible meaning' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'A possible meaning of “tired”', exact: true })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Back' }))
     expect(screen.getByTestId('reflection-screen')).toBeInTheDocument()
