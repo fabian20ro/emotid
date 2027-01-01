@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { expectAccessibleTextContrast } from './contrast'
-import { completeQuick, openApp, openArrival, pressTab, recordCounts, tabTo } from './helpers'
+import { completeQuick, openApp, openArrival, pressTab, recordCounts, suppressNotifications, tabTo } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
 
@@ -30,6 +30,53 @@ async function releaseWrite(page: Page) {
     const pending = window as unknown as { releaseWrite?: () => void }
     pending.releaseWrite!()
     delete pending.releaseWrite
+  })
+}
+
+for (const notifications of [true, false]) {
+  test(`peer edit survives a failed local update: notifications=${notifications}`, async ({ page, context }) => {
+    if (!notifications) await suppressNotifications(page)
+    await openApp(page)
+    await completeQuick(page)
+    await expect(page.getByTestId('session-save-status')).toHaveClass(/is-saved/)
+    const peer = await context.newPage()
+    await peer.goto('./')
+    await expect(peer.getByTestId('today-screen')).toBeVisible()
+    await holdWriteAcknowledgment(page, 'sessions', 'abort')
+    await page.getByRole('button', { name: en.reflectionScreen.yes, exact: true }).click()
+    await page.waitForFunction(() => 'releaseWrite' in window)
+    // Simulate another writer of the same ID; the journal has no edit button.
+    await peer.evaluate(() => new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open('emot-id-sessions')
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const db = request.result
+        const tx = db.transaction(['sessions', '_lifecycle'], 'readwrite')
+        const meta = tx.objectStore('_lifecycle')
+        const latest = meta.get('lastEdit')
+        const cursor = tx.objectStore('sessions').openCursor()
+        cursor.onsuccess = () => {
+          const row = cursor.result!
+          row.update({ ...row.value, reflectionAnswer: 'no', categoricalNo: true, explicitFit: true })
+          meta.put({ revision: latest.result.revision + 1, key: row.key }, 'lastEdit')
+        }
+        tx.oncomplete = () => {
+          db.close()
+          const channel = new BroadcastChannel('emot-id-storage-lifecycle')
+          channel.postMessage('edited')
+          channel.close()
+          resolve()
+        }
+        tx.onabort = () => reject(tx.error)
+      }
+    }))
+    await page.goBack()
+    await page.getByRole('button', { name: en.navigation.journal, exact: true }).click()
+    const row = page.locator('.journal-list button')
+    await expect(row).toContainText('anxiety')
+    await releaseWrite(page)
+    await expect(row).toContainText(en.journalScreen.relationship.rejected)
+    expect(await recordCounts(peer)).toEqual([1, 0])
   })
 }
 

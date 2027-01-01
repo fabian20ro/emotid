@@ -1,6 +1,7 @@
 import { storage, type PreferenceSnapshot } from './storage'
 import { readExerciseExport } from './chain-analysis-repo'
 import { readSessionExport } from './session-repo'
+import { StaleStorageError } from './guarded-store'
 import type { ChainAnalysisEntry, SerializedSelection, Session } from './types'
 import type { AnalysisResult } from '../models/types'
 
@@ -92,10 +93,14 @@ export function buildUserDataExport(
 export async function exportStoredUserDataJSON(signal: AbortSignal) {
   const [reflections, exercises] = await Promise.all([readSessionExport(), readExerciseExport()])
   signal.throwIfAborted()
-  const data = buildUserDataExport(reflections.sessions, exercises.chainEntries)
+  const preferences = storage.getPreferenceSnapshot()
+  const data = buildUserDataExport(reflections.sessions, exercises.chainEntries, preferences)
   const json = JSON.stringify(data, null, 2)
   // Check after potentially lengthy serialization. The two databases do not
   // share a transaction; never return a file if either check fails.
   await Promise.all([reflections.verify(), exercises.verify()])
+  if (preferences && JSON.stringify(preferences) !== JSON.stringify(storage.getPreferenceSnapshot())) {
+    throw new StaleStorageError()
+  }
   return { json, preferencesUnavailable: data.preferencesUnavailable === true }
 }

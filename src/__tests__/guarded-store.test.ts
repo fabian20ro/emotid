@@ -9,6 +9,27 @@ beforeEach(() => {
 })
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
+it('reconciles an unseen peer revision skipped during a failed update', async () => {
+  const { createGuardedStore } = await import('../data/guarded-store')
+  const peer = createGuardedStore('shared', 'sessions')
+  const local = createGuardedStore('shared', 'sessions', () => false)
+  await peer.put('x', { id: 'x' }, undefined, 'create')
+  await local.values()
+  const refresh = vi.fn()
+  local.history.subscribe(vi.fn(), refresh)
+  const changed = { id: 'x', value: 'peer' }
+  await peer.put('x', changed, undefined, 'update')
+  // The read starts first, but its result arrives while the write is pending.
+  const read = local.history.check()
+  const write = local.put('x', { id: 'x', value: 'local' }, undefined, 'update')
+  await expect(read).resolves.toBe(true)
+  expect(refresh).not.toHaveBeenCalled()
+  await expect(write).rejects.toThrow()
+  await vi.waitFor(() => expect(refresh).toHaveBeenCalledWith([changed]))
+  await local.history.check()
+  expect(refresh).toHaveBeenCalledTimes(1)
+})
+
 it('exercise saves signal a creation once and cannot overwrite an existing exercise', async () => {
   const { createGuardedStore } = await import('../data/guarded-store')
   const { saveChainAnalysis, getAllChainAnalyses } = await import('../data/chain-analysis-repo')
