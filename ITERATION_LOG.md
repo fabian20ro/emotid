@@ -6222,3 +6222,17 @@ assets 834541 B), strict spec typecheck. EN/RO light/dark on Chromium and
 WebKit: 16 new cases passed, included in 369 production passes without
 retries, one WebKit skip for CDP-only scroll. Checked selection changes,
 sliders, keyboard, reflection, Today, journal, reload and numeric export.
+
+## 2027-01-01 - #167 Previous practice step (C2)
+
+#166 54958cf Pages and PWA smoke green, 72/72 live without retry.
+Red: no previous-step action in Vitest or either browser. Keep one answer
+per step in memory, replacing only the edited slot. Progress follows the
+current position, never visit count. Header Back exits; restart and exit
+clear choices. Wait for initial prompt focus before keyboard traversal.
+
+Green: npm run check (1167 tests; initial gzip 109465 B, entry 31346 B,
+assets 834771 B), strict spec typecheck, 62 production Playwright passes
+and 48 additional repetitions without retries. Chromium/WebKit, EN/RO,
+light/dark at 320 px: touch, keyboard, focus, edits, forward answers,
+unanswered steps, completion, restart and re-entry.

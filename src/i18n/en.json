@@ -83,6 +83,7 @@
     "notSure": "Not sure yet",
     "practice": "Practice granularity",
     "progress": "Step {current} of {total}",
+    "previous": "Previous step",
     "continue": "Continue",
     "finish": "Finish practice",
     "feedbackSelected": "You chose {emotion}. You can choose another word.",
