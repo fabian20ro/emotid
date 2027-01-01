@@ -27,12 +27,65 @@ function renderTraining(props: Partial<React.ComponentProps<typeof GranularityTr
 
 describe('GranularityTraining', () => {
   afterEach(() => localStorage.removeItem('emot-id-language'))
+  it('replaces one answer without losing later choices or advancing twice', async () => {
+    const user = userEvent.setup()
+    const { props } = renderTraining()
+    const click = (name: string) => user.click(screen.getByRole('button', { name, exact: true }))
+    const expectStep = (step: number, answer: string) => {
+      expect(screen.getByRole('progressbar')).toHaveAttribute('value', String(step))
+      expect(screen.getByRole('button', { pressed: true })).toHaveAccessibleName(answer)
+    }
+    const previous = 'Previous step'
+    const t = en.granularity
+    expect(screen.queryByRole('button', { name: previous })).toBeNull()
+    for (const answer of ['anxiety', t.none, t.notSure]) {
+      await click(answer)
+      await click(t.continue)
+    }
+    await click(previous)
+    expectStep(3, t.notSure)
+    await click(previous)
+    expectStep(2, t.none)
+    await click('annoyance')
+    await click(previous)
+    expectStep(1, 'anxiety')
+    await click(t.continue)
+    expectStep(2, 'annoyance')
+    await click(t.continue)
+    expectStep(3, t.notSure)
+    await click(t.continue)
+    expect(screen.getByRole('button', { name: t.continue })).toBeDisabled()
+    await click('guilt')
+    await click(t.continue)
+    await click('interest')
+    await click(previous)
+    expectStep(4, 'guilt')
+    await click(t.continue)
+    expectStep(5, 'interest')
+    expect(props.onClose).not.toHaveBeenCalled()
+    await click(t.finish)
+    expect(screen.getByRole('heading', { name: t.completedTitle })).toBeVisible()
+    await click(t.restart)
+    for (let step = 1; step <= 5; step++) {
+      expect(screen.queryByRole('button', { pressed: true })).toBeNull()
+      if (step < 5) {
+        await click(t.none)
+        await click(t.continue)
+      }
+    }
+  })
+
   it('hands focus to each prompt, completion and restart rather than the removed Continue action', async () => {
     const user = userEvent.setup()
     renderTraining()
     for (let step = 0; step < 5; step += 1) {
+      await waitFor(() => expect(screen.getByRole('heading', { name: en.granularity.prompt })).toHaveFocus())
       await user.click(screen.getByRole('button', { name: en.granularity.notSure }))
       await user.tab()
+      if (step > 0) {
+        expect(screen.getByRole('button', { name: en.granularity.previous })).toHaveFocus()
+        await user.tab()
+      }
       expect(screen.getByRole('button', { name: step === 4 ? 'Finish practice' : 'Continue' })).toHaveFocus()
       await user.keyboard('{Enter}')
       const name = step === 4 ? en.granularity.completedTitle : en.granularity.prompt

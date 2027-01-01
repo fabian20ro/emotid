@@ -83,6 +83,7 @@
     "notSure": "Nu știu încă",
     "practice": "Exersează granularitatea",
     "progress": "Pasul {current} din {total}",
+    "previous": "Pasul anterior",
     "continue": "Continuă",
     "finish": "Încheie exercițiul",
     "feedbackSelected": "Ai ales {emotion}. Poți alege alt cuvânt.",

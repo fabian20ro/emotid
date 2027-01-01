@@ -33,7 +33,8 @@ export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProp
   const totalSteps = validSets.length
 
   const [stepIndex, setStepIndex] = useState(0)
-  const [currentAnswer, setCurrentAnswer] = useState<StepAnswer | null>(null)
+  const [answers, setAnswers] = useState<StepAnswer[]>([])
+  const currentAnswer = answers[stepIndex] ?? null
   const [completed, setCompleted] = useState(false)
   const stepHeadingRef = useRef<HTMLHeadingElement>(null)
 
@@ -45,7 +46,7 @@ export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProp
 
   const resetSession = useCallback(() => {
     setStepIndex(0)
-    setCurrentAnswer(null)
+    setAnswers([])
     setCompleted(false)
   }, [])
 
@@ -76,8 +77,7 @@ export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProp
       return
     }
 
-    setStepIndex((prev) => prev + 1)
-    setCurrentAnswer(null)
+    setStepIndex(stepIndex + 1)
   }
 
   if (!isOpen) return null
@@ -123,7 +123,11 @@ export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProp
               const active = currentAnswer === option
               const alternative = typeof option === 'string'
               return (
-                <button type="button" key={alternative ? option : `word-${option.id}`} onClick={() => setCurrentAnswer(option)}
+                <button type="button" key={alternative ? option : `word-${option.id}`} onClick={() => {
+                  const next = [...answers]
+                  next[stepIndex] = option
+                  setAnswers(next)
+                }}
                   aria-pressed={active} className={`guided-option${alternative ? ' guided-unsure' : ''}${active ? ' is-selected' : ''}`}>
                   {alternative ? granularityT[option] : getGranularityLabel(option.id, language)}
                 </button>
@@ -133,7 +137,12 @@ export function GranularityTraining({ isOpen, onClose }: GranularityTrainingProp
           <div role="status" aria-atomic="true">
             {feedback && <div className="guided-feedback"><strong>{feedback}</strong></div>}
           </div>
-          <div className="guided-primary-action">
+          <div className={stepIndex > 0 ? 'guided-primary-action guided-actions' : 'guided-primary-action'}>
+            {stepIndex > 0 && (
+              <button type="button" onClick={() => setStepIndex(stepIndex - 1)} className="secondary-button">
+                {granularityT.previous}
+              </button>
+            )}
             <button type="button" onClick={handleContinue} disabled={currentAnswer === null} className="primary-button guided-primary">
               {lastStep ? granularityT.finish : granularityT.continue}
             </button>
