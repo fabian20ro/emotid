@@ -6336,3 +6336,8 @@ production Playwright passes, no retries. Chromium/WebKit EN/RO × light/dark:
 contrast, narrow layouts, persistence, diacritics, drafts, export, Google
 and crisis routes. Partial fit survives exploration and exports as partly
 without exporting the explanatory message.
+
+First CI run caught an old plural-only regex in reflection-trust on both
+engines. Reproduced locally, asserted the full single-word hint instead,
+retained neutral-step and journal checks. 240 additional reflection cases
+passed without retries after the test correction.
