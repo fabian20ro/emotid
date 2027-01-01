@@ -6264,3 +6264,20 @@ npm run check passed (1168 tests, unchanged budgets).
 At 5000/store first action medians 41/45.5 ms versus recent 191.4/102.5 ms
 (Chromium/WebKit). Keep current reads; no production changes. Method,
 limits and full results in docs/history-hydration.md.
+
+## 2027-01-01 - #170 Dependabot review after #169
+
+#169 714194f Pages and PWA smoke passed; 72/72 live without retry.
+Three moderate development alerts remain: glob #38 and minimatch #26/#29.
+vite-plugin-pwa 2.0.0 -> workbox-build 7.4.1 -> glob 11.1.0 -> minimatch
+10.2.6. Latest Workbox requires glob ^11.0.1; glob requires minimatch
+^10.1.1. No patched releases in either range. For #38 the Workbox
+manifest scan passes cwd, follow and ignore to globSync, not the affected
+includeChildMatches:false option. This does not clear the alerts.
+
+npm outdated, npm ls and strict-peer npm ci dry run checked. Production
+audit clean; full audit reports four moderate package entries, including
+additional glob advisories GHSA-3g3m-2fjr-6pw4 and GHSA-w4g8-mp59-hhc3.
+npm audit fix dry run found no compatible changes. Recheck when Workbox
+changes its glob range or fixes are backported. No forced downgrade to
+vite-plugin-pwa 1.1.0, overrides or lockfile changes.
