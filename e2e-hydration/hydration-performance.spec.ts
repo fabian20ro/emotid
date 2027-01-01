@@ -38,6 +38,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
           const hydration = raw ? summarizeHydration(raw, count) : null
           const startup = await renderedStartup(page)
           expect(startup.mountedAtMs).toBeGreaterThanOrEqual(0)
+          expect(startup.firstActionAtMs).toBeGreaterThanOrEqual(startup.mountedAtMs!)
           expect(startup.todayReadyAtMs).toBeGreaterThanOrEqual(startup.mountedAtMs!)
           expect(await page.evaluate(() => '__EMOTID_HYDRATION_PROBE__' in window)).toBe(instrumented)
           await expect(page.locator('html')).toHaveAttribute('lang', language)
@@ -68,6 +69,7 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
         const rows = samples.filter((sample) => sample.instrumented === instrumented)
         return [instrumented ? 'instrumented' : 'production', {
           mountedAtMs: summarizeMeasurements(rows.flatMap((row) => row.startup.mountedAtMs === null ? [] : [row.startup.mountedAtMs])),
+          firstActionAtMs: summarizeMeasurements(rows.map(row => row.startup.firstActionAtMs!)),
           todayReadyAtMs: summarizeMeasurements(rows.flatMap((row) => row.startup.todayReadyAtMs === null ? [] : [row.startup.todayReadyAtMs])),
           journalOpenMs: summarizeMeasurements(rows.map((row) => row.journal.inputToFrameMs)),
           bothHydratedAtMs: summarizeMeasurements(rows.flatMap((row) => row.hydration ? [row.hydration.bothHydratedAtMs] : [])),

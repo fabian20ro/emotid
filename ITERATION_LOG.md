@@ -6251,3 +6251,16 @@ Green: npm run check (1168 tests; initial gzip 109516 B, entry 31387 B,
 assets 834992 B), strict spec typecheck, 400 production Playwright passes
 plus 24 repetitions without retries. Chromium/WebKit, two tabs with and
 without notifications; blocked stale download and verified fresh retry.
+
+## 2027-01-01 - #169 First Today action versus full history (R8)
+
+#168 82e76c3 Pages and deployed PWA passed, 72/72 live without retry.
+Red: no independent first-action timestamp. Green: frame hit test, disabled
+and covered controls excluded, map opens by touch with either read held.
+16 Playwright contracts and 24 benchmark cases (144 fresh contexts, 0/100/5000
+per store, both engines, EN/RO × light/dark). Strict hydration typecheck and
+npm run check passed (1168 tests, unchanged budgets).
+
+At 5000/store first action medians 41/45.5 ms versus recent 191.4/102.5 ms
+(Chromium/WebKit). Keep current reads; no production changes. Method,
+limits and full results in docs/history-hydration.md.
