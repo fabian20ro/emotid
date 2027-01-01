@@ -6297,3 +6297,26 @@ without retries. At 5000/store, Chromium/WebKit median recent readiness
 226.4/114.5 ms vs 191.4/102.5 in R8; first action 46/57.5 ms vs 41/45.5.
 Separate runs, not isolated overhead: even empty recent readiness shifted
 from 72.1/63 to 74.1/81.5 ms. Extra bulk key request, no second value scan.
+
+## 2027-01-01 - Post-#171 five-axis review
+
+8eac2ff Pages and deployed PWA passed, 72/72 live without retry.
+Five AI reviewers proposed and scored ten changes. Local Chromium/WebKit
+probes confirmed practice reset and two transient journal errors with
+controlled read ordering, not data loss. See docs/cross-review-171.md
+for evidence, limits and implementation order. No product changes.
+
+## 2027-01-01 - #172 Practice continuity through Settings (C9)
+
+Red: remount lost edited answers; all eight browser variants returned to
+step one instead of two. Keep step and answer IDs in tab memory during
+Settings only. Verify storage before restoring after a missed peer clear.
+Discard answers on completion, restart, exit or clear. No persistent draft,
+history or export schema changes. V9 remains separate.
+
+Green: npm run check (1176 tests, gzip initial 109975 B, entry 30833 B,
+assets 836680 B), strict spec typecheck, 292 production Playwright passes
+without retries plus 20 targeted passes. EN/RO × light/dark in Chromium
+and WebKit: navigation, language, focus, completion, local and silent peer
+clear, journal draft, Romanian diacritics after save, reload and JSON export.
+Keep practice-only clear cases outside the 72-test live inventory.

@@ -11,6 +11,7 @@ import { useSessionHistory } from './hooks/useSessionHistory'
 import { useHistoryPage } from './hooks/useHistoryPage'
 import { useChainAnalysis } from './hooks/useChainAnalysis'
 import { useChainDraft } from './hooks/useChainDraft'
+import type { PracticeDraft } from './components/GranularityTraining'
 import { useLanguage } from './context/LanguageContext'
 import { storage } from './data/storage'
 import { usePrivacyPreference } from './hooks/usePrivacyPreference'
@@ -104,6 +105,7 @@ function AppContent() {
   const { setLanguage, section } = useLanguage()
   const navigation = useAppNavigation()
   const quickDraftRef = useRef<QuickChoice | null>(null)
+  const practiceDraftRef = useRef<PracticeDraft | null>(null)
   const [onboardingMode, setOnboardingMode] = useState<'initial' | 'replay' | null>(() => storage.get('onboarded') !== 'true' ? 'initial' : null)
   const [isOffline, setIsOffline] = useState(() => typeof navigator !== 'undefined' && !navigator.onLine)
   const onboardingReturnFocusRef = useRef<HTMLElement | null>(null)
@@ -193,6 +195,7 @@ function AppContent() {
 
   const clearData = useCallback(async () => {
     quickDraftRef.current = null
+    practiceDraftRef.current = null
     await runExclusiveReset(async () => {
       const results = await Promise.allSettled([clearAllSessions(), clearAllChains()])
       chainDraft.reset()
@@ -211,9 +214,9 @@ function AppContent() {
   const destination = navigation.destination
   const inSettings = destination.name === 'settings' || destination.name === 'privacy' || destination.name === 'support'
   useEffect(() => {
-    if (destination.name !== 'today' && !inSettings) {
-      quickDraftRef.current = null
-    }
+    if (inSettings) return
+    if (destination.name !== 'today') quickDraftRef.current = null
+    if (destination.name !== 'granularity') practiceDraftRef.current = null
   }, [destination.name, inSettings])
   useEffect(() => {
     const choice = quickDraftRef.current
@@ -324,7 +327,7 @@ function AppContent() {
       case 'support':
         return <SupportScreen onBack={navigation.back} />
       case 'granularity':
-        return <GranularityTraining isOpen onClose={navigation.back} />
+        return <GranularityTraining draftRef={practiceDraftRef} onClose={navigation.back} />
       case 'chain':
         return <ChainAnalysis isOpen={!masked} view={destination.view} onClose={navigation.back}
           onViewChange={view => navigation.replace({ name: 'chain', view })}

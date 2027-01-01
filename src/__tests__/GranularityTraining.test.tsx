@@ -7,10 +7,11 @@ import en from '../i18n/en.json'
 import ro from '../i18n/ro.json'
 import practiceContrasts from '../i18n/practice-contrasts.json'
 import { GRANULARITY_SETS } from '../data/granularity-triads'
+import { sessionHistory } from '../data/session-repo'
 
 function renderTraining(props: Partial<React.ComponentProps<typeof GranularityTraining>> = {}) {
   const defaults: React.ComponentProps<typeof GranularityTraining> = {
-    isOpen: true,
+    draftRef: { current: null },
     onClose: vi.fn(),
     ...props,
   }
@@ -26,7 +27,47 @@ function renderTraining(props: Partial<React.ComponentProps<typeof GranularityTr
 }
 
 describe('GranularityTraining', () => {
-  afterEach(() => localStorage.removeItem('emot-id-language'))
+  afterEach(() => {
+    vi.restoreAllMocks()
+    localStorage.removeItem('emot-id-language')
+  })
+
+  it('discards an unverified draft before revealing answers', async () => {
+    let release!: (ok: boolean) => void
+    vi.spyOn(sessionHistory, 'check').mockReturnValueOnce(new Promise(resolve => { release = resolve }))
+    const draftRef = { current: { stepIndex: 1, answers: ['anxiety', 'annoyance'], completed: false } }
+    renderTraining({ draftRef })
+    expect(screen.queryByRole('progressbar')).toBeNull()
+    release(false)
+    expect(await screen.findByRole('progressbar')).toHaveAttribute('value', '1')
+    expect(screen.queryByRole('button', { pressed: true })).toBeNull()
+    expect(draftRef.current).toBeNull()
+  })
+
+  it('resumes the edited step and later answers across a language change', async () => {
+    vi.spyOn(sessionHistory, 'check').mockResolvedValueOnce(true)
+    const user = userEvent.setup()
+    const draftRef = { current: null }
+    const { unmount } = renderTraining({ draftRef })
+    const click = (name: string) => user.click(screen.getByRole('button', { name, exact: true }))
+    await click('anxiety')
+    await click(en.granularity.continue)
+    await click(en.granularity.none)
+    await click(en.granularity.continue)
+    await click(en.granularity.notSure)
+    await click(en.granularity.previous)
+    await click('annoyance')
+    unmount()
+    localStorage.setItem('emot-id-language', 'ro')
+    renderTraining({ draftRef })
+    await waitFor(() => expect(screen.getByRole('progressbar')).toHaveAttribute('value', '2'))
+    expect(screen.getByRole('button', { pressed: true })).toHaveTextContent('iritare')
+    await click(ro.granularity.continue)
+    expect(screen.getByRole('button', { pressed: true })).toHaveTextContent(ro.granularity.notSure)
+    await click(ro.navigation.back)
+    expect(draftRef.current).toBeNull()
+  })
+
   it('replaces one answer without losing later choices or advancing twice', async () => {
     const user = userEvent.setup()
     const { props } = renderTraining()
