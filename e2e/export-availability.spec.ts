@@ -211,6 +211,40 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
   }
 }
 
+for (const notifications of [true, false]) {
+  test(`stale export after peer preference change: notifications=${notifications}`, async ({ page, context }) => {
+    if (!notifications) await suppressNotifications(page)
+    await openApp(page)
+    const peer = await context.newPage()
+    await peer.goto('./')
+    for (const tab of [peer, page]) {
+      for (const name of [en.navigation.settings, en.settingsScreen.privacy]) {
+        await tab.getByRole('button', { name, exact: true }).click()
+      }
+    }
+    const button = page.getByRole('button', { name: en.privacyData.export, exact: true })
+    await expect(button).toBeEnabled()
+    await page.bringToFront()
+    await holdReads(page, 'emot-id-sessions', 2)
+    let downloads = 0
+    page.on('download', () => downloads++)
+    await button.click()
+    await waitForRead(page)
+    await releaseRead(page)
+    await waitForRead(page) // Final verification, after serialization.
+    const saving = peer.getByRole('switch', { name: en.privacyData.saving })
+    await saving.click()
+    await expect(saving).not.toBeChecked()
+    await releaseRead(page)
+    await expect(page.getByRole('alert')).toHaveText(en.privacyData.exportChanged)
+    expect(downloads).toBe(0)
+    const [file] = await Promise.all([page.waitForEvent('download'), button.click()])
+    const data = JSON.parse(await readFile(await file.path(), 'utf8'))
+    expect(data.preferences.saveSessions).toBe(false)
+    expect(downloads).toBe(1)
+  })
+}
+
 for (const notifications of [true, false]) for (const change of ['edit', 'reflection', 'exercise'] as const) {
   test(`stale export after peer write: ${change} notifications=${notifications}`, async ({ page, context }) => {
     const copy = notifications ? en : ro

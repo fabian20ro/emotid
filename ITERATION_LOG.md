@@ -6236,3 +6236,18 @@ assets 834771 B), strict spec typecheck, 62 production Playwright passes
 and 48 additional repetitions without retries. Chromium/WebKit, EN/RO,
 light/dark at 320 px: touch, keyboard, focus, edits, forward answers,
 unanswered steps, completion, restart and re-entry.
+
+## 2027-01-01 - #168 Recheck missed edits and export settings (R7 + V8)
+
+#167 41d992a Pages and PWA smoke green, 72/72 live without retry.
+Red: a failed update hid a peer correction after a concurrent history
+check consumed its revision. Simulated a same-ID writer in real IndexedDB;
+stale display, not data loss. Recheck the skipped ID after failure.
+Changing saving during final export verification downloaded the old value.
+Recheck available settings before returning JSON; keep partial exports when
+initially unavailable. No atomic snapshot across separate storage APIs.
+
+Green: npm run check (1168 tests; initial gzip 109516 B, entry 31387 B,
+assets 834992 B), strict spec typecheck, 400 production Playwright passes
+plus 24 repetitions without retries. Chromium/WebKit, two tabs with and
+without notifications; blocked stale download and verified fresh retry.

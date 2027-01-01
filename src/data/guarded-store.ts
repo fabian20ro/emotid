@@ -27,7 +27,7 @@ export function createGuardedStore(database: string, records: string, canPut = (
   let deletion: string | undefined
   const listeners = new Set<HistoryListener>()
   const editListeners = new Set<EditListener>()
-  const pendingEdits = new Set<string>()
+  const pendingEdits = new Map<string, { skipped: boolean }>()
   let seenEdit = 0
   let checkSequence = 0
   let applied = 0
@@ -206,7 +206,12 @@ export function createGuardedStore(database: string, records: string, canPut = (
           return request.result
         }).filter(row => row !== undefined)
         // A physically committed local edit may still be awaiting acknowledgment.
-        const confirmed = updates.filter(row => !pendingEdits.has((row as { id: string }).id))
+        const confirmed = updates.filter(row => {
+          const pending = pendingEdits.get((row as { id: string }).id)
+          if (!pending) return true
+          pending.skipped = true
+          return false
+        })
         if (confirmed.length) editListeners.forEach(listener => {
           if (all) listener(confirmed, true)
           else if (edit?.created && edit.revision > seenEdit) {
@@ -278,7 +283,8 @@ export function createGuardedStore(database: string, records: string, canPut = (
         return
       }
       let writtenRevision = 0
-      pendingEdits.add(key)
+      const pending = { skipped: false }
+      pendingEdits.set(key, pending)
       try {
         await transact('readwrite', (store, meta) => {
           const previous = meta.get(EDIT)
@@ -298,8 +304,11 @@ export function createGuardedStore(database: string, records: string, canPut = (
           }
           return lookup
         }, signal)
+        pending.skipped = false
       } finally {
         pendingEdits.delete(key)
+        // A failed write cannot replace a peer edit skipped by a concurrent check.
+        if (pending.skipped) void check(key, () => true)
       }
       // Never skip an unseen peer revision just because our own write committed.
       if (writtenRevision === seenEdit + 1) seenEdit = writtenRevision
