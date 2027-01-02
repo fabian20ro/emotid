@@ -222,6 +222,7 @@ describe('ReflectionScreen word ownership', () => {
       await user.click(button(label))
       expect(button(label)).toHaveAttribute('aria-pressed', 'true')
       expect(onFitChange).toHaveBeenLastCalledWith({ reflectionAnswer: answer, selectedResultIds: undefined })
+      if (answer === 'partly') expect(screen.getByText(en.reflectionScreen.partlyHint)).toBeVisible()
       expect(screen.queryByRole('checkbox', { checked: true })).not.toBeInTheDocument()
       if (answer !== 'no') expect(button('Explore further')).toBeEnabled()
     }
@@ -365,9 +366,11 @@ describe('ReflectionScreen word ownership', () => {
     await user.click(screen.getByRole('button', { name: t.yes }))
     const partly = screen.getByRole('button', { name: t.partly })
     await user.click(partly)
-    expect(screen.getByText(t.partlyHint)).toBeVisible()
-    await user.click(partly)
+    const hint = 'This word may capture only part of what you feel.'
+    expect(screen.getByText(hint)).toBeVisible()
     expect(screen.queryByText(t.partlyHint)).not.toBeInTheDocument()
+    await user.click(partly)
+    expect(screen.queryByText(hint)).not.toBeInTheDocument()
     expect(onFitChange.mock.calls.map(([detail]) => detail.reflectionAnswer)).toEqual(['yes', 'partly', undefined])
   })
 
@@ -895,7 +898,7 @@ describe('ReflectionScreen need selection', () => {
     const { onSave } = renderReflection([result('anxiety')])
 
     await user.click(screen.getByRole('button', { name: 'Partly' }))
-    expect(screen.getByText(/possibilities without deciding now/i)).toBeInTheDocument()
+    expect(screen.getByText(en.reflectionScreen.singlePartlyHint)).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Explore further' }))
     await user.click(screen.getByRole('button', { name: 'Try one small step' }))
 

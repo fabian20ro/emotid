@@ -43,7 +43,8 @@ test.describe('Word Ladder confirmation', () => {
       await expect(page.locator('.emotion-heading span')).toHaveText([replacement, second])
     })
 
-    test(`localized clarification only on Bad (${language}/${theme})`, async ({ page }) => {
+    test(`localized self-worth context (${language}/${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 })
       await openApp(page, { language, theme })
       await openArrival(page)
       await page.getByTestId('arrival-words').press('Enter')
@@ -52,6 +53,19 @@ test.describe('Word Ladder confirmation', () => {
       })
       await expect(explore(language === 'en' ? 'Bad' : 'Rău')).toHaveAccessibleDescription(t.stateNotPerson)
       await expect(explore(chosen[0])).toHaveAccessibleDescription('')
+      const option = (id: string) => page.locator('#word-option-' + id)
+      const hint = language === 'en' ? 'How you feel does not define your worth.' : 'Ce simți nu îți definește valoarea.'
+      await option('fearful').tap()
+      await option('weak').press('Enter')
+      await expect(option('worthless')).toHaveAccessibleDescription(hint)
+      await expect(option('insignificant')).toHaveAccessibleDescription(hint)
+      await expect(option('small')).toHaveAccessibleDescription('')
+      await expect(page.getByText(hint, { exact: true })).toBeVisible()
+      await expectAccessibleTextContrast(page, 'Self-worth context')
+      await page.getByRole('button', { name: t.backLevel, exact: true }).tap()
+      await option('insecure').tap()
+      await expect(option('inferior')).toHaveAccessibleDescription(hint)
+      expect(await page.locator('.app-shell').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
     })
 
     test(`keyboard removal keeps the next action in view (${language}/${theme})`, async ({ page }) => {

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { completeQuick, openApp, revealRecent } from './helpers'
+import en from '../src/i18n/en.json' with { type: 'json' }
 
 async function expectCompactActions(page: Page, doneName: string, exploreName: string) {
   const done = page.getByRole('button', { name: doneName })
@@ -93,7 +94,7 @@ test.describe('Reflection trust boundary', () => {
   test('partial results offer only user-chosen neutral next steps', async ({ page }) => {
     await completeQuick(page, 'anxiety')
     await page.getByRole('button', { name: 'Partly' }).click()
-    await expect(page.locator('.fit-response')).toContainText(/possibilities/i)
+    await expect(page.locator('.fit-response')).toHaveText(en.reflectionScreen.singlePartlyHint)
     await page.getByRole('button', { name: 'Explore further' }).click()
     await page.locator('.app-content').evaluate((element) => {
       element.scrollTop = element.scrollHeight

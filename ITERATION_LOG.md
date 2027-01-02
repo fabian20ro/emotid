@@ -6320,3 +6320,24 @@ without retries plus 20 targeted passes. EN/RO × light/dark in Chromium
 and WebKit: navigation, language, focus, completion, local and silent peer
 clear, journal draft, Romanian diacritics after save, reload and JSON export.
 Keep practice-only clear cases outside the 72-test live inventory.
+
+## 2027-01-01 - #173 Word context and partial fit (P9 + P10)
+
+#172 223fa25 Pages and PWA smoke passed; 72/72 live without retry.
+Red: missing self-worth context on three paths and plural feedback for
+one result (four unit failures and two RO dark browser failures).
+Share one visible, accessible note across relevant options. Use actual
+result count for partial fit, including multiple named words without a
+selector. No changes to risk rules, stored records or Google queries.
+
+Green: npm run check (1179 tests, gzip initial 110064 B, entry 30842 B,
+assets 837190 B), strict spec typecheck, 24 targeted and 488 extended
+production Playwright passes, no retries. Chromium/WebKit EN/RO × light/dark:
+contrast, narrow layouts, persistence, diacritics, drafts, export, Google
+and crisis routes. Partial fit survives exploration and exports as partly
+without exporting the explanatory message.
+
+First CI run caught an old plural-only regex in reflection-trust on both
+engines. Reproduced locally, asserted the full single-word hint instead,
+retained neutral-step and journal checks. 240 additional reflection cases
+passed without retries after the test correction.

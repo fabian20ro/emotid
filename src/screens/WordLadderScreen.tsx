@@ -26,6 +26,10 @@ function hasReviewedDescription(emotion: BaseEmotion | undefined) {
   return Boolean(emotion?.description?.en && emotion.description.ro)
 }
 
+function needsWorthContext(emotion: BaseEmotion) {
+  return ['worthless', 'insignificant', 'inferior'].includes(emotion.id)
+}
+
 function comparisonFor(selected: BaseEmotion, model: EmotionModel<BaseEmotion>) {
   const parentId = selected.navigationPath?.at(-2)
   const parent: LadderEmotion | undefined = parentId ? model.allEmotions[parentId] : undefined
@@ -319,6 +323,9 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
           </div>
         )}
 
+        {model.visibleEmotions.some(needsWorthContext) && (
+          <p id="word-worth-context" className="text-sm">{t.worthContext}</p>
+        )}
         <ul className="word-options" aria-label={t.level}>
           {model.visibleEmotions.map((emotion, index) => (
             <li key={emotion.id}>
@@ -327,7 +334,7 @@ export function WordLadderScreen({ model: emotionModel, onBack, onComplete }: Wo
                 ref={index === 0 ? firstOptionRef : undefined}
                 type="button"
                 aria-label={(hasChildren(emotion) ? t.exploreWord : t.selectWord).replace('{word}', emotion.label[language])}
-                aria-describedby={emotion.id === 'bad' ? 'word-state-not-person' : undefined}
+                aria-describedby={emotion.id === 'bad' ? 'word-state-not-person' : needsWorthContext(emotion) ? 'word-worth-context' : undefined}
                 onClick={() => select(emotion)}
               >
                 <span className="word-swatch" style={{ background: emotion.color }} aria-hidden="true" />
