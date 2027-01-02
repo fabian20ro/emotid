@@ -6396,3 +6396,15 @@ Playwright cases without retries including keyboard, resume and restart.
 CI caught the old always-open assumption on offline PWA update. Reproduced
 locally, then opened the comparison before checking both texts. All 24 PWA
 cases passed without retries on temporary port 4274 (4174 occupied).
+
+## 2027-01-02 - Compact reflection choices
+
+Verified #176 Pages b36a8b4 and PWA smoke, then 72 live cases without
+retries. CSS-only product change: quieter saved status, plain named
+results and wrapping pairs of suggestions with 48px minimum height.
+At 320x568 the four-word reflection action ended below the viewport
+by 142px RO dark WebKit / 108px EN light Chromium, now inside by
+58px / 61px. Local comparison: .reports/clean-177/index.html.
+Eight red layout cases first. Passed strict spec types, npm run check
+(1186 tests, 109601 initial JS gzip bytes, 836436 assets) and 694
+production Playwright cases without retries, including crisis and storage.
