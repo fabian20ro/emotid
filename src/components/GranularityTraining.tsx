@@ -58,6 +58,7 @@ export function GranularityTraining({ draftRef, onClose }: GranularityTrainingPr
   const currentAnswer = answers[stepIndex] ?? null
   const ready = draft !== null
   const stepHeadingRef = useRef<HTMLHeadingElement>(null)
+  const actionsRef = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     if (!ready) return
@@ -89,13 +90,8 @@ export function GranularityTraining({ draftRef, onClose }: GranularityTrainingPr
   }
 
   return (
-    <div className="screen guided-screen" data-testid="granularity-screen">
-      <ScreenHeader
-        onBack={handleClose}
-        eyebrow={granularityT.eyebrow}
-        title={granularityT.title ?? 'Notice the difference'}
-        lede={granularityT.lede}
-      />
+    <div className="screen guided-screen practice-screen" data-testid="granularity-screen">
+      <ScreenHeader onBack={handleClose} title={granularityT.title} />
 
       {totalSteps === 0 && (
         <div className="soft-panel guided-empty" id="granularity-body">
@@ -123,7 +119,13 @@ export function GranularityTraining({ draftRef, onClose }: GranularityTrainingPr
             <progress aria-labelledby="granularity-progress" value={stepIndex + 1} max={totalSteps} />
           </div>
           <h2 ref={stepHeadingRef} tabIndex={-1} id="granularity-prompt" aria-describedby="granularity-progress">{granularityT.prompt ?? 'Which word feels closest?'}</h2>
-          {learning && <div className="practice-contrast"><p>{learning.meaning}</p><p>{learning.example}</p></div>}
+          {learning && (
+            <details className="practice-contrast" key={currentSet.id}>
+              <summary>{granularityT.compare}</summary>
+              <p>{learning.meaning}</p>
+              <p>{learning.example}</p>
+            </details>
+          )}
           <div className="guided-options">
             {([...currentSet.options, 'none', 'notSure'] as const).map((option) => {
               const alternative = typeof option === 'string'
@@ -134,6 +136,7 @@ export function GranularityTraining({ draftRef, onClose }: GranularityTrainingPr
                   const next = [...answers]
                   next[stepIndex] = id
                   update({ ...draft, answers: next })
+                  requestAnimationFrame(() => actionsRef.current?.scrollIntoView?.({ block: 'nearest' }))
                 }}
                   aria-pressed={active} className={`guided-option${alternative ? ' guided-unsure' : ''}${active ? ' is-selected' : ''}`}>
                   {alternative ? granularityT[option] : getGranularityLabel(option.id, language)}
@@ -144,7 +147,7 @@ export function GranularityTraining({ draftRef, onClose }: GranularityTrainingPr
           <div role="status" aria-atomic="true">
             {feedback && <div className="guided-feedback"><strong>{feedback}</strong></div>}
           </div>
-          <div className={stepIndex > 0 ? 'guided-primary-action guided-actions' : 'guided-primary-action'}>
+          <div ref={actionsRef} className={stepIndex > 0 ? 'guided-primary-action guided-actions' : 'guided-primary-action'}>
             {stepIndex > 0 && (
               <button type="button" onClick={() => update({ ...draft, stepIndex: stepIndex - 1 })} className="secondary-button">
                 {granularityT.previous}
