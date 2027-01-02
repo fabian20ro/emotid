@@ -52,7 +52,7 @@ test.describe('Critical journey semantics and focus', () => {
     await expect(page.getByRole('heading', { name: 'Cum te simți?' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Plasează starea' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Ajută-mă să aleg' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Un punct de pornire rapid' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sau alege un cuvânt' })).toBeVisible()
     await expect(page.locator('[data-testid^="quick-feeling-"]')).toHaveCount(6)
     await expect(page.getByRole('heading', { name: 'Firul tău recent' })).toBeVisible()
     await expect(page.locator('.bottom-nav').getByRole('button')).toHaveCount(3)

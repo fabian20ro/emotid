@@ -6,6 +6,7 @@ import type { AnalysisResult, BaseEmotion } from '../models/types'
 import type { Session } from '../data/types'
 import { storage } from '../data/storage'
 import { sessionHistory } from '../data/session-repo'
+import { ScreenHeader } from '../components/ScreenHeader'
 import { RecentThread } from '../components/RecentThread'
 
 export type QuickChoice = { emotion: BaseEmotion; startedPrivate: boolean; revision: string | null }
@@ -28,9 +29,7 @@ export function TodayScreen({ sessions, sessionsLoading, sessionsError, saveSess
   const recent = sessions[0]
   return (
     <div className="screen" data-testid="today-screen">
-      <p className="screen-eyebrow">{t.eyebrow}</p>
-      <h1 id="screen-title" className="screen-title" tabIndex={-1}>{t.title}</h1>
-      <p className="screen-lede">{t.lede}</p>
+      <ScreenHeader title={t.title} />
 
       <div className="today-entry-actions">
         <button type="button" className="primary-button" onClick={onPlaceFeeling}>
@@ -125,9 +124,8 @@ export function QuickPicker({ saveSessions, onQuickComplete, revision, children,
 
   return (
     <>
-      <section aria-labelledby="quick-title">
-        <h2 id="quick-title" className="section-heading">{t.quickTitle}</h2>
-        <p className="muted text-sm mt-0 mb-3">{t.quickPrompt}</p>
+      <section aria-labelledby={revision ? 'screen-title' : 'quick-title'}>
+        {!revision && <h2 id="quick-title" className="section-heading">{t.quickTitle}</h2>}
         <div className="quick-strip">
           {quickEmotions.map((emotion) => (
             <button

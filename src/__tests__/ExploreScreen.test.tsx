@@ -20,6 +20,15 @@ function renderExplore(language: 'en' | 'ro' = 'en') {
 describe('ExploreScreen information architecture', () => {
   beforeEach(() => localStorage.clear())
 
+  it.each([
+    ['en', 'Explore', ['Map a feeling', 'Find a precise word', 'Notice body signals', 'Combine two emotions', 'Compare similar words']],
+    ['ro', 'Explorează', ['Plasează starea pe hartă', 'Caută un cuvânt precis', 'Observă corpul', 'Combină două emoții', 'Compară cuvinte apropiate']],
+  ] as const)('names each method directly in %s', (language, title, labels) => {
+    renderExplore(language)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title)
+    labels.forEach(name => expect(screen.getByRole('button', { name, exact: true })).toBeVisible())
+  })
+
   it('separates ways to notice and name from learning activities', () => {
     renderExplore()
 

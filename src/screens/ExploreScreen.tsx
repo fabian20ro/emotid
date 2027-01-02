@@ -11,41 +11,45 @@ interface ExploreScreenProps {
 export function ExploreScreen({ onChoose, onPractice }: ExploreScreenProps) {
   const { section } = useLanguage()
   const t = section('exploreScreen')
-  const namingItems = [
-    { id: 'affect' as const, label: t.affect, hint: t.affectHint, Icon: Crosshair, color: 'var(--mustard)', bg: 'var(--mustard-soft)' },
-    { id: 'words' as const, label: t.words, hint: t.wordsHint, Icon: ListTree, color: 'var(--blue)', bg: 'var(--blue-soft)' },
-    { id: 'body' as const, label: t.body, hint: t.bodyHint, Icon: Activity, color: 'var(--coral)', bg: 'var(--coral-soft)' },
-  ]
-  const learningItems = [
-    { id: 'plutchik' as const, label: t.plutchik, hint: t.plutchikHint, Icon: Boxes, color: 'var(--teal)', bg: 'var(--teal-soft)' },
-  ]
-
-  const routeCard = ({ id, label, hint, Icon, color, bg }: (typeof namingItems)[number] | (typeof learningItems)[number]) => (
-    <button type="button" className="route-card" key={id} data-testid={`explore-${id}`} onClick={() => onChoose(id)}>
-      <span className="route-icon" style={{ color, background: bg }}><Icon size={22} aria-hidden="true" /></span>
-      <span className="route-copy"><strong>{label}</strong><span>{hint}</span></span>
-    </button>
-  )
+  const groups = [
+    {
+      id: 'naming', title: t.namingTitle,
+      items: [
+        { id: 'affect', label: t.affect, Icon: Crosshair, color: 'mustard' },
+        { id: 'words', label: t.words, Icon: ListTree, color: 'blue' },
+        { id: 'body', label: t.body, Icon: Activity, color: 'coral' },
+      ],
+    },
+    {
+      id: 'learning', title: t.learningTitle,
+      items: [
+        { id: 'plutchik', label: t.plutchik, Icon: Boxes, color: 'teal' },
+        { id: 'practice', label: t.practice, Icon: GraduationCap, color: 'blue' },
+      ],
+    },
+  ] as const
 
   return (
-    <div className="screen" data-testid="explore-screen">
-      <ScreenHeader eyebrow={t.eyebrow} title={t.title} lede={t.lede} />
-      <section aria-labelledby="explore-naming-title">
-        <h2 id="explore-naming-title" className="section-heading">{t.namingTitle}</h2>
-        <div className="route-grid explore-route-grid">
-          {namingItems.map(routeCard)}
-        </div>
-      </section>
-      <section aria-labelledby="explore-learning-title">
-        <h2 id="explore-learning-title" className="section-heading">{t.learningTitle}</h2>
-        <div className="route-grid explore-route-grid">
-          {learningItems.map(routeCard)}
-          <button type="button" className="route-card" data-testid="explore-practice" onClick={onPractice}>
-            <span className="route-icon" style={{ color: 'var(--blue)', background: 'var(--blue-soft)' }}><GraduationCap size={22} aria-hidden="true" /></span>
-            <span className="route-copy"><strong>{t.practice}</strong><span>{t.practiceHint}</span></span>
-          </button>
-        </div>
-      </section>
+    <div className="screen explore-screen" data-testid="explore-screen">
+      <ScreenHeader title={t.title} />
+      {groups.map(group => (
+        <section key={group.id} aria-labelledby={`explore-${group.id}-title`}>
+          <h2 id={`explore-${group.id}-title`} className="section-heading">{group.title}</h2>
+          <div className="route-grid explore-route-grid">
+            {group.items.map(({ id, label, Icon, color }) => (
+              <button
+                type="button" className="route-card" key={id} data-testid={`explore-${id}`}
+                onClick={() => id === 'practice' ? onPractice() : onChoose(id)}
+              >
+                <span className="route-icon" style={{ color: `var(--${color})`, background: `var(--${color}-soft)` }}>
+                  <Icon size={22} aria-hidden="true" />
+                </span>
+                <strong>{label}</strong>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   )
 }

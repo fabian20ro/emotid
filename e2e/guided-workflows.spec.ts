@@ -5,10 +5,10 @@ test.describe('Migrated guided workflows', () => {
   test('uses direct Today copy and routes vocabulary practice as a screen', async ({ page }) => {
     await openApp(page)
     await expect(page.getByRole('heading', { name: 'How are you feeling?' })).toBeVisible()
-    await expect(page.getByText('Start with energy and pleasantness, or choose a word that feels close.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Or choose a word' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Explore' }).click()
-    await page.getByRole('button', { name: /practice emotional vocabulary/i }).click()
+    await page.getByRole('button', { name: /compare similar words/i }).click()
     await expect(page.getByTestId('granularity-screen')).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByText('Step 1 of 5')).toBeVisible()
@@ -44,6 +44,6 @@ test.describe('Migrated guided workflows', () => {
   test('shows the revised Today copy in Romanian', async ({ page }) => {
     await openApp(page, { language: 'ro' })
     await expect(page.getByRole('heading', { name: 'Cum te simți?' })).toBeVisible()
-    await expect(page.getByText('Începe cu energia și cât de plăcută este starea sau alege un cuvânt apropiat.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sau alege un cuvânt' })).toBeVisible()
   })
 })

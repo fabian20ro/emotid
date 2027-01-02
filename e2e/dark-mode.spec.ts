@@ -58,7 +58,7 @@ test.describe('Dark mode accessibility', () => {
     await expect(page.getByTestId('plutchik-combination')).toBeVisible()
     await expectDarkScreen(page, 'Plutchik combination')
     await page.getByRole('button', { name: 'Back' }).click()
-    await page.getByRole('button', { name: /practice emotional vocabulary/i }).click()
+    await page.getByRole('button', { name: /compare similar words/i }).click()
     await expect(page.getByTestId('granularity-screen')).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expectDarkScreen(page, 'Granularity practice')

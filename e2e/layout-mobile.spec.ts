@@ -100,9 +100,11 @@ for (const viewport of viewports) {
       const cards = page.locator('.app-content .route-card')
       await expect(cards).toHaveCount(5)
       for (let index = 0; index < await cards.count(); index++) {
-        const box = await cards.nth(index).boundingBox()
+        const card = cards.nth(index)
+        await expect(card).toBeInViewport({ ratio: 1 })
+        const box = await card.boundingBox()
         expect(box!.width).toBeLessThanOrEqual(viewport.width - 32)
-        expect(box!.height).toBeGreaterThanOrEqual(80)
+        expect(box!.height).toBeGreaterThanOrEqual(viewport.height < 660 ? 54 : 68)
       }
     })
 
