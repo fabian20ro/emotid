@@ -6366,3 +6366,17 @@ type check and 236 mobile Playwright cases without retries.
 CI exposed the old 80px descriptive-card assertion on both engines.
 Reproduced at all four sizes. Check full visibility and compact row
 minimums only in Explore; 82 layout and entry cases passed locally.
+
+## 2027-01-02 - CL2: word-free map action
+
+Verified #174 Pages 29d4609 and 72 live regressions without retries.
+Condensed the map introduction; kept approximation and optional wording.
+Include the observation action in the existing suggestion scroll. At
+(65, 200) the button ended 79px below the viewport before and 11px
+inside after, across EN/RO light/dark samples at 320x568 and 393x742.
+Local comparison: .reports/clean-175/index.html.
+WebKit exposed a 48px shift mid-drag on suggestion refresh. Guarding
+the whole active gesture instead of one render reduced it to 0px.
+Red first for copy, visibility and drag refresh. Passed npm run check
+(1186 tests, 109644 initial gzip bytes, 835299 assets), strict spec types,
+345 browser cases without retries; native CDP scroll Chromium-only.

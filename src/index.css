@@ -398,6 +398,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .checkin-screen { padding-bottom: 18px; }
 .checkin-step { margin: 14px 0 10px; display: flex; align-items: center; justify-content: space-between; color: var(--ink-muted); font-size: 12px; }
 .checkin-step span:last-child { display: inline-flex; align-items: center; gap: 4px; color: var(--teal); }
+.checkin-screen-affect .checkin-step { margin: 8px 0 12px; font-size: 14px; line-height: 1.35; }
+.checkin-screen-affect .checkin-step span:first-child { color: var(--ink-muted); }
+/* Include the observation button in the tray's nearest-edge scroll. */
+.checkin-screen-affect:not(:has(.selection-summary)) .dimensional-suggestion-tray { scroll-margin-bottom: 90px; }
 .model-stage { height: min(48dvh, 470px); min-height: 300px; overflow: hidden; border: 1px solid #374151; border-radius: 8px; background: #111827; color: white; }
 .model-stage-body { height: clamp(420px, 60dvh, 560px); display: grid; grid-template-rows: auto minmax(0, 1fr); border-color: var(--line); background: var(--body-map-surface); color: var(--ink); }
 .model-stage-body.is-list { height: auto; min-height: 0; overflow: visible; }
@@ -431,12 +435,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .dimensional-emotion-control:focus { outline: none; }
 .dimensional-emotion-control:focus-visible .dimensional-emotion-dot { stroke: var(--ink); stroke-width: 5px; }
 .affect-readout { margin: 7px 0 0; color: var(--ink-muted); font-size: 13px; text-align: center; }
-.dimensional-suggestion-tray { width: 100%; margin-top: 10px; padding: 12px 8px 4px; border-top: 1px solid var(--line); }
+.dimensional-suggestion-tray { width: 100%; margin-top: 10px; padding: 12px 0 4px; border-top: 1px solid var(--line); }
 .dimensional-suggestion-tray > p { margin: 0 0 9px; color: var(--ink-muted); font-size: 12px; font-weight: 700; text-align: center; }
 .dimensional-suggestion-tray > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
 .dimensional-suggestion-chip, .dimensional-clear { min-width: 48px; padding: 9px 13px; border: 1px solid color-mix(in srgb, var(--emotion-color, var(--line)) 50%, var(--line)); border-radius: 8px; background: color-mix(in srgb, var(--emotion-color, var(--surface-soft)) 18%, var(--surface-raised)); color: var(--ink); font-size: 13px; font-weight: 680; }
 .dimensional-suggestion-chip[aria-pressed="true"] { background: var(--emotion-color); border-color: color-mix(in srgb, var(--emotion-color) 75%, #111827); color: var(--emotion-ink); box-shadow: inset 0 0 0 2px var(--surface-raised); }
 .dimensional-clear { padding-inline: 12px; display: inline-grid; place-items: center; border-color: var(--line); background: var(--surface-soft); color: var(--ink-muted); }
+@media (max-width: 359px) {
+  .dimensional-suggestion-chip { padding-inline: 6px; }
+}
 
 .plutchik-wheel-field { width: 100%; padding: 10px 8px 12px; container-type: inline-size; }
 .plutchik-instructions { margin: 0 0 8px; color: var(--ink-muted); font-size: 13px; text-align: center; }

@@ -78,6 +78,26 @@ function setMobileMatchMedia(matches: boolean) {
 }
 
 describe('DimensionalField', () => {
+  it('keeps the map stationary across suggestion refreshes until pointer release', () => {
+    const renderMap = () => (
+      <LanguageProvider>
+        <DimensionalField emotions={[...mockEmotions]} onSelect={vi.fn()} onDeselect={vi.fn()} />
+      </LanguageProvider>
+    )
+    const { rerender } = render(renderMap())
+    const map = screen.getByRole('group', { name: 'Energy and pleasantness map' })
+    const point = { pointerId: 7, pointerType: 'mouse', button: 0, buttons: 1, clientX: 120, clientY: 165 }
+    fireEvent.pointerDown(map, point)
+    fireEvent.pointerMove(map, point)
+    const tray = screen.getByTestId('dimensional-suggestion-tray')
+    tray.scrollIntoView = vi.fn()
+    rerender(renderMap())
+    expect(tray.scrollIntoView).not.toHaveBeenCalled()
+    fireEvent.pointerUp(map, point)
+    fireEvent.click(map, point)
+    expect(tray.scrollIntoView).toHaveBeenCalledOnce()
+  })
+
   it.each(['pointerUp', 'pointerCancel', 'lostPointerCapture', 'pointerLeave'] as const)(
     'accepts only the pointer pressed inside the map until %s', end => {
       renderField({ progressive: true })
@@ -131,6 +151,18 @@ describe('DimensionalField', () => {
     fireEvent.click(screen.getByRole('button', { name: 'happy' }))
     expect(onDeselect).toHaveBeenCalledOnce()
     expect(other).toHaveFocus()
+  })
+
+  it('offers approximation and a word-free path before placing a point', async () => {
+    render(
+      <LanguageProvider>
+        <ModelCheckInScreen route="affect" model={dimensionalModel} saveSessions onBack={vi.fn()} onComplete={vi.fn()} />
+      </LanguageProvider>,
+    )
+    expect(await screen.findByRole('button', { name: 'Sliders' })).toBeVisible()
+    expect(screen.getByText('An estimate is enough. Words are optional.')).toBeVisible()
+    expect(screen.queryByText('Affect Map')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Keep just the observation' })).toBeNull()
   })
 
   it.each([1, 3])('clears %i words without submitting the placement', async count => {
