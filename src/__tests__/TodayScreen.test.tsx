@@ -33,6 +33,22 @@ function renderToday(language: 'en' | 'ro' = 'en', sessions: React.ComponentProp
 }
 
 describe('TodayScreen quick commitment', () => {
+  it('labels revision choices with the revision heading, not the Today alternative', () => {
+    render(<LanguageProvider>
+      <h1 id="screen-title">Revise my selection</h1>
+      <QuickPicker saveSessions={false} revision onQuickComplete={vi.fn()} />
+    </LanguageProvider>)
+    expect(screen.getByRole('region', { name: 'Revise my selection' })).toBeVisible()
+    expect(screen.getAllByRole('heading')).toHaveLength(1)
+  })
+
+  it.each([['en', 'Or choose a word'], ['ro', 'Sau alege un cuvânt']] as const)('presents six direct choices in %s', (language, name) => {
+    renderToday(language)
+    const choices = screen.getByRole('region', { name })
+    expect(within(choices).getAllByRole('button')).toHaveLength(6)
+    expect(screen.queryByTestId('quick-continue')).not.toBeInTheDocument()
+  })
+
   it('keeps a pending private start when a new choice beats the Settings return check', async () => {
     let release!: (ok: boolean) => void
     vi.mocked(sessionHistory.check).mockReturnValueOnce(new Promise(resolve => { release = resolve }))

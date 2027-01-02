@@ -6341,3 +6341,25 @@ First CI run caught an old plural-only regex in reflection-trust on both
 engines. Reproduced locally, asserted the full single-word hint instead,
 retained neutral-step and journal checks. 240 additional reflection cases
 passed without retries after the test correction.
+
+## 2027-01-02 - Clean UI review on ded3268
+
+Local Chromium/WebKit mobile snapshots, EN/RO light/dark across two sizes.
+RO 320x568 WebKit: temporary DOM variants brought visible target centers
+from 0 to 6/6 quick words and 0 to 4/5 practice answers. Map observation
+action remained below the viewport after placement in the current build.
+Local comparison: .reports/clean-ded3268/index.html. No product edits.
+
+## 2027-01-02 - CL1 + CL5: Today and Explore
+
+Verified #173 Pages deployment b31f21f and 72 live cases without retries.
+Removed redundant introductions and route hints; kept both Explore groups,
+privacy choices and revision context. Red first: four copy cases, mobile
+hit tests and a separate regression for the revision heading.
+Production before/after, full button edges reachable without scrolling:
+320x568 RO dark WebKit / EN light Chromium: Today 0/6 and 2/6 to 6/6;
+Explore 1/5 to 5/5. At 393x742 RO light Chromium / EN dark WebKit,
+Today stayed 6/6 and Explore went from 3/5 to 5/5.
+Local comparison: .reports/clean-174/index.html. Passed npm run check
+(1184 tests, 109702 initial gzip bytes, 835323 asset bytes), strict spec
+type check and 236 mobile Playwright cases without retries.

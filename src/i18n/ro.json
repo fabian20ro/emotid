@@ -194,13 +194,10 @@
     "back": "Înapoi"
   },
   "today": {
-    "eyebrow": "Acum",
     "title": "Cum te simți?",
-    "lede": "Începe cu energia și cât de plăcută este starea sau alege un cuvânt apropiat.",
     "placeFeeling": "Plasează starea",
     "helpChoose": "Ajută-mă să aleg",
-    "quickTitle": "Un punct de pornire rapid",
-    "quickPrompt": "Una dintre acestea poate fi suficient de apropiată pentru acum.",
+    "quickTitle": "Sau alege un cuvânt",
     "quickContinue": "Continuă cu {emotion}",
     "quickWithoutSaving": "Doar acum, fără salvare",
     "recentTitle": "Firul tău recent",
@@ -403,21 +400,14 @@
     "finishWithoutStep": "Încheie fără să păstrezi pasul"
   },
   "exploreScreen": {
-    "eyebrow": "Explorează",
-    "title": "Explorează o stare în alt mod",
-    "lede": "Alege o metodă după ce poți observa acum.",
+    "title": "Explorează",
     "namingTitle": "Observă și numește",
     "learningTitle": "Compară și explorează",
-    "body": "Observă semnalele corpului",
-    "affect": "Plasează o stare pe hartă",
-    "words": "Găsește un cuvânt mai precis",
-    "plutchik": "Explorează combinațiile emoționale",
-    "practice": "Exersează vocabularul emoțional",
-    "bodyHint": "Începe cu locul unde apare o senzație.",
-    "affectHint": "Plasează o stare înainte de a încerca să o numești.",
-    "wordsHint": "Treci de la limbaj general la un cuvânt mai apropiat.",
-    "plutchikHint": "Alege două emoții și vezi o combinație posibilă.",
-    "practiceHint": "Compară cuvinte apropiate prin exemple scurte."
+    "body": "Observă corpul",
+    "affect": "Plasează starea pe hartă",
+    "words": "Caută un cuvânt precis",
+    "plutchik": "Combină două emoții",
+    "practice": "Compară cuvinte apropiate"
   },
   "journalScreen": {
     "hiddenTitle": "Jurnal ascuns",

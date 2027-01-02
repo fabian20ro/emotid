@@ -14,6 +14,29 @@ async function expectNoHorizontalOverflow(page: Page) {
 }
 
 for (const variant of variants) {
+  test(`${variant.language} ${variant.theme}: entry choices fit before scrolling`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await openApp(page, variant)
+    const check = async (selector: string, count: number) => {
+      const buttons = page.locator(selector)
+      await expect(buttons).toHaveCount(count)
+      await expect.poll(() => buttons.evaluateAll(items => items.filter(item => {
+        const r = item.getBoundingClientRect()
+        return r.height >= 48 && r.width >= 48 && [r.top + 1, r.bottom - 1].every(y =>
+          item.contains(document.elementFromPoint(r.left + r.width / 2, y)))
+      }).length)).toBe(count)
+      await expect(page.locator('.app-content')).toHaveJSProperty('scrollTop', 0)
+      await expectNoHorizontalOverflow(page)
+    }
+    await check('.quick-strip button', 6)
+    await page.getByTestId('quick-feeling-anxiety').tap()
+    await expect(page.getByTestId('quick-continue')).toBeInViewport({ ratio: 1 })
+    await page.getByRole('button', { name: variant.language === 'ro' ? 'Explorează' : 'Explore', exact: true }).tap()
+    await check('.explore-route-grid button', 5)
+    await page.getByTestId('explore-practice').tap()
+    await expect(page.getByTestId('granularity-screen')).toBeVisible()
+  })
+
   test(`${variant.language} ${variant.theme}: direct placement, guidance, and Explore groups`, async ({ page }) => {
     await openApp(page, variant)
 

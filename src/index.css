@@ -256,7 +256,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .primary-button:disabled { background: var(--disabled-bg); color: var(--disabled-ink); cursor: not-allowed; }
 .secondary-button { background: var(--surface-raised); color: var(--ink); border-color: var(--line); }
 .text-button { min-height: 48px; border: 0; background: transparent; color: var(--teal); font-weight: 680; padding: 8px 10px; }
-.today-entry-actions { display: grid; gap: 10px; margin-top: 24px; }
+.today-entry-actions { display: grid; gap: 10px; margin-top: 16px; }
 
 .fixed-action {
   position: fixed;
@@ -271,7 +271,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 .route-grid { display: grid; gap: 10px; margin-top: 24px; }
+.explore-screen .section-heading { margin: 22px 0 8px; line-height: 1.3; }
 .explore-route-grid { margin-top: 0; }
+.explore-route-grid .route-card { min-height: 68px; padding: 6px 10px; grid-template-columns: auto minmax(0, 1fr); gap: 10px; line-height: 1.2; }
+@media (max-height: 659px) {
+  .explore-screen .section-heading { margin-top: 14px; }
+  .explore-route-grid { gap: 6px; }
+  .explore-route-grid .route-card { min-height: 54px; }
+  .explore-route-grid .route-icon { width: 36px; height: 36px; }
+}
 .route-card {
   min-height: 82px;
   width: 100%;
@@ -300,6 +308,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .soft-panel { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); }
 .muted { color: var(--ink-muted); }
 
+#quick-title { margin-top: 18px; }
 .quick-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .quick-strip button { min-width: 0; min-height: 52px; padding: 7px 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); color: var(--ink); font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; overflow-wrap: anywhere; }
 .quick-strip button.is-selected { border-color: var(--teal); background: var(--teal-soft); box-shadow: inset 0 0 0 1px var(--teal); color: var(--ink); font-weight: 700; }
@@ -735,7 +744,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 @media (max-width: 359px) {
   .screen-title { font-size: 27px; }
-  .quick-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .reflection-actions button { font-size: 14px; line-height: 1.2; }
 }
 

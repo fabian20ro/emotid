@@ -194,13 +194,10 @@
     "back": "Back"
   },
   "today": {
-    "eyebrow": "Right now",
     "title": "How are you feeling?",
-    "lede": "Start with energy and pleasantness, or choose a word that feels close.",
     "placeFeeling": "Place the feeling",
     "helpChoose": "Help me choose",
-    "quickTitle": "A quick starting point",
-    "quickPrompt": "One of these may be close enough for now.",
+    "quickTitle": "Or choose a word",
     "quickContinue": "Continue with {emotion}",
     "quickWithoutSaving": "Just this time, without saving",
     "recentTitle": "Your recent thread",
@@ -403,21 +400,14 @@
     "finishWithoutStep": "Finish without a step"
   },
   "exploreScreen": {
-    "eyebrow": "Explore",
-    "title": "Explore a feeling another way",
-    "lede": "Choose a method based on what you can notice right now.",
+    "title": "Explore",
     "namingTitle": "Notice and name",
     "learningTitle": "Compare and learn",
     "body": "Notice body signals",
-    "affect": "Place a feeling on the map",
-    "words": "Find a more precise word",
-    "plutchik": "Explore emotion combinations",
-    "practice": "Practice emotional vocabulary",
-    "bodyHint": "Start with where a sensation appears.",
-    "affectHint": "Place a state before trying to name it.",
-    "wordsHint": "Move from broad language to a closer word.",
-    "plutchikHint": "Choose two emotions and see a possible blend.",
-    "practiceHint": "Compare nearby words through short examples."
+    "affect": "Map a feeling",
+    "words": "Find a precise word",
+    "plutchik": "Combine two emotions",
+    "practice": "Compare similar words"
   },
   "journalScreen": {
     "hiddenTitle": "Journal hidden",
