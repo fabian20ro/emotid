@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { seedHistory } from '../e2e-performance/history-browser'
+import { expectAccessibleTextContrast } from './contrast'
 import { completeQuick, finishReflection, openApp, openChestWarmthSuggestions, revealRecent } from './helpers'
 import en from '../src/i18n/en.json' with { type: 'json' }
 import ro from '../src/i18n/ro.json' with { type: 'json' }
@@ -11,6 +12,38 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
   const copy = language === 'en' ? en : ro
   const t = copy.reflectionScreen
   const summary = copy.journalScreen.relationship.groupPartial
+
+  test(`reflection choices and actions fit together without scrolling (${language}/${theme})`, async ({ page }) => {
+    await openChestWarmthSuggestions(page, language, theme)
+    const saved = page.getByTestId('session-save-status')
+    await expect(saved).toHaveText(t.baseSaved)
+    const choices = page.locator('.result-choice')
+    const done = page.getByRole('button', { name: t.done, exact: true })
+    const explore = page.getByTestId('reflection-explore-more')
+    const checkLayout = async () => {
+      await expect(done).toBeInViewport({ ratio: 1 })
+      await expect(explore).toBeInViewport({ ratio: 1 })
+      await expect(saved).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('.result-options')).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('.fit-check')).toBeInViewport({ ratio: 1 })
+      expect(await page.getByRole('main').evaluate(el => el.scrollTop)).toBe(0)
+      expect(await choices.evaluateAll(labels => labels.every(label =>
+        label.getBoundingClientRect().height >= 48 && label.scrollWidth <= label.clientWidth))).toBe(true)
+    }
+    await checkLayout()
+    await choices.last().tap()
+    await expect(page.getByRole('checkbox').last()).toBeChecked()
+    await expect(page.getByRole('group', { name: t.selectedFit })).toBeVisible()
+    await checkLayout()
+    await expectAccessibleTextContrast(page, 'selected reflection')
+    await choices.evaluateAll(labels => {
+      for (const label of labels) label.style.fontSize = '32px'
+    })
+    expect(await page.getByRole('main').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    await expect(page.getByRole('checkbox').last()).toBeChecked()
+    await done.tap()
+    await expect(page.getByTestId('today-screen')).toBeVisible()
+  })
 
   test(`older named no remains tentative across history and unchanged in export (${language}/${theme})`, async ({ page, baseURL }) => {
     await seedHistory(page, baseURL!, 1, language, theme)
