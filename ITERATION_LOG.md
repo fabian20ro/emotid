@@ -6363,3 +6363,6 @@ Today stayed 6/6 and Explore went from 3/5 to 5/5.
 Local comparison: .reports/clean-174/index.html. Passed npm run check
 (1184 tests, 109702 initial gzip bytes, 835323 asset bytes), strict spec
 type check and 236 mobile Playwright cases without retries.
+CI exposed the old 80px descriptive-card assertion on both engines.
+Reproduced at all four sizes. Check full visibility and compact row
+minimums only in Explore; 82 layout and entry cases passed locally.
