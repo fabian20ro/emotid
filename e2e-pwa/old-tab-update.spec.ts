@@ -211,6 +211,8 @@ for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dar
       if (offline) {
         await reopened.getByTestId('explore-practice').click()
         const firstContrast = contrasts[language]['anxiety-scale']
+        await expect(reopened.getByText(firstContrast.meaning)).toBeHidden()
+        await reopened.getByText(copy.granularity.compare, { exact: true }).click()
         await expect(reopened.getByText(firstContrast.meaning)).toBeVisible()
         await expect(reopened.getByText(firstContrast.example)).toBeVisible()
         await reopened.getByRole('button', { name: copy.navigation.back, exact: true }).click()

@@ -6393,3 +6393,6 @@ Local pairs: .reports/clean-176/index.html. Red first for disclosure,
 reachability and feedback overlap. Passed npm run check (1186 tests,
 109611 initial gzip bytes, 835930 assets), strict spec types and 166
 Playwright cases without retries including keyboard, resume and restart.
+CI caught the old always-open assumption on offline PWA update. Reproduced
+locally, then opened the comparison before checking both texts. All 24 PWA
+cases passed without retries on temporary port 4274 (4174 occupied).
