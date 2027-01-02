@@ -75,9 +75,8 @@
     "backMapLabel": "Partea din spate a corpului"
   },
   "granularity": {
-    "eyebrow": "Exercițiu de vocabular",
     "title": "Observă diferențele",
-    "lede": "Compară cuvintele. Poate că nu se potrivește niciunul sau poate că încă nu știi.",
+    "compare": "Diferențe și exemplu",
     "prompt": "Care cuvânt ți se pare cel mai apropiat?",
     "none": "Niciunul dintre acestea",
     "notSure": "Nu știu încă",

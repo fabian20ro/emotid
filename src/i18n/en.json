@@ -75,9 +75,8 @@
     "backMapLabel": "Back of body"
   },
   "granularity": {
-    "eyebrow": "Word practice",
     "title": "Notice the difference",
-    "lede": "Compare the words. They might not fit, or you might not know yet.",
+    "compare": "Differences and example",
     "prompt": "Which word feels closest?",
     "none": "None of these",
     "notSure": "Not sure yet",

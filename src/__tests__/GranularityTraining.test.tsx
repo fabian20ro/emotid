@@ -165,7 +165,7 @@ describe('GranularityTraining', () => {
       expect(screen.getByRole('button', { pressed: true })).toBe(word)
     })
 
-    it(`shows a distinct contrast and concrete example before each choice (${language})`, async () => {
+    it(`offers a collapsed comparison and example before each choice (${language})`, async () => {
       localStorage.setItem('emot-id-language', language)
       const user = userEvent.setup()
       renderTraining()
@@ -173,8 +173,13 @@ describe('GranularityTraining', () => {
       expect(Object.keys(contrasts).sort()).toEqual(GRANULARITY_SETS.map(set => set.id).sort())
       for (const [index, { id }] of GRANULARITY_SETS.entries()) {
         const contrast = contrasts[id as keyof typeof contrasts]
-        expect(screen.getByText(contrast.meaning)).toBeInTheDocument()
-        expect(screen.getByText(contrast.example)).toBeInTheDocument()
+        const summary = screen.getByText(language === 'en' ? 'Differences and example' : 'Diferențe și exemplu')
+        expect(screen.getByText(contrast.meaning)).not.toBeVisible()
+        expect(screen.getByText(contrast.example)).not.toBeVisible()
+        await user.click(summary)
+        expect(screen.getByText(contrast.meaning)).toBeVisible()
+        expect(screen.getByText(contrast.example)).toBeVisible()
+        expect(screen.queryByRole('button', { pressed: true })).toBeNull()
         await user.click(screen.getByRole('button', { name: copy.granularity.notSure }))
         const finish = language === 'en' ? 'Finish practice' : 'Încheie exercițiul'
         await user.click(screen.getByRole('button', { name: index === GRANULARITY_SETS.length - 1 ? finish : copy.granularity.continue }))

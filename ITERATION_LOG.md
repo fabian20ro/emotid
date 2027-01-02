@@ -6380,3 +6380,16 @@ the whole active gesture instead of one render reduced it to 0px.
 Red first for copy, visibility and drag refresh. Passed npm run check
 (1186 tests, 109644 initial gzip bytes, 835299 assets), strict spec types,
 345 browser cases without retries; native CDP scroll Chromium-only.
+
+## 2027-01-02 - Compact vocabulary practice
+
+Verified #175 Pages 4c82f37, deployed smoke and 72 live cases without retries.
+Keep the contrast and example available before answering through a native
+disclosure reset per step. Pair the two alternative responses. Reveal the
+actions after a choice without covering feedback or changing answer focus.
+Production first-step hit tests: 0/5 to 5/5 at 320x568 (RO dark WebKit,
+EN light Chromium), 2/5 to 5/5 at 393x742 (RO light Chromium, EN dark WebKit).
+Local pairs: .reports/clean-176/index.html. Red first for disclosure,
+reachability and feedback overlap. Passed npm run check (1186 tests,
+109611 initial gzip bytes, 835930 assets), strict spec types and 166
+Playwright cases without retries including keyboard, resume and restart.
