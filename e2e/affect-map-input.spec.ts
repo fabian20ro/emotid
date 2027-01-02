@@ -7,6 +7,24 @@ test.use({ viewport: { width: 320, height: 568 }, reducedMotion: 'reduce', servi
 
 for (const language of ['en', 'ro'] as const) for (const theme of ['light', 'dark'] as const) {
   const copy = language === 'en' ? en : ro
+  test(`map shows the word-free action after placement: ${language}/${theme}`, async ({ page }) => {
+    await openApp(page, { language, theme })
+    await page.getByRole('button', { name: copy.today.placeFeeling, exact: true }).tap()
+    const map = page.locator('#placement-map')
+    await expect(map).toBeInViewport({ ratio: 1 })
+    await map.tap({ position: { x: 65, y: 200 } })
+    const observe = page.getByRole('button', { name: copy.affectMap.keepObservation })
+    await expect(observe).toBeInViewport({ ratio: 1 })
+    await expect(map).toBeInViewport({ ratio: 1 })
+    await expect(page.getByTestId('dimensional-suggestion-tray')).toBeInViewport({ ratio: 1 })
+    const readout = page.getByTestId('affect-readout')
+    await expect(readout).toBeInViewport({ ratio: 1 })
+    const summary = await readout.innerText()
+    await observe.tap()
+    await expect(page.getByTestId('reflection-screen')).toContainText(summary)
+    await expect(page.locator('.fit-check')).toHaveCount(0)
+  })
+
   test(`external mouse drag neither creates nor moves a placement: ${language}/${theme}`, async ({ page }) => {
     await openApp(page, { language, theme })
     await page.getByRole('button', { name: copy.today.placeFeeling, exact: true }).click()

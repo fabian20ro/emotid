@@ -101,7 +101,6 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
     ? findNearest(placement.valence, placement.arousal, emotionMap, 3)
     : [], [placement, emotionMap])
   const suggestionTrayRef = useRef<HTMLDivElement>(null)
-  const dragPlacement = useRef(false)
   const dragPointer = useRef<number | null>(null)
   const endDrag = (event: React.PointerEvent<SVGSVGElement>) => {
     if (dragPointer.current === event.pointerId) dragPointer.current = null
@@ -112,11 +111,7 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
 
   useEffect(() => {
     // Scrolling mid-drag changes the map coordinates under the pointer.
-    if (dragPlacement.current) {
-      dragPlacement.current = false
-      return
-    }
-    if (sliders || suggestions.length === 0) return
+    if (dragPointer.current !== null || sliders || suggestions.length === 0) return
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
     suggestionTrayRef.current?.scrollIntoView?.({ block: 'nearest', behavior })
   }, [sliders, suggestions])
@@ -259,7 +254,6 @@ function DimensionalFieldBase({ emotions, onSelect, onDeselect, selections = [],
             onPointerMove={(event) => {
               if (event.buttons !== 1) return endDrag(event)
               if (dragPointer.current === event.pointerId) {
-                dragPlacement.current = true
                 placeFromClientPoint(event.clientX, event.clientY)
               }
             }}

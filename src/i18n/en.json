@@ -275,10 +275,8 @@
     "selections": "{count} body signals selected"
   },
   "affectMap": {
-    "eyebrow": "Affect Map",
     "title": "Place the feeling",
-    "lede": "How much energy do you have? How pleasant or unpleasant does this feel? A rough sense is enough.",
-    "step": "You can continue without words",
+    "step": "An estimate is enough. Words are optional.",
     "keepObservation": "Keep just the observation",
     "clearWords": "Clear selected words",
     "wordsOnly": "The journal keeps the words, not the point on the map.",

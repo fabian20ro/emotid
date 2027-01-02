@@ -31,9 +31,7 @@ export function ModelCheckInScreen({ route, model: emotionModel, saveSessions, o
   const plutchikT = section('plutchik')
   const selectionT = section('selectionBar')
 
-  const copy = route === 'affect'
-      ? { eyebrow: affectT.eyebrow, title: affectT.title, lede: affectT.lede, step: affectT.step, action: affectT.continue }
-      : { eyebrow: plutchikT.eyebrow, title: plutchikT.title, lede: plutchikT.lede, step: plutchikT.step, action: plutchikT.continue }
+  const copy = route === 'affect' ? affectT : plutchikT
 
   const requiredSelections = route === 'plutchik' ? 2 : 1
   const offerPair = route === 'plutchik' && model.combos.length === 1 && model.combos[0].id === 'envy'
@@ -78,7 +76,9 @@ export function ModelCheckInScreen({ route, model: emotionModel, saveSessions, o
 
   return (
     <div className={`screen checkin-screen checkin-screen-${route}`} data-testid={`${route}-screen`}>
-      <ScreenHeader onBack={onBack} eyebrow={copy.eyebrow} title={copy.title} lede={copy.lede} />
+      <ScreenHeader onBack={onBack} title={copy.title}
+        eyebrow={route === 'plutchik' ? plutchikT.eyebrow : undefined}
+        lede={route === 'plutchik' ? plutchikT.lede : undefined} />
       <div className="checkin-step"><span>{copy.step}</span>{model.selections.length > 0 && <span><Check size={15} aria-hidden="true" />{model.selections.length}</span>}</div>
 
       <div className={`model-stage model-stage-${route}`}>
@@ -135,7 +135,7 @@ export function ModelCheckInScreen({ route, model: emotionModel, saveSessions, o
           )}
           <button ref={actionRef} type="button" className={offerPair ? 'secondary-button' : 'primary-button'} aria-describedby={wordsOnly ? 'map-words-only' : undefined}
             disabled={!readyToComplete && !observation} onClick={finish}>
-            {observation ? affectT.keepObservation : offerPair ? plutchikT.exploreEnvy : copy.action}<ChevronRight size={19} aria-hidden="true" />
+            {observation ? affectT.keepObservation : offerPair ? plutchikT.exploreEnvy : copy.continue}<ChevronRight size={19} aria-hidden="true" />
           </button>
         </div>
         {hasPlacedWords && (
